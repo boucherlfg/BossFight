@@ -15,9 +15,9 @@ const SkillTree := preload("res://scripts/skill_tree.gd")
 const LAYOUT := {
 	# The core's powers, at the top once the guardian has fallen.
 	"ember": Vector2i(0, 0), "gale": Vector2i(1, 0), "spirit": Vector2i(2, 0),
-	"ember_burn": Vector2i(0, 1), "ember_trail": Vector2i(0, 2), "ember_burst": Vector2i(0, 3),
-	"gale_stun": Vector2i(1, 1), "gale_multi": Vector2i(1, 2), "gale_focus": Vector2i(1, 3),
-	"spirit_uses": Vector2i(2, 1), "spirit_hp": Vector2i(2, 2), "spirit_damage": Vector2i(2, 3),
+	"ember_burn": Vector2i(0, 1), "ember_trail": Vector2i(1, 1), "ember_burst": Vector2i(2, 1),
+	"gale_stun": Vector2i(0, 1), "gale_multi": Vector2i(1, 1), "gale_focus": Vector2i(2, 1),
+	"spirit_uses": Vector2i(0, 1), "spirit_hp": Vector2i(1, 1), "spirit_damage": Vector2i(2, 1),
 	# Offense.
 	"crit_chance": Vector2i(0, 5), "crit_power": Vector2i(0, 6),
 	"blade": Vector2i(1, 4), "haste": Vector2i(1, 5), "greed": Vector2i(1, 6),

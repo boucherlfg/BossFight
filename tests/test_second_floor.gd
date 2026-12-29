@@ -248,3 +248,16 @@ func test_the_second_boss_drops_no_core() -> void:
 	var arena := _arena("ember")
 	check(not arena.drops_core, "no core")
 	arena.free()
+
+
+func test_a_powers_upgrades_are_all_open_at_once() -> void:
+	for core: String in SkillTree.CORES:
+		var skills := SkillTree.new()
+		skills.essence = 100000
+		skills.choose_core(core)
+		var upgrades := 0
+		for id: String in SkillTree.SKILLS:
+			if SkillTree.SKILLS[id].get("core") == core:
+				upgrades += 1
+				check(skills.can_buy(id), id)
+		check_eq(upgrades, 3, core)
