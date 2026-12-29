@@ -3,6 +3,8 @@ extends Control
 
 signal respawn_requested
 
+const IconText := preload("res://scripts/icon_text.gd")
+
 ## Keys wait this long, so that a player still mashing attack sees the screen.
 const KEY_DELAY := 0.5
 
@@ -11,7 +13,7 @@ var relics := 0
 var age := 0.0
 var respawn_button: Button
 var damage_label: Label
-var relics_label: Label
+var relics_label: RichTextLabel
 
 
 func _ready() -> void:
@@ -22,7 +24,9 @@ func _ready() -> void:
 	add_child(shade)
 	_add_label("You died", 150, 44)
 	damage_label = _add_label("Damage dealt: %d" % damage, 230, 22)
-	relics_label = _add_label("Relics gained: %d" % relics, 265, 22)
+	relics_label = IconText.label(Rect2(0, 265, 960, 34), 22)
+	IconText.set_text(relics_label, "+%d {relic}" % relics)
+	add_child(relics_label)
 	respawn_button = Button.new()
 	respawn_button.text = "Respawn"
 	respawn_button.focus_mode = Control.FOCUS_NONE

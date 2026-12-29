@@ -562,7 +562,10 @@ func _draw_hud() -> void:
 	_draw_text("Rage in %d" % ceili(maxf(rage_limit - elapsed, 0.0)), 40, 20)
 	var tally := "Damage: %d" % damage_dealt
 	if bonus_relics > 0:
-		tally += "   Bonus relics: %d" % bonus_relics
+		tally += "   Bonus: +%d" % bonus_relics
+		# The relic icon follows the centred line.
+		var width := ThemeDB.fallback_font.get_string_size(tally, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
+		draw_texture(Art.RELIC, Vector2(480 + width / 2 + 4, 64))
 	_draw_text(tally, 80, 18)
 	var notes: Array[String] = []
 	if stats.combo_step > 0.0 and combo > 0:

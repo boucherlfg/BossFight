@@ -133,6 +133,30 @@ def crit():
     return strip(frames)
 
 
+def relic():
+    """A golden idol head, the currency. Saved at twice the size for text."""
+    image = Image.new("RGBA", (9, 9))
+    d = ImageDraw.Draw(image)
+    gold, dark, light = (222, 176, 56, 255), (156, 110, 32, 255), (255, 232, 140, 255)
+    d.polygon([(2, 0), (6, 0), (8, 2), (8, 5), (6, 8), (2, 8), (0, 5), (0, 2)],
+              fill=gold, outline=dark)
+    d.line([(2, 1), (5, 1)], fill=light)
+    for x in (2, 6):
+        image.putpixel((x, 3), INK)
+    d.line([(3, 6), (5, 6)], fill=dark)
+    image.putpixel((4, 4), light)
+    return image.resize((18, 18), Image.NEAREST)
+
+
+def core_icon():
+    """The core's gem, small enough to sit in a line of text."""
+    image = Image.new("RGBA", (9, 9))
+    d = ImageDraw.Draw(image)
+    d.polygon([(4, 0), (8, 4), (4, 8), (0, 4)], fill=(80, 220, 200, 255), outline=INK)
+    d.line([(4, 1), (2, 3)], fill=(230, 255, 250, 255))
+    return image.resize((18, 18), Image.NEAREST)
+
+
 STONE = (122, 128, 106, 255)
 STONE_DARK = (74, 80, 66, 255)
 STONE_LIGHT = (160, 166, 136, 255)
@@ -735,6 +759,7 @@ def icon_spirit():
 
 
 SPRITES = {
+    "relic": relic, "core_icon": core_icon,
     "crit": crit,
     "fallen": fallen,
     "icon_whip": icon_whip, "icon_roll": icon_roll, "icon_ember": icon_ember,

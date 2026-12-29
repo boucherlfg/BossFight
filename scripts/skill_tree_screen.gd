@@ -8,6 +8,7 @@ signal close_requested
 signal purchased
 
 const SkillTree := preload("res://scripts/skill_tree.gd")
+const IconText := preload("res://scripts/icon_text.gd")
 const KeyBindings := preload("res://scripts/key_bindings.gd")
 
 ## Grid cell (column, row) of every skill, row 0 being just under the explorer.
@@ -64,7 +65,9 @@ var back_button: Button
 var canvas: Control
 ## Where the trunk runs; it moves as the tree is centred.
 var trunk_x := 0.0
-var _essence_label: Label
+var _essence_label: RichTextLabel
+## What is written on each skill's button.
+var labels := {}
 var _pressing := false
 var _dragged := false
 var _press_at := Vector2.ZERO
@@ -85,7 +88,8 @@ func _ready() -> void:
 	view.add_child(canvas)
 
 	_add_label("\"What will you learn, child?\"  (drag to scroll)", 12)
-	_essence_label = _add_label("", 40)
+	_essence_label = IconText.label(Rect2(0, 40, 960, 28), 16)
+	add_child(_essence_label)
 
 	root_button = _new_button()
 	root_button.text = "The Explorer"
@@ -197,17 +201,19 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 
 func refresh() -> void:
-	_essence_label.text = "Relics: %d" % skill_tree.essence
+	var held := "%d {relic}" % skill_tree.essence
 	if skill_tree.cores() > 0:
-		_essence_label.text += "    Core: 1 (unlocks one power, for good)"
+		held += "    %d {core} (unlocks one power, for good)" % skill_tree.cores()
+	IconText.set_text(_essence_label, held)
 	for id: String in buttons:
 		var skill: Dictionary = SkillTree.SKILLS[id]
-		var price := "Maxed" if skill_tree.is_maxed(id) else "Cost: %d" % skill_tree.cost(id)
+		var price := "Maxed" if skill_tree.is_maxed(id) else "Cost: %d {relic}" % skill_tree.cost(id)
 		if SkillTree.CORES.has(id):
-			price = "Unlocked" if skill_tree.is_maxed(id) else "Cost: 1 core"
-		buttons[id].text = "%s %d/%d\n%s\n%s" % [
-			skill.name, skill_tree.level(id), skill.max, skill.text, price]
+			price = "Unlocked" if skill_tree.is_maxed(id) else "Cost: 1 {core}"
+		IconText.set_text(labels[id], "%s %d/%d\n%s\n%s" % [
+			skill.name, skill_tree.level(id), skill.max, skill.text, price])
 		buttons[id].disabled = not skill_tree.can_buy(id)
+		labels[id].modulate = Color(0.6, 0.6, 0.6) if buttons[id].disabled else Color.WHITE
 	_arrange()
 
 
@@ -252,6 +258,10 @@ func _add_skill_button(id: String) -> void:
 	button.pressed.connect(_buy.bind(id))
 	canvas.add_child(button)
 	buttons[id] = button
+	# A button's own text cannot hold icons.
+	var label := IconText.label(Rect2(0, 10, BUTTON_SIZE.x, BUTTON_SIZE.y - 10), 14)
+	button.add_child(label)
+	labels[id] = label
 
 
 ## Buttons are opaque in every state, unlike the default ones.

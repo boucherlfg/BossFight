@@ -164,3 +164,15 @@ func test_the_tree_is_centred() -> void:
 		check(absf(content.position.x - right) <= 1.0, "same margin on both sides")
 		check(screen.trunk_x > 0.0, "trunk on screen")
 		screen.free()
+
+
+func test_relics_and_cores_are_shown_as_icons() -> void:
+	var screen := _screen({}, "")
+	screen.skill_tree.guardian_beaten = true
+	screen.refresh()
+	check(screen.labels.ember.text.contains("core_icon.png"), "a power costs a core")
+	check(screen.labels.greed.text.contains("relic.png"), "relics")
+	for id: String in screen.labels:
+		var shown: String = screen.labels[id].get_parsed_text()
+		check(not shown.to_lower().contains("relic") and not shown.contains("{"), id)
+	screen.free()

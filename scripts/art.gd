@@ -28,6 +28,7 @@ const DOOR := preload("res://assets/door.png")
 const DUMMY := preload("res://assets/dummy.png")
 const FALLEN := preload("res://assets/fallen.png")
 const CRIT := preload("res://assets/crit.png")
+const RELIC := preload("res://assets/relic.png")
 const ICONS := {
 	"whip": preload("res://assets/icon_whip.png"), "roll": preload("res://assets/icon_roll.png"),
 	"ember": preload("res://assets/icon_ember.png"), "gale": preload("res://assets/icon_gale.png"),
