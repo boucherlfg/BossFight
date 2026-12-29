@@ -2,6 +2,8 @@ extends Node2D
 ## Switches between the camp, the skill tree and fights, and keeps progression saved.
 
 const Arena := preload("res://scripts/arena.gd")
+const ForestArena := preload("res://scripts/forest_arena.gd")
+const CoreScreen := preload("res://scripts/core_screen.gd")
 const SaveGame := preload("res://scripts/save_game.gd")
 const SkillTree := preload("res://scripts/skill_tree.gd")
 const Camp := preload("res://scripts/camp.gd")
@@ -15,6 +17,7 @@ var skill_tree: SkillTree
 var camp: Camp
 var arena: Arena
 var screen: SkillTreeScreen
+var core_screen: CoreScreen
 var fullscreen_button: FullscreenButton
 var _summary := ""
 var _result_time := 0.0
@@ -40,7 +43,12 @@ func _process(delta: float) -> void:
 func show_camp() -> void:
 	_result_time = 0.0
 	_clear()
+	# A beaten guardian's core must be used before going anywhere else.
+	if skill_tree.guardian_beaten and skill_tree.core == "":
+		_show_core()
+		return
 	camp = Camp.new()
+	camp.forest = skill_tree.core != ""
 	camp.summary = _summary
 	camp.relics = skill_tree.essence
 	camp.move_speed = skill_tree.stats().speed
@@ -51,7 +59,8 @@ func show_camp() -> void:
 
 func start_fight() -> void:
 	_clear()
-	arena = Arena.new()
+	# There is no way back to the temple once the core is chosen.
+	arena = Arena.new() if skill_tree.core == "" else ForestArena.new()
 	arena.stats = skill_tree.stats()
 	arena.finished.connect(_on_fight_finished)
 	add_child(arena)
@@ -81,8 +90,23 @@ func close_tree() -> void:
 func _on_fight_finished(damage_dealt: int) -> void:
 	var earned := skill_tree.reward(damage_dealt)
 	_summary = "You dealt %d damage: +%d relics" % [damage_dealt, earned]
+	if arena.boss_health.is_dead():
+		if skill_tree.core == "":
+			skill_tree.guardian_beaten = true
+			_summary = ""
+		else:
+			_summary = "The Hollow Mother is at rest. +%d relics" % earned
 	_save()
 	_result_time = RESULT_TIME
+
+
+func _show_core() -> void:
+	core_screen = CoreScreen.new()
+	core_screen.chosen.connect(func(core: String) -> void:
+		skill_tree.choose_core(core)
+		_save())
+	core_screen.entered.connect(show_camp)
+	add_child(core_screen)
 
 
 func _save() -> void:
@@ -90,9 +114,10 @@ func _save() -> void:
 
 
 func _clear() -> void:
-	for node: Node in [camp, arena, screen]:
+	for node: Node in [camp, arena, screen, core_screen]:
 		if node != null:
 			node.queue_free()
 	camp = null
 	arena = null
 	screen = null
+	core_screen = null

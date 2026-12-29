@@ -22,9 +22,13 @@ const BUBBLE := Rect2(110, 170, 380, 100)
 const CTA := Rect2(225, 232, 150, 30)
 const FIRST_LORE := "That idol was not carved to keep you out..."
 const LATER_LORE := "Every blow you land wakes the old magic."
+const FOREST_LORE := "I knew her, before the forest took her."
+const FOREST_LATER_LORE := "She still sings when she thinks none hear."
 
 ## Set these before adding the camp to the tree.
 var relics := 0
+## The second floor: a haunted forest.
+var forest := false
 var summary := ""
 var move_speed := PLAYER_SPEED
 
@@ -57,6 +61,8 @@ func is_near_old_man() -> bool:
 
 
 func lore() -> String:
+	if forest:
+		return FOREST_LORE if summary == "" else FOREST_LATER_LORE
 	return FIRST_LORE if summary == "" else LATER_LORE
 
 
@@ -119,7 +125,10 @@ func _read_direction() -> Vector2:
 
 
 func _draw() -> void:
-	Art.camp(self, anim_time)
+	if forest:
+		Art.forest_camp(self)
+	else:
+		Art.camp(self, anim_time)
 	Art.campfire(self, CAMPFIRE, anim_time)
 	Art.old_man(self, OLD_MAN, anim_time)
 	Art.explorer(self, player_position, facing, stride, Color.WHITE)

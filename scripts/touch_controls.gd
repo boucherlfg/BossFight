@@ -11,10 +11,15 @@ const ATTACK_CENTER := Vector2(840, 420)
 const ATTACK_RADIUS := 75.0
 const DASH_CENTER := Vector2(890, 270)
 const DASH_RADIUS := 48.0
+const POWER_CENTER := Vector2(730, 330)
 const GIVE_UP := Rect2(340, 12, 90, 40)
 
 var dash_unlocked := false
 var dash_ready := true
+## Name of the core's power. The button only exists when it is not empty.
+var power_label := ""
+var power_ready := false
+var _power_pressed := false
 var action_label := "ATTACK"
 var action_shown := true
 ## How recharged the attack is, from 0 (just used) to 1 (ready).
@@ -68,6 +73,13 @@ func take_dash() -> bool:
 	return pressed
 
 
+## True once per tap on the power button.
+func take_power() -> bool:
+	var pressed := _power_pressed
+	_power_pressed = false
+	return pressed
+
+
 ## True once per tap on the give up button.
 func take_give_up() -> bool:
 	var pressed := _give_up_pressed
@@ -95,6 +107,8 @@ func _press(finger: int, at: Vector2) -> void:
 		_give_up_pressed = true
 	elif dash_unlocked and at.distance_to(DASH_CENTER) <= DASH_RADIUS:
 		_dash_pressed = true
+	elif power_label != "" and at.distance_to(POWER_CENTER) <= DASH_RADIUS:
+		_power_pressed = true
 	elif action_shown and at.distance_to(ATTACK_CENTER) <= ATTACK_RADIUS:
 		attack_finger = finger
 		_action_tapped = true
@@ -123,6 +137,9 @@ func _draw() -> void:
 	if dash_unlocked:
 		draw_circle(DASH_CENTER, DASH_RADIUS, Color(1, 1, 1, 0.3 if dash_ready else 0.08))
 		_draw_label("ROLL", DASH_CENTER + Vector2(0, 6))
+	if power_label != "":
+		draw_circle(POWER_CENTER, DASH_RADIUS, Color(0.5, 0.9, 0.85, 0.4 if power_ready else 0.1))
+		_draw_label(power_label, POWER_CENTER + Vector2(0, 6))
 	if give_up_shown:
 		draw_rect(GIVE_UP, Color(1, 1, 1, 0.15))
 		_draw_label("Give up", GIVE_UP.get_center() + Vector2(0, 6))

@@ -15,10 +15,29 @@ const SKILLS := {
 	"dash_cooldown": {"name": "Second Breath", "text": "roll cooldown -30%", "max": 3, "cost": 200, "requires": "dash"},
 	"dash_charges": {"name": "Tumbler", "text": "+1 roll charge", "max": 2, "cost": 400, "requires": "dash_cooldown"},
 	"dash_damage": {"name": "Battering Roll", "text": "+8 damage rolling into it", "max": 3, "cost": 300, "requires": "dash_charges"},
+	"ember_burn": {"name": "Hotter Flame", "text": "+1 burn damage per stack", "max": 3, "cost": 200, "requires": "", "core": "ember"},
+	"ember_trail": {"name": "Fire Trail", "text": "rolls leave fire", "max": 3, "cost": 300, "requires": "ember_burn", "core": "ember"},
+	"ember_burst": {"name": "Inferno", "text": "+8 burst per stack", "max": 3, "cost": 300, "requires": "ember_trail", "core": "ember"},
+	"gale_stun": {"name": "Heavy Gust", "text": "+0.4s stun", "max": 3, "cost": 200, "requires": "", "core": "gale"},
+	"gale_multi": {"name": "Multi-shot", "text": "+25% shot damage", "max": 3, "cost": 300, "requires": "gale_stun", "core": "gale"},
+	"gale_focus": {"name": "Focused Shot", "text": "rest 1.5s: +50% hit", "max": 3, "cost": 300, "requires": "gale_multi", "core": "gale"},
+	"spirit_uses": {"name": "More Spirits", "text": "+1 summon per fight", "max": 3, "cost": 200, "requires": "", "core": "spirit"},
+	"spirit_hp": {"name": "Sturdy Spirit", "text": "+1 hit before fading", "max": 3, "cost": 300, "requires": "spirit_uses", "core": "spirit"},
+	"spirit_damage": {"name": "Fierce Spirit", "text": "+3 spirit damage", "max": 3, "cost": 300, "requires": "spirit_hp", "core": "spirit"},
 	"reach": {"name": "Long Whip", "text": "+25 attack range", "max": 2, "cost": 250, "requires": "dash"},
 }
 
+## The powers the guardian's core can grant.
+const CORES := {
+	"ember": {"name": "Ember", "text": "Hits set the boss burning.\nPower: burst the burn."},
+	"gale": {"name": "Gale", "text": "Attacks fly, weaker from afar.\nPower: a gust that stuns."},
+	"spirit": {"name": "Spirit", "text": "Call a spirit that fights\nand draws the boss's attacks."},
+}
+
 var essence := 0
+var guardian_beaten := false
+## Empty until a core is chosen. The choice is permanent.
+var core := ""
 var levels := {}
 
 
@@ -39,8 +58,20 @@ func is_maxed(id: String) -> bool:
 	return level(id) >= SKILLS[id].max
 
 
+## Power skills only exist for the chosen core.
+func is_available(id: String) -> bool:
+	return not SKILLS[id].has("core") or SKILLS[id].core == core
+
+
+func choose_core(choice: String) -> bool:
+	if core != "" or not CORES.has(choice):
+		return false
+	core = choice
+	return true
+
+
 func can_buy(id: String) -> bool:
-	return is_unlocked(id) and not is_maxed(id) and essence >= cost(id)
+	return is_available(id) and is_unlocked(id) and not is_maxed(id) and essence >= cost(id)
 
 
 func buy(id: String) -> bool:
@@ -72,4 +103,14 @@ func stats() -> Dictionary:
 		"dash_charges": 1 + level("dash_charges"),
 		"dash_damage": 8 * level("dash_damage"),
 		"range": 40.0 + 25.0 * level("reach"),
+		"core": core,
+		"burn_dps": 1 + level("ember_burn"),
+		"trail_dps": 6 * level("ember_trail"),
+		"burst_damage": 12 + 8 * level("ember_burst"),
+		"stun_time": 0.8 + 0.4 * level("gale_stun"),
+		"multi": level("gale_multi"),
+		"focus": level("gale_focus"),
+		"spirit_uses": 2 + level("spirit_uses"),
+		"spirit_hp": 2 + level("spirit_hp"),
+		"spirit_damage": 2 + 3 * level("spirit_damage"),
 	}

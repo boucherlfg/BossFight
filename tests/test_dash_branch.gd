@@ -90,8 +90,13 @@ func test_rolling_is_harmless_without_the_upgrade() -> void:
 
 
 func test_every_skill_has_its_own_place_on_screen() -> void:
-	var taken: Array = []
-	for id: String in SkillTree.SKILLS:
-		var cell: Variant = SkillTreeScreen.LAYOUT.get(id)
-		check(cell != null and cell not in taken, id)
-		taken.append(cell)
+	for core: String in SkillTree.CORES:
+		var skills := SkillTree.new()
+		skills.choose_core(core)
+		var taken: Array = []
+		for id: String in SkillTree.SKILLS:
+			if not skills.is_available(id):
+				continue
+			var cell: Variant = SkillTreeScreen.LAYOUT.get(id)
+			check(cell != null and cell not in taken, id)
+			taken.append(cell)

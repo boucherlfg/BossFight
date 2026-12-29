@@ -38,6 +38,10 @@ const ATTACK_COLORS := {
 var stats: Dictionary = SkillTree.new().stats()
 
 var touch: TouchControls
+## Changed by later floors before reset().
+var boss_max_health := BOSS_HEALTH
+var rage_time := RAGE_TIME
+var boss_radius := BOSS_RADIUS
 var player_position: Vector2
 var boss_position: Vector2
 var player_health: Health
@@ -74,7 +78,7 @@ func reset() -> void:
 	player_position = Vector2(200, 290)
 	boss_position = Vector2(700, 290)
 	player_health = Health.new(stats.health)
-	boss_health = Health.new(BOSS_HEALTH)
+	boss_health = Health.new(boss_max_health)
 	boss_brain = BossBrain.new()
 	damage_dealt = 0
 	revives_left = stats.revives
@@ -136,7 +140,7 @@ func step(delta: float, direction: Vector2, attacking: bool, dashing: bool = fal
 	touch.queue_redraw()
 	if not boss_health.is_dead():
 		_update_boss(delta)
-	if elapsed >= RAGE_TIME and not boss_health.is_dead():
+	if elapsed >= rage_time and not boss_health.is_dead():
 		# The rage ignores armor, dashes and revives.
 		player_health.damage(player_health.points)
 
@@ -222,7 +226,7 @@ func _roll_into_boss(start: Vector2) -> void:
 	if _dash_has_hit or stats.dash_damage == 0:
 		return
 	var closest := Geometry2D.get_closest_point_to_segment(boss_position, start, player_position)
-	if closest.distance_to(boss_position) <= BOSS_RADIUS + PLAYER_RADIUS:
+	if closest.distance_to(boss_position) <= boss_radius + PLAYER_RADIUS:
 		_dash_has_hit = true
 		_damage_boss(stats.dash_damage)
 		_add_effect("strike", closest, closest)
@@ -314,6 +318,19 @@ func _draw() -> void:
 	Art.guardian(self, boss_visual_position(), BOSS_RADIUS, winding,
 		boss_health.ratio() <= 0.5, flash, anim_time)
 
+	_draw_player()
+
+	# A boulder drops during the windup and lands exactly when the attack does.
+	if winding > 0.0 and boss_brain.attack == BossBrain.Attack.METEOR:
+		var height := 420.0 * (1.0 - winding * winding)
+		Art.boulder(self, boss_brain.target - Vector2(0, height), anim_time)
+
+	_draw_hud()
+	if boss_health.is_dead():
+		Art.core(self, boss_position + Vector2(0, sin(anim_time * 4.0) * 6.0))
+
+
+func _draw_player() -> void:
 	var tint := Color.WHITE
 	var hurt := effect_progress("hurt")
 	if hurt >= 0.0:
@@ -328,20 +345,16 @@ func _draw() -> void:
 		elif effect.kind == "strike":
 			Art.strike(self, effect.from, effect.age / EFFECT_TIME.strike)
 
-	# A boulder drops during the windup and lands exactly when the attack does.
-	if winding > 0.0 and boss_brain.attack == BossBrain.Attack.METEOR:
-		var height := 420.0 * (1.0 - winding * winding)
-		Art.boulder(self, boss_brain.target - Vector2(0, height), anim_time)
 
+func _draw_hud() -> void:
 	_draw_bar(Vector2(20, 24), player_health.ratio(), Color(0.45, 0.75, 0.3))
 	_draw_bar(BOSS_BAR, boss_health.ratio(), Color(0.85, 0.35, 0.2))
 	if stats.dash:
 		for i: int in stats.dash_charges:
 			draw_circle(Vector2(28 + i * 18, 51), 6,
 				Color(0.95, 0.8, 0.35) if i < dash_charges else Color(0.3, 0.3, 0.3))
-	_draw_text("Rage in %d" % ceili(maxf(RAGE_TIME - elapsed, 0.0)), 40, 20)
+	_draw_text("Rage in %d" % ceili(maxf(rage_time - elapsed, 0.0)), 40, 20)
 	_draw_text("Damage: %d" % damage_dealt, 80, 18)
-
 	if is_over():
 		_draw_text("YOU WIN!" if boss_health.is_dead() else "You died", 270, 40)
 

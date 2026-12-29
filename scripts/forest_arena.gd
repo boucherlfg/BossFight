@@ -1,0 +1,448 @@
+extends "res://scripts/arena.gd"
+## Second floor: the Hollow Mother, and the powers granted by the core.
+
+const ForestBrain := preload("res://scripts/forest_brain.gd")
+
+const MOTHER_HEALTH := 8000
+const MOTHER_RAGE_TIME := 120.0
+const TREE_AT := Vector2(600, 290)
+const TREE_RADIUS := 48.0
+const GHOST_RADIUS := 30.0
+const GHOST_SPEED := 70.0
+const PAUSE := 1.0
+const THORN_RADIUS := 30.0
+const THORN_DAMAGE := 10
+const MAX_THORNS := 10
+const WISP_SPEED := 120.0
+const WISP_TIME := 6.0
+const POSSESSED_TIME := 3.0
+const LANTERN_HITS := 3
+const LANTERN_GRACE := 5.0
+const LANTERN_CORNERS: Array[Vector2] = [
+	Vector2(120, 120), Vector2(840, 120), Vector2(120, 460), Vector2(840, 460),
+]
+const MAX_STACKS := 5
+const STACK_TIME := 5.0
+const GALE_LANTERN_REACH := 250.0
+const SPIRIT_TIME := 6.0
+const POWER_NAMES := {"ember": "BURST", "gale": "GUST", "spirit": "SPIRIT"}
+const NAMES := {
+	ForestBrain.Attack.ROOTS: "ROOT LINE",
+	ForestBrain.Attack.SWEEP: "BRANCH SWEEP",
+	ForestBrain.Attack.SEEDS: "FALLING SEEDS",
+	ForestBrain.Attack.GRAB: "VANISH AND GRAB",
+	ForestBrain.Attack.POSSESS: "POSSESSION",
+	ForestBrain.Attack.LANTERN: "DARK LANTERN",
+}
+
+var pattern: ForestBrain
+var ghost_phase: bool
+## Telegraphed strikes: {kind, pos, radius, left, windup, damage, dir}.
+var hazards: Array[Dictionary] = []
+var thorns: Array[Vector2] = []
+## {pos, left}, or empty.
+var wisp := {}
+## {pos, hits, age, tick}, or empty. The arena is dark while it is lit.
+var lantern := {}
+var possessed_time: float
+var pause_time: float
+var attack_name := ""
+# Powers.
+var power_cooldown: float
+var stacks: int
+var stack_time: float
+var stun_time: float
+var idle_time: float
+## Fire left behind by rolls: {pos, left}.
+var fires: Array[Dictionary] = []
+## {pos, hp, left, tick}, or empty.
+var spirit := {}
+var spirit_uses: int
+var _burn: float
+var _trail: float
+var _thorn_wait: float
+var _power_was_pressed: bool
+
+
+func _init() -> void:
+	boss_max_health = MOTHER_HEALTH
+	rage_time = MOTHER_RAGE_TIME
+
+
+func _ready() -> void:
+	super()
+	touch.power_label = POWER_NAMES.get(stats.core, "")
+
+
+func reset() -> void:
+	super()
+	pattern = ForestBrain.new()
+	ghost_phase = false
+	boss_position = TREE_AT
+	boss_radius = TREE_RADIUS
+	hazards.clear()
+	thorns.clear()
+	fires.clear()
+	wisp = {}
+	lantern = {}
+	spirit = {}
+	possessed_time = 0.0
+	pause_time = PAUSE
+	attack_name = ""
+	power_cooldown = 0.0
+	stacks = 0
+	stack_time = 0.0
+	stun_time = 0.0
+	idle_time = 0.0
+	spirit_uses = stats.spirit_uses
+	_burn = 0.0
+	_trail = 0.0
+	_thorn_wait = 0.0
+	_power_was_pressed = false
+
+
+## The grab hides her: she cannot be hit until it lands.
+func is_vanished() -> bool:
+	return hazards.any(func(h: Dictionary) -> bool: return h.kind == ForestBrain.Attack.GRAB)
+
+
+func is_dark() -> bool:
+	return not lantern.is_empty()
+
+
+## What the boss aims at: the spirit draws its attention.
+func target() -> Vector2:
+	return player_position if spirit.is_empty() else spirit.pos
+
+
+func _process(delta: float) -> void:
+	var pressed := Input.is_physical_key_pressed(KEY_E)
+	if touch.take_power() or (pressed and not _power_was_pressed):
+		use_power()
+	_power_was_pressed = pressed
+	super(delta)
+
+
+func step(delta: float, direction: Vector2, attacking: bool, dashing: bool = false) -> void:
+	if possessed_time > 0.0:
+		possessed_time -= delta
+		direction = -direction
+	if not is_over():
+		power_cooldown = maxf(power_cooldown - delta, 0.0)
+		idle_time += delta
+	touch.power_ready = _power_ready()
+	super(delta, direction, attacking, dashing)
+
+
+func use_power() -> void:
+	if is_over() or not _power_ready():
+		return
+	match stats.core:
+		"ember":
+			_damage_boss(stacks * stats.burst_damage)
+			stacks = 0
+			power_cooldown = 3.0
+			_add_effect("strike", boss_position, boss_position)
+		"gale":
+			power_cooldown = 8.0
+			stun_time = stats.stun_time
+			thorns.clear()
+			if ghost_phase:
+				var away := player_position.direction_to(boss_position)
+				boss_position = _clamp_to_arena(boss_position + away * 120.0, boss_radius)
+			_add_effect("slam", player_position, player_position)
+		"spirit":
+			spirit_uses -= 1
+			spirit = {"pos": player_position, "hp": stats.spirit_hp, "left": SPIRIT_TIME, "tick": 1.0}
+
+
+func _power_ready() -> bool:
+	match stats.core:
+		"ember":
+			return stacks > 0 and power_cooldown == 0.0 and not is_vanished()
+		"gale":
+			return power_cooldown == 0.0
+		"spirit":
+			return spirit_uses > 0 and spirit.is_empty()
+	return false
+
+
+func _attack() -> void:
+	if attack_cooldown > 0.0:
+		return
+	var gale: bool = stats.core == "gale"
+	if is_dark():
+		var reach: float = GALE_LANTERN_REACH if gale else stats.range + PLAYER_RADIUS + 20.0
+		if player_position.distance_to(lantern.pos) <= reach:
+			_start_cooldown(lantern.pos)
+			lantern.hits -= 1
+			if lantern.hits <= 0:
+				lantern = {}
+			return
+	var gap := player_position.distance_to(boss_position) - boss_radius - PLAYER_RADIUS
+	if is_vanished() or (gap > stats.range and not gale):
+		return
+	var damage: float = stats.damage
+	if gale:
+		# Shots reach anywhere but weaken with distance.
+		damage *= 1.0 - 0.6 * clampf((gap - 40.0) / 360.0, 0.0, 1.0)
+		damage *= 1.0 + 0.25 * stats.multi
+		if idle_time >= 1.5:
+			damage *= 1.0 + 0.5 * stats.focus
+	_damage_boss(roundi(damage))
+	if stats.core == "ember":
+		stacks = mini(stacks + 1, MAX_STACKS)
+		stack_time = STACK_TIME
+	_start_cooldown(boss_position)
+
+
+func _start_cooldown(at: Vector2) -> void:
+	idle_time = 0.0
+	attack_cooldown = stats.cooldown
+	facing = 1.0 if at.x >= player_position.x else -1.0
+	_add_effect("whip", player_position, at + at.direction_to(player_position) * 16.0)
+
+
+func _update_boss(delta: float) -> void:
+	_update_fire(delta)
+	_update_spirit(delta)
+	_update_lantern(delta)
+	if boss_health.is_dead():
+		return
+	if not ghost_phase and boss_health.ratio() <= 0.5:
+		_tear_free()
+	if stun_time > 0.0:
+		# A stun pauses her pattern without skipping any of it.
+		stun_time -= delta
+		return
+	if ghost_phase and not is_vanished():
+		boss_position = _clamp_to_arena(
+			boss_position.move_toward(target(), GHOST_SPEED * delta), boss_radius)
+	_update_wisp(delta)
+	_update_thorns(delta)
+	_update_hazards(delta)
+	if hazards.is_empty() and wisp.is_empty():
+		pause_time -= delta
+		if pause_time <= 0.0:
+			pause_time = PAUSE
+			cast(pattern.next(ghost_phase, is_dark()))
+
+
+func _tear_free() -> void:
+	ghost_phase = true
+	boss_radius = GHOST_RADIUS
+	hazards.clear()
+	thorns.clear()
+	pause_time = 1.5
+	attack_name = ""
+	_add_effect("slam", TREE_AT, TREE_AT)
+
+
+## Starts one attack. Its warning zones show until each strike lands.
+func cast(attack: ForestBrain.Attack) -> void:
+	attack_name = NAMES[attack]
+	var aim := target()
+	match attack:
+		ForestBrain.Attack.ROOTS:
+			var toward := boss_position.direction_to(aim)
+			for i in 6:
+				_add_hazard(attack, boss_position + toward * (90.0 + i * 85.0), 45.0, 0.7 + i * 0.12, 45)
+		ForestBrain.Attack.SWEEP:
+			_add_hazard(attack, boss_position, 190.0, 0.9, 70, boss_position.direction_to(aim))
+		ForestBrain.Attack.SEEDS:
+			for offset: Vector2 in [Vector2.ZERO, Vector2(110, 60), Vector2(-110, 60),
+					Vector2(60, -110), Vector2(-60, -110)]:
+				_add_hazard(attack, _clamp_to_arena(aim + offset, 38.0), 38.0, 1.1, 35)
+		ForestBrain.Attack.GRAB:
+			_add_hazard(attack, aim, 80.0, 0.9, 65)
+		ForestBrain.Attack.POSSESS:
+			wisp = {"pos": boss_position, "left": WISP_TIME}
+		ForestBrain.Attack.LANTERN:
+			var far := LANTERN_CORNERS[0]
+			for corner in LANTERN_CORNERS:
+				if corner.distance_to(player_position) > far.distance_to(player_position):
+					far = corner
+			lantern = {"pos": far, "hits": LANTERN_HITS, "age": 0.0, "tick": 0.0}
+
+
+func _add_hazard(kind: ForestBrain.Attack, at: Vector2, radius: float, windup: float,
+		damage: int, direction := Vector2.ZERO) -> void:
+	hazards.append({"kind": kind, "pos": at, "radius": radius, "left": windup,
+		"windup": windup, "damage": damage, "dir": direction})
+
+
+func _hazard_covers(hazard: Dictionary, point: Vector2) -> bool:
+	var offset: Vector2 = point - hazard.pos
+	if offset.length() > hazard.radius:
+		return false
+	return hazard.dir == Vector2.ZERO or offset.dot(hazard.dir) >= 0.0
+
+
+func _update_hazards(delta: float) -> void:
+	for hazard in hazards:
+		hazard.left -= delta
+	var landed := hazards.filter(func(h: Dictionary) -> bool: return h.left <= 0.0)
+	hazards = hazards.filter(func(h: Dictionary) -> bool: return h.left > 0.0)
+	for hazard: Dictionary in landed:
+		if _hazard_covers(hazard, player_position):
+			hurt_player(hazard.damage)
+		if not spirit.is_empty() and _hazard_covers(hazard, spirit.pos):
+			_hit_spirit()
+		match hazard.kind:
+			ForestBrain.Attack.SEEDS:
+				thorns.append(hazard.pos)
+				if thorns.size() > MAX_THORNS:
+					thorns.pop_front()
+				_add_effect("boulder", hazard.pos, hazard.pos)
+			ForestBrain.Attack.ROOTS:
+				_add_effect("boulder", hazard.pos, hazard.pos)
+			ForestBrain.Attack.GRAB:
+				boss_position = _clamp_to_arena(hazard.pos, boss_radius)
+				_add_effect("slam", hazard.pos, hazard.pos)
+			_:
+				_add_effect("slam", hazard.pos, hazard.pos)
+
+
+func _update_thorns(delta: float) -> void:
+	_thorn_wait = maxf(_thorn_wait - delta, 0.0)
+	if _thorn_wait > 0.0:
+		return
+	for thorn in thorns:
+		if thorn.distance_to(player_position) <= THORN_RADIUS + PLAYER_RADIUS:
+			hurt_player(THORN_DAMAGE)
+			_thorn_wait = 0.8
+			return
+
+
+func _update_wisp(delta: float) -> void:
+	if wisp.is_empty():
+		return
+	wisp.pos = wisp.pos.move_toward(target(), WISP_SPEED * delta)
+	wisp.left -= delta
+	if not spirit.is_empty() and wisp.pos.distance_to(spirit.pos) <= 24.0:
+		_hit_spirit()
+		wisp = {}
+	elif wisp.pos.distance_to(player_position) <= 24.0 and dash_time == 0.0 and safe_time == 0.0:
+		possessed_time = POSSESSED_TIME
+		wisp = {}
+	elif wisp.left <= 0.0:
+		wisp = {}
+
+
+func _update_lantern(delta: float) -> void:
+	if lantern.is_empty():
+		return
+	lantern.age += delta
+	if lantern.age < LANTERN_GRACE:
+		return
+	lantern.tick -= delta
+	if lantern.tick <= 0.0:
+		lantern.tick = 0.5
+		hurt_player(6)
+
+
+func _update_fire(delta: float) -> void:
+	if stacks > 0:
+		stack_time -= delta
+		_burn += stacks * stats.burn_dps * delta
+		if stack_time <= 0.0:
+			stacks = 0
+	if dash_time > 0.0 and stats.trail_dps > 0:
+		if fires.is_empty() or fires[-1].pos.distance_to(player_position) > 20.0:
+			fires.append({"pos": player_position, "left": 3.0})
+	for fire in fires:
+		fire.left -= delta
+	fires = fires.filter(func(f: Dictionary) -> bool: return f.left > 0.0)
+	# Overlapping flames do not add up.
+	if fires.any(func(f: Dictionary) -> bool: return f.pos.distance_to(boss_position) <= boss_radius + 20.0):
+		_trail += stats.trail_dps * delta
+	var whole := floori(_burn) + floori(_trail)
+	_burn -= floorf(_burn)
+	_trail -= floorf(_trail)
+	if whole > 0 and not is_vanished():
+		_damage_boss(whole)
+
+
+func _update_spirit(delta: float) -> void:
+	if spirit.is_empty():
+		return
+	spirit.left -= delta
+	spirit.tick -= delta
+	if spirit.tick <= 0.0:
+		spirit.tick += 1.0
+		if not is_vanished():
+			_damage_boss(stats.spirit_damage)
+			_add_effect("strike", boss_position, boss_position)
+	if spirit.left <= 0.0:
+		spirit = {}
+
+
+func _hit_spirit() -> void:
+	spirit.hp -= 1
+	if spirit.hp <= 0:
+		spirit = {}
+
+
+func _draw() -> void:
+	Art.forest(self)
+	for fire in fires:
+		Art.flame(self, fire.pos, anim_time)
+	for thorn in thorns:
+		Art.thorns(self, thorn)
+	_draw_ground_effects()
+	if not is_dark():
+		_draw_mother()
+	_draw_player()
+	if not spirit.is_empty():
+		Art.explorer(self, spirit.pos, facing, 0.0, Color(0.5, 0.9, 1.0, 0.6))
+
+	if is_dark():
+		# Everything is black but the lantern's glow and a dim explorer.
+		draw_rect(BOUNDS, Color.BLACK)
+		draw_circle(lantern.pos, 46, Color(0.7, 0.4, 1.0, 0.25))
+		Art.lantern(self, lantern.pos)
+		Art.explorer(self, player_position, facing, stride, Color(0.35, 0.35, 0.45))
+		_draw_text("Break the lantern! %d" % lantern.hits, 110, 20)
+	# Warning zones are drawn last so that they glow even in the dark.
+	_draw_hazards()
+	if not wisp.is_empty():
+		draw_circle(wisp.pos, 16 + sin(anim_time * 10.0) * 3.0, Color(0.6, 1.0, 0.5, 0.35))
+		draw_circle(wisp.pos, 7, Color(0.85, 1.0, 0.8))
+
+	_draw_hud()
+	if stats.core == "ember":
+		_draw_text("Burn x%d" % stacks, 100, 16)
+	elif stats.core == "spirit":
+		_draw_text("Spirits: %d" % spirit_uses, 100, 16)
+	if possessed_time > 0.0:
+		_draw_text("POSSESSED - controls reversed", 130, 22)
+	if attack_name != "" and (not hazards.is_empty() or not wisp.is_empty()):
+		_draw_text(attack_name, 520, 22)
+
+
+func _draw_mother() -> void:
+	var hit := maxf(effect_progress("whip"), effect_progress("strike"))
+	var tint := Color(1.6, 1.6, 1.6) if hit >= 0.0 and hit < 0.5 else Color.WHITE
+	if not ghost_phase:
+		Art.hollow_tree(self, boss_position, tint)
+	elif not is_vanished():
+		Art.ghost(self, boss_position, anim_time, tint)
+
+
+func _draw_hazards() -> void:
+	for hazard in hazards:
+		var color := Color(1.0, 0.25, 0.2, 0.3)
+		if hazard.kind == ForestBrain.Attack.SWEEP:
+			var points := PackedVector2Array([hazard.pos])
+			var middle: float = hazard.dir.angle()
+			for i in 25:
+				var angle := middle - PI / 2 + PI * i / 24.0
+				points.append(hazard.pos + Vector2.from_angle(angle) * hazard.radius)
+			draw_colored_polygon(points, color)
+			continue
+		if hazard.kind == ForestBrain.Attack.SEEDS:
+			color = Color(1.0, 0.8, 0.2, 0.3)
+		elif hazard.kind == ForestBrain.Attack.GRAB:
+			color = Color(0.7, 0.4, 1.0, 0.35)
+			Art.lantern(self, hazard.pos)
+		draw_circle(hazard.pos, hazard.radius, color)

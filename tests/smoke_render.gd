@@ -4,14 +4,21 @@ extends SceneTree
 const Arena := preload("res://scripts/arena.gd")
 const SkillTree := preload("res://scripts/skill_tree.gd")
 const Camp := preload("res://scripts/camp.gd")
+const ForestArena := preload("res://scripts/forest_arena.gd")
+const ForestBrain := preload("res://scripts/forest_brain.gd")
+const CoreScreen := preload("res://scripts/core_screen.gd")
 const SkillTreeScreen := preload("res://scripts/skill_tree_screen.gd")
 
 const FIGHT_FRAMES := 900
+## Frames for each core's fight against the second boss.
+const FOREST_FRAMES := 400
 
 var _arena: Arena
 var _frame := 0
 var _draws := 0
 var _camp_draws := 0
+var _forest: ForestArena
+var _forest_draws := 0
 var _seen := {}
 
 
@@ -52,10 +59,49 @@ func _process(_delta: float) -> bool:
 		camp.summary = "summary"
 		camp.player_position = Camp.OLD_MAN + Vector2(40, 0)
 		camp.touch.visible = true
-	elif _frame > FIGHT_FRAMES + 10:
-		var passed := _draws > FIGHT_FRAMES / 2 and _camp_draws > 0 \
+	elif _frame > FIGHT_FRAMES + 10 and _frame < FIGHT_FRAMES + 10 + FOREST_FRAMES * 3:
+		_play_forest(_frame - FIGHT_FRAMES - 11)
+	elif _frame == FIGHT_FRAMES + 10 + FOREST_FRAMES * 3:
+		var choice := CoreScreen.new()
+		root.add_child(choice)
+		choice.draw.connect(func() -> void: _camp_draws += 1)
+		var camp := Camp.new()
+		camp.forest = true
+		root.add_child(camp)
+		choice.buttons.ember.pressed.emit()
+	elif _frame > FIGHT_FRAMES + 20 + FOREST_FRAMES * 3:
+		var passed := _draws > FIGHT_FRAMES / 2 and _camp_draws > 0 and _forest_draws > 0 \
 			and _seen.size() == Arena.EFFECT_TIME.size()
 		print("drew %d frames, animations: %s" % [_draws, _seen.keys()])
 		quit(0 if passed else 1)
 		return true
 	return false
+
+
+## Every attack and both phases, once with each core.
+func _play_forest(frame: int) -> void:
+	var local := frame % FOREST_FRAMES
+	if local == 0:
+		if _forest != null:
+			_forest.queue_free()
+		var skills := SkillTree.new()
+		for id: String in SkillTree.SKILLS:
+			skills.levels[id] = 1
+		skills.choose_core(SkillTree.CORES.keys()[frame / FOREST_FRAMES])
+		_forest = ForestArena.new()
+		_forest.stats = skills.stats()
+		root.add_child(_forest)
+		_forest.set_process(false)
+		_forest.draw.connect(func() -> void: _forest_draws += 1)
+		_forest.touch.visible = true
+	if local == FOREST_FRAMES / 2:
+		_forest.boss_health.damage(_forest.boss_health.points - 3000)
+	if local % 60 == 30:
+		var attacks: Array = ForestBrain.GHOST_PATTERN if _forest.ghost_phase \
+			else ForestBrain.TREE_PATTERN
+		_forest.cast(attacks[(local / 60) % attacks.size()])
+	_forest.player_health.points = _forest.player_health.max_points
+	_forest.player_position = _forest.boss_position + Vector2(-60, 0)
+	_forest.use_power()
+	var rolling := local % 90 < 10
+	_forest.step(1.0 / 30.0, Vector2.RIGHT if rolling else Vector2.ZERO, true, rolling)

@@ -462,7 +462,143 @@ def fullscreen_icon():
     return image.resize((33, 33), Image.NEAREST)
 
 
+BARK = (84, 62, 52, 255)
+BARK_DARK = (52, 38, 34, 255)
+BARK_LIGHT = (116, 90, 74, 255)
+GHOST = (176, 224, 232, 255)
+
+
+def hollow_tree():
+    image = Image.new("RGBA", (48, 56))
+    d = ImageDraw.Draw(image)
+    for points in ([(19, 24), (8, 14), (2, 15)], [(10, 16), (7, 5)], [(29, 24), (40, 13), (46, 15)],
+                   [(38, 15), (42, 3)], [(24, 18), (22, 6), (16, 1)], [(23, 8), (30, 2)]):
+        d.line(points, fill=BARK, width=3)
+    d.polygon([(16, 18), (32, 18), (34, 44), (44, 55), (32, 50), (26, 55), (22, 50), (12, 55),
+               (6, 54), (15, 44)], fill=BARK, outline=INK)
+    for x, top, bottom in ((19, 22, 46), (28, 20, 34), (30, 40, 50)):
+        d.line([(x, top), (x - 1, bottom)], fill=BARK_DARK)
+    d.line([(17, 20), (16, 42)], fill=BARK_LIGHT)
+    for x in (19, 26):
+        d.ellipse([x, 26, x + 4, 31], fill=INK)
+        d.point([(x + 2, 28), (x + 2, 29)], fill=GHOST)
+    d.ellipse([20, 34, 28, 45], fill=INK)
+    return image
+
+
+def ghost():
+    """Two frames: her hem sways."""
+    frames = []
+    for sway in (0, 1):
+        image = Image.new("RGBA", (24, 32))
+        d = ImageDraw.Draw(image)
+        d.polygon([(8, 10), (16, 10), (21, 29 - sway), (17, 26), (14, 31), (11, 26), (7, 30 + sway),
+                   (3, 27)], fill=GHOST[:3] + (210,))
+        d.ellipse([6, 2, 17, 14], fill=(224, 244, 246, 235))
+        d.polygon([(6, 6), (3, 20), (8, 13)], fill=(120, 170, 190, 220))
+        d.polygon([(17, 6), (21, 20), (16, 13)], fill=(120, 170, 190, 220))
+        for x in (8, 13):
+            d.rectangle([x, 7, x + 1, 9], fill=INK)
+        d.rectangle([11, 11, 12, 12], fill=INK)
+        d.line([(8, 16), (3, 21 + sway)], fill=GHOST, width=2)
+        d.line([(16, 16), (21, 21 - sway)], fill=GHOST, width=2)
+        frames.append(image)
+    return strip(frames)
+
+
+def lantern():
+    image = Image.new("RGBA", (14, 18))
+    d = ImageDraw.Draw(image)
+    d.arc([3, 0, 10, 7], 180, 360, fill=GOLD_DARK)
+    d.rectangle([2, 4, 11, 6], fill=(50, 46, 60, 255), outline=INK)
+    d.rectangle([3, 6, 10, 14], fill=(96, 40, 130, 255), outline=INK)
+    d.ellipse([5, 8, 8, 12], fill=(214, 150, 255, 255))
+    d.rectangle([2, 14, 11, 16], fill=(50, 46, 60, 255), outline=INK)
+    return image
+
+
+def thorns():
+    image = Image.new("RGBA", (22, 22))
+    d = ImageDraw.Draw(image)
+    rng = random.Random(4)
+    for _ in range(16):
+        a = (rng.randint(2, 19), rng.randint(2, 19))
+        b = (rng.randint(2, 19), rng.randint(2, 19))
+        d.line([a, b], fill=rng.choice((BARK, BARK_DARK, (70, 92, 48, 255))), width=2)
+        d.point(a, fill=(220, 210, 180, 255))
+    return image
+
+
+def core():
+    frames = []
+    for glow in (0, 1):
+        image = Image.new("RGBA", (16, 16))
+        d = ImageDraw.Draw(image)
+        d.ellipse([1 - glow, 1 - glow, 14 + glow, 14 + glow], fill=(80, 220, 200, 70))
+        d.polygon([(8, 2), (13, 8), (8, 14), (3, 8)], fill=(80, 220, 200, 255), outline=INK)
+        d.line([(8, 4), (5, 8)], fill=(230, 255, 250, 255))
+        frames.append(image)
+    return strip(frames)
+
+
+def haunted_floor(seed, border):
+    """Dead grass, fallen leaves, graves and bare trees around a clearing."""
+    rng = random.Random(seed)
+    image = Image.new("RGBA", (320, 180), (30, 30, 46, 255))
+    d = ImageDraw.Draw(image)
+    for _ in range(3000):
+        x, y = rng.randrange(320), rng.randrange(180)
+        d.line([(x, y), (x, y - 1)], fill=rng.choice(((44, 46, 62, 255), (22, 22, 34, 255), (58, 52, 70, 255))))
+    for _ in range(220):
+        x, y = rng.randrange(320), rng.randrange(20, 180)
+        d.point([(x, y), (x + 1, y)], fill=rng.choice(((112, 70, 44, 255), (90, 60, 80, 255))))
+    for x in range(0, 320, border):
+        top = rng.randint(2, 12)
+        d.line([(x, 20), (x + rng.randint(-2, 2), top)], fill=(14, 12, 20, 255), width=3)
+        for dy in (6, 11):
+            d.line([(x, 20 - dy), (x + rng.choice((-7, 7)), 20 - dy - 5)], fill=(14, 12, 20, 255))
+    for x, y in ((14, 40), (16, 150), (300, 60), (296, 160), (60, 172), (250, 26)):
+        d.rounded_rectangle([x - 4, y - 7, x + 4, y + 3], radius=3, fill=(92, 94, 108, 255), outline=INK)
+        d.line([(x, y - 5), (x, y)], fill=(54, 56, 70, 255))
+        d.line([(x - 2, y - 3), (x + 2, y - 3)], fill=(54, 56, 70, 255))
+    return image
+
+
+def forest_arena():
+    image = haunted_floor(21, 17)
+    d = ImageDraw.Draw(image)
+    d.ellipse([168, 70, 232, 124], outline=(60, 46, 60, 255), width=2)
+    rng = random.Random(2)
+    for ray in range(10):
+        angle = math.tau * ray / 10
+        points = [(200 + math.cos(angle) * r + rng.randint(-4, 4), 97 + math.sin(angle) * r * 0.8 + rng.randint(-4, 4))
+                  for r in (30, 48, 66)]
+        d.line(points, fill=(54, 40, 48, 255), width=2)
+    return image
+
+
+def forest_camp():
+    image = haunted_floor(33, 14)
+    d = ImageDraw.Draw(image)
+    d.line([(150, 140), (190, 128), (225, 112), (248, 92), (250, 74)], fill=(70, 58, 68, 255), width=16, joint="curve")
+    # A huge hollow trunk is the way in.
+    d.polygon([(222, 0), (280, 0), (276, 58), (296, 78), (268, 74), (262, 76), (238, 76), (232, 74),
+               (206, 78), (226, 58)], fill=BARK, outline=INK)
+    for x in (230, 242, 262, 272):
+        d.line([(x, 2), (x - 1, 62)], fill=BARK_DARK, width=2)
+    d.ellipse([237, 40, 263, 82], fill=(8, 6, 14, 255))
+    d.rectangle([237, 62, 263, 76], fill=(8, 6, 14, 255))
+    for x in (244, 254):
+        d.rectangle([x, 26, x + 2, 29], fill=GHOST)
+    d.polygon([(28, 92), (52, 58), (76, 92)], fill=(92, 80, 104, 255), outline=INK)
+    d.polygon([(44, 92), (52, 68), (60, 92)], fill=(20, 16, 30, 255), outline=INK)
+    d.rounded_rectangle([108, 130, 132, 137], radius=3, fill=BARK, outline=INK)
+    return image
+
+
 SPRITES = {
+    "hollow_tree": hollow_tree, "ghost": ghost, "lantern": lantern, "thorns": thorns, "core": core,
+    "forest_arena": forest_arena, "forest_camp": forest_camp,
     "fullscreen": fullscreen_icon,
     "camp": camp, "old_man": old_man, "campfire": campfire,
     "background": background, "explorer": explorer, "guardian": guardian, "fist": fist,

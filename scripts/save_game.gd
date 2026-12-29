@@ -9,7 +9,8 @@ static func save_tree(tree: SkillTree, path: String) -> void:
 	if file == null:
 		push_warning("Cannot write save: %s" % path)
 		return
-	file.store_string(JSON.stringify({"essence": tree.essence, "levels": tree.levels}))
+	file.store_string(JSON.stringify({"essence": tree.essence, "levels": tree.levels,
+		"guardian_beaten": tree.guardian_beaten, "core": tree.core}))
 
 
 ## A missing or damaged save gives a fresh tree.
@@ -23,6 +24,12 @@ static func load_tree(path: String) -> SkillTree:
 	var essence: Variant = json.data.get("essence")
 	if essence is float:
 		tree.essence = maxi(int(essence), 0)
+	var beaten: Variant = json.data.get("guardian_beaten")
+	tree.guardian_beaten = beaten is bool and beaten
+	var core: Variant = json.data.get("core")
+	if core is String and SkillTree.CORES.has(core):
+		tree.core = core
+		tree.guardian_beaten = true
 	var levels: Variant = json.data.get("levels")
 	if levels is Dictionary:
 		for id: String in SkillTree.SKILLS:

@@ -19,6 +19,14 @@ const CAMP := preload("res://assets/camp.png")
 const OLD_MAN := preload("res://assets/old_man.png")
 const CAMPFIRE := preload("res://assets/campfire.png")
 
+const HOLLOW_TREE := preload("res://assets/hollow_tree.png")
+const GHOST := preload("res://assets/ghost.png")
+const LANTERN := preload("res://assets/lantern.png")
+const THORNS := preload("res://assets/thorns.png")
+const CORE := preload("res://assets/core.png")
+const FOREST_ARENA := preload("res://assets/forest_arena.png")
+const FOREST_CAMP := preload("res://assets/forest_camp.png")
+
 const TORCHES: Array[Vector2] = [
 	Vector2(30, 66), Vector2(930, 66), Vector2(30, 492), Vector2(930, 492),
 ]
@@ -36,6 +44,48 @@ static func camp(canvas: CanvasItem, time: float) -> void:
 	canvas.draw_texture_rect(CAMP, Rect2(0, 0, 960, 540), false)
 	for x: float in [690.0, 810.0]:
 		_sprite(canvas, TORCH, 4, int(time * 9.0 + x) % 4, Vector2(x, 195))
+
+
+static func forest(canvas: CanvasItem) -> void:
+	canvas.draw_texture_rect(FOREST_ARENA, Rect2(0, 0, 960, 540), false)
+
+
+static func forest_camp(canvas: CanvasItem) -> void:
+	canvas.draw_texture_rect(FOREST_CAMP, Rect2(0, 0, 960, 540), false)
+
+
+static func hollow_tree(canvas: CanvasItem, at: Vector2, tint: Color) -> void:
+	_shadow(canvas, at + Vector2(0, 66), 60)
+	_sprite(canvas, HOLLOW_TREE, 1, 0, at + Vector2(0, -12), tint)
+
+
+static func ghost(canvas: CanvasItem, at: Vector2, time: float, tint: Color) -> void:
+	_shadow(canvas, at + Vector2(0, 46), 24)
+	var bob := Vector2(0, sin(time * 3.0) * 6.0)
+	_sprite(canvas, GHOST, 2, int(time * 4.0) % 2, at + bob, tint)
+
+
+static func lantern(canvas: CanvasItem, at: Vector2) -> void:
+	_sprite(canvas, LANTERN, 1, 0, at)
+
+
+static func thorns(canvas: CanvasItem, at: Vector2) -> void:
+	_sprite(canvas, THORNS, 1, 0, at)
+
+
+static func flame(canvas: CanvasItem, at: Vector2, time: float) -> void:
+	_sprite(canvas, TORCH, 4, int(time * 9.0 + at.x) % 4, at)
+
+
+static func core(canvas: CanvasItem, at: Vector2) -> void:
+	_sprite(canvas, CORE, 2, int(Time.get_ticks_msec() / 250) % 2, at)
+
+
+## A stone door standing open on a dark forest.
+static func door(canvas: CanvasItem, at: Vector2) -> void:
+	canvas.draw_rect(Rect2(at - Vector2(90, 150), Vector2(180, 250)), Color(0.45, 0.47, 0.4))
+	canvas.draw_rect(Rect2(at - Vector2(66, 126), Vector2(132, 226)), Color(0.12, 0.12, 0.2))
+	_sprite(canvas, HOLLOW_TREE, 1, 0, at + Vector2(0, 10), Color(0.5, 0.5, 0.7))
 
 
 static func old_man(canvas: CanvasItem, at: Vector2, time: float) -> void:
