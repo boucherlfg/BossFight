@@ -23,35 +23,36 @@ func _press(camp: Camp) -> void:
 	camp.step(0.01, Vector2.ZERO, true)
 
 
-func test_talking_twice_opens_the_skill_tree() -> void:
+func test_one_press_near_him_opens_the_skill_tree() -> void:
 	var camp := _camp()
 	var requests := _shop_requests(camp)
 	camp.player_position = Camp.OLD_MAN + Vector2(40, 0)
 	_press(camp)
-	check(camp.talking, "he speaks first")
-	check_eq(requests.size(), 0, "not yet")
-	_press(camp)
-	check_eq(requests.size(), 1, "then teaches")
+	check_eq(requests.size(), 1, "opened at once")
 	camp.free()
 
 
 func test_cannot_talk_from_afar_or_with_a_held_key() -> void:
 	var camp := _camp()
+	var requests := _shop_requests(camp)
 	_press(camp)
-	check(not camp.talking, "too far")
 	camp.player_position = Camp.OLD_MAN + Vector2(40, 0)
 	camp.resume()
 	camp.step(0.01, Vector2.ZERO, true)
-	check(not camp.talking, "key was already down")
+	check_eq(requests.size(), 0, "neither")
 	camp.free()
 
 
-func test_walking_away_ends_the_talk() -> void:
+func test_clicking_him_or_his_bubble_opens_the_skill_tree() -> void:
 	var camp := _camp()
+	var requests := _shop_requests(camp)
+	camp.click(Camp.CTA.get_center())
+	check_eq(requests.size(), 0, "no bubble from afar")
+	camp.click(Camp.OLD_MAN)
+	check_eq(requests.size(), 1, "clicked him")
 	camp.player_position = Camp.OLD_MAN + Vector2(40, 0)
-	_press(camp)
-	camp.step(1.0, Vector2.RIGHT, false)
-	check(not camp.talking, "ended")
+	camp.click(Camp.CTA.get_center())
+	check_eq(requests.size(), 2, "clicked the bubble")
 	camp.free()
 
 
@@ -73,10 +74,11 @@ func test_talk_button_appears_near_the_old_man_and_works() -> void:
 	check(not camp.touch.action_shown, "hidden when far")
 	camp.player_position = Camp.OLD_MAN + Vector2(40, 0)
 	camp.step(0.01, Vector2.ZERO, false)
+	var requests := _shop_requests(camp)
 	var tap := InputEventScreenTouch.new()
 	tap.position = TouchControls.ATTACK_CENTER
 	tap.pressed = true
 	camp.touch.handle(tap)
 	camp._process(0.01)
-	check(camp.talking, "tapped")
+	check_eq(requests.size(), 1, "tapped")
 	camp.free()

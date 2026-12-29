@@ -16,8 +16,12 @@ const OLD_MAN := Vector2(300, 320)
 const CAMPFIRE := Vector2(375, 345)
 const TALK_DISTANCE := 70.0
 const DOORWAY := Rect2(715, 215, 70, 30)
-const GREETING := "The guardian cannot be beaten... not yet."
-const AFTER_FIGHT := "You live! Bring me relics, I will teach you."
+## The old man, and his speech bubble above him: clicking either opens the tree.
+const OLD_MAN_AREA := Rect2(272, 280, 56, 72)
+const BUBBLE := Rect2(110, 170, 380, 100)
+const CTA := Rect2(225, 232, 150, 30)
+const FIRST_LORE := "That idol was not carved to keep you out..."
+const LATER_LORE := "Every blow you land wakes the old magic."
 
 ## Set these before adding the camp to the tree.
 var relics := 0
@@ -26,7 +30,6 @@ var move_speed := PLAYER_SPEED
 
 var touch: TouchControls
 var player_position := SPAWN
-var talking := false
 var facing := -1.0
 var stride := 0.0
 var anim_time := 0.0
@@ -45,7 +48,6 @@ func _ready() -> void:
 
 ## Call when coming back to the camp from another screen.
 func resume() -> void:
-	talking = false
 	_was_interacting = true
 	touch.reset()
 
@@ -54,8 +56,19 @@ func is_near_old_man() -> bool:
 	return player_position.distance_to(OLD_MAN) <= TALK_DISTANCE
 
 
-func dialogue() -> String:
-	return GREETING if summary == "" else AFTER_FIGHT
+func lore() -> String:
+	return FIRST_LORE if summary == "" else LATER_LORE
+
+
+## A click or a tap (touches arrive as mouse clicks too).
+func click(at: Vector2) -> void:
+	if OLD_MAN_AREA.has_point(at) or (is_near_old_man() and BUBBLE.has_point(at)):
+		shop_requested.emit()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		click(event.position)
 
 
 func _process(delta: float) -> void:
@@ -80,17 +93,13 @@ func step(delta: float, direction: Vector2, interacting: bool) -> void:
 	stride = stride + delta * 16.0 if velocity != Vector2.ZERO else 0.0
 
 	var near := is_near_old_man()
-	talking = talking and near
 	touch.action_shown = near
 	var pressed := interacting and not _was_interacting
 	_was_interacting = interacting
 	queue_redraw()
 
 	if pressed and near:
-		if talking:
-			shop_requested.emit()
-		else:
-			talking = true
+		shop_requested.emit()
 	elif DOORWAY.has_point(player_position) and not _entered:
 		_entered = true
 		temple_entered.emit()
@@ -118,12 +127,23 @@ func _draw() -> void:
 	_draw_text("Relics: %d" % relics, Vector2(160, 30), 20)
 	if summary != "":
 		_draw_text(summary, Vector2(400, 525), 18)
-	if talking:
-		draw_rect(Rect2(90, 214, 420, 58), Color(0.05, 0.04, 0.02, 0.85))
-		_draw_text(dialogue(), OLD_MAN + Vector2(0, -82), 17)
-		_draw_text("Talk again to learn skills", OLD_MAN + Vector2(0, -58), 14)
-	elif is_near_old_man():
-		_draw_text("E / Space: talk", OLD_MAN + Vector2(0, -52), 16)
+	if is_near_old_man():
+		_draw_bubble()
+
+
+func _draw_bubble() -> void:
+	var paper := Color(0.93, 0.88, 0.72)
+	draw_rect(BUBBLE, paper)
+	draw_colored_polygon(PackedVector2Array([Vector2(288, 270), Vector2(312, 270),
+		Vector2(300, 282)]), paper)
+	_draw_plain(lore(), Vector2(300, 204), 16, Color(0.15, 0.1, 0.05))
+	draw_rect(CTA, Color(0.45, 0.27, 0.13))
+	_draw_plain("Open skill tree", CTA.get_center() + Vector2(0, 6), 16, paper)
+
+
+func _draw_plain(text: String, center: Vector2, size: int, color: Color) -> void:
+	draw_string(ThemeDB.fallback_font, center - Vector2(300, 0), text,
+		HORIZONTAL_ALIGNMENT_CENTER, 600, size, color)
 
 
 func _draw_text(text: String, center: Vector2, size: int) -> void:

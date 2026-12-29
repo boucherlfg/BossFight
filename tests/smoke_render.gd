@@ -51,7 +51,6 @@ func _process(_delta: float) -> bool:
 		camp.draw.connect(func() -> void: _camp_draws += 1)
 		camp.summary = "summary"
 		camp.player_position = Camp.OLD_MAN + Vector2(40, 0)
-		camp.talking = true
 		camp.touch.visible = true
 	elif _frame > FIGHT_FRAMES + 10:
 		var passed := _draws > FIGHT_FRAMES / 2 and _camp_draws > 0 \
