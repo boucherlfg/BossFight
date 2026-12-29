@@ -76,10 +76,23 @@ func test_touch_drives_the_fight() -> void:
 	arena.player_position = arena.boss_position + Vector2(-60, 0)
 	_touch(arena.touch, 0, TouchControls.ATTACK_CENTER)
 	arena._process(0.01)
-	check_eq(arena.damage_dealt, 10, "attack button hits")
+	check_eq(arena.damage_dealt, 6, "attack button hits")
 	var start_y := arena.player_position.y
 	_touch(arena.touch, 1, Vector2(100, 400))
 	_drag(arena.touch, 1, Vector2(100, 500))
 	arena._process(0.1)
 	check(arena.player_position.y > start_y, "movement stick moves")
 	arena.free()
+
+
+func test_button_fill_rises_from_the_bottom() -> void:
+	var controls := TouchControls.new()
+	controls.ready_fraction = 0.0
+	check(controls.fill_points().is_empty(), "empty")
+	controls.ready_fraction = 0.25
+	var top := INF
+	for point in controls.fill_points():
+		top = minf(top, point.y)
+	var expected := TouchControls.ATTACK_CENTER.y + TouchControls.ATTACK_RADIUS / 2
+	check(absf(top - expected) < 0.1, "filled to a quarter of the height")
+	controls.free()

@@ -10,7 +10,7 @@ func test_buying_costs_essence_and_raises_the_price() -> void:
 	check(skills.buy("blade"), "second level")
 	check_eq(skills.essence, 50, "paid 100 then 200")
 	check(not skills.buy("blade"), "cannot afford the third")
-	check_eq(skills.stats().damage, 20, "damage")
+	check_eq(skills.stats().damage, 26, "damage")
 
 
 func test_child_skills_are_locked_until_parent_is_bought() -> void:

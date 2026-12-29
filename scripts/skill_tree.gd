@@ -4,8 +4,8 @@ extends RefCounted
 ## A skill needs at least one level in "requires" before it can be bought.
 ## The price of the next level is cost * (current level + 1).
 const SKILLS := {
-	"blade": {"name": "Barbed Whip", "text": "+5 damage", "max": 3, "cost": 100, "requires": ""},
-	"haste": {"name": "Quick Wrist", "text": "attack 15% faster", "max": 3, "cost": 200, "requires": "blade"},
+	"blade": {"name": "Barbed Whip", "text": "+10 damage", "max": 3, "cost": 100, "requires": ""},
+	"haste": {"name": "Quick Wrist", "text": "cooldown -20%", "max": 3, "cost": 200, "requires": "blade"},
 	"greed": {"name": "Treasure Hunter", "text": "+25% relics", "max": 2, "cost": 400, "requires": "haste"},
 	"vitality": {"name": "Jungle Grit", "text": "+40 health", "max": 3, "cost": 100, "requires": ""},
 	"armor": {"name": "Leather Jacket", "text": "-10% damage taken", "max": 3, "cost": 200, "requires": "vitality"},
@@ -58,12 +58,12 @@ func reward(damage_dealt: int) -> int:
 ## Player stats with every bought upgrade applied.
 func stats() -> Dictionary:
 	return {
-		"damage": 10 + 5 * level("blade"),
-		"cooldown": 0.35 * (1.0 - 0.15 * level("haste")),
-		"health": 100 + 40 * level("vitality"),
+		"damage": 6 + 10 * level("blade"),
+		"cooldown": 0.8 * (1.0 - 0.2 * level("haste")),
+		"health": 70 + 40 * level("vitality"),
 		"armor": 0.1 * level("armor"),
 		"revives": level("revive"),
-		"speed": 260.0 * (1.0 + 0.1 * level("speed")),
+		"speed": 180.0 * (1.0 + 0.1 * level("speed")),
 		"dash": level("dash") > 0,
 		"range": 40.0 + 25.0 * level("reach"),
 	}

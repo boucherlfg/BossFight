@@ -10,7 +10,7 @@ const TouchControls := preload("res://scripts/touch_controls.gd")
 
 const BOUNDS := Rect2(30, 215, 900, 295)
 const PLAYER_RADIUS := 14.0
-const PLAYER_SPEED := 220.0
+const PLAYER_SPEED := 180.0
 const SPAWN := Vector2(480, 420)
 const OLD_MAN := Vector2(300, 320)
 const CAMPFIRE := Vector2(375, 345)

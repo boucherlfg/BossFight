@@ -16,6 +16,8 @@ const GIVE_UP := Rect2(340, 12, 90, 40)
 var dash_unlocked := false
 var action_label := "ATTACK"
 var action_shown := true
+## How recharged the attack is, from 0 (just used) to 1 (ready).
+var ready_fraction := 1.0
 var give_up_shown := true
 var _action_tapped := false
 var move_finger := -1
@@ -113,8 +115,9 @@ func _release(finger: int) -> void:
 func _draw() -> void:
 	_draw_stick(_move_origin, _move_position, Color(0.3, 0.7, 1.0))
 	if action_shown:
-		var alpha := 0.55 if is_attacking() else 0.25
-		draw_circle(ATTACK_CENTER, ATTACK_RADIUS, Color(1.0, 0.5, 0.3, alpha))
+		draw_circle(ATTACK_CENTER, ATTACK_RADIUS, Color(1.0, 0.5, 0.3, 0.18))
+		_draw_fill(Color(1.0, 0.5, 0.3, 0.7 if is_attacking() else 0.45))
+		draw_arc(ATTACK_CENTER, ATTACK_RADIUS, 0, TAU, 48, Color(1.0, 0.7, 0.5, 0.7), 3)
 		_draw_label(action_label, ATTACK_CENTER + Vector2(0, 6))
 	if dash_unlocked:
 		draw_circle(DASH_CENTER, DASH_RADIUS, Color(1, 1, 1, 0.2))
@@ -125,6 +128,28 @@ func _draw() -> void:
 	var window := DisplayServer.window_get_size()
 	if window.x < window.y:
 		_draw_label("Turn your phone sideways", Vector2(480, 140), 48)
+
+
+## The part of the attack button that is filled, as a polygon: the circle cut
+## by a level that rises from the bottom as the attack recharges.
+func fill_points() -> PackedVector2Array:
+	var points := PackedVector2Array()
+	if ready_fraction <= 0.02:
+		return points
+	var level := asin(clampf(1.0 - 2.0 * minf(ready_fraction, 0.98), -1.0, 1.0))
+	for i in 33:
+		var angle := lerpf(level, PI - level, i / 32.0)
+		points.append(ATTACK_CENTER + Vector2.from_angle(angle) * ATTACK_RADIUS)
+	return points
+
+
+func _draw_fill(color: Color) -> void:
+	if ready_fraction >= 0.98:
+		draw_circle(ATTACK_CENTER, ATTACK_RADIUS, color)
+		return
+	var points := fill_points()
+	if not points.is_empty():
+		draw_colored_polygon(points, color)
 
 
 func _draw_stick(origin: Vector2, at: Vector2, color: Color) -> void:

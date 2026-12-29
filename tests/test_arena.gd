@@ -58,7 +58,7 @@ func test_attack_needs_range_and_cooldown() -> void:
 	arena.player_position = arena.boss_position + Vector2(-60, 0)
 	arena.step(0.01, Vector2.ZERO, true)
 	arena.step(0.01, Vector2.ZERO, true)
-	check_eq(arena.damage_dealt, 10, "one hit per cooldown")
+	check_eq(arena.damage_dealt, 6, "one hit per cooldown")
 	arena.free()
 
 
@@ -66,21 +66,21 @@ func test_standing_still_is_punished() -> void:
 	var arena := _arena()
 	for i in 20:
 		arena.step(0.1, Vector2.ZERO, false)
-	check(arena.player_health.points < 100, "got hit")
+	check(arena.player_health.points < arena.player_health.max_points, "got hit")
 	arena.free()
 
 
 func test_armor_reduces_damage() -> void:
 	var arena := _arena(_maxed_stats())
 	arena.hurt_player(60)
-	check_eq(arena.player_health.points, 220 - 42, "30% less")
+	check_eq(arena.player_health.points, 190 - 42, "30% less")
 	arena.free()
 
 
 func test_second_wind_saves_once() -> void:
 	var arena := _arena(_maxed_stats())
 	arena.hurt_player(9999)
-	check_eq(arena.player_health.points, 110, "revived at half")
+	check_eq(arena.player_health.points, 95, "revived at half")
 	arena.safe_time = 0.0
 	arena.hurt_player(9999)
 	check(arena.is_over(), "dead the second time")
@@ -95,7 +95,7 @@ func test_dash_needs_the_skill_and_dodges() -> void:
 	var arena := _arena(_maxed_stats())
 	arena.step(0.01, Vector2.RIGHT, false, true)
 	arena.hurt_player(50)
-	check_eq(arena.player_health.points, 220, "invulnerable while dashing")
+	check_eq(arena.player_health.points, 190, "invulnerable while dashing")
 	arena.free()
 
 
@@ -108,5 +108,25 @@ func test_finishing_reports_damage_once() -> void:
 	arena.give_up()
 	arena.give_up()
 	arena.step(0.1, Vector2.ZERO, true)
-	check_eq(reports, [10], "one report")
+	check_eq(reports, [6], "one report")
+	arena.free()
+
+
+func test_base_player_is_fragile_slow_and_weak() -> void:
+	var stats := SkillTree.new().stats()
+	check_eq(stats.health, 70, "health")
+	check_eq(stats.speed, 180.0, "speed")
+	check_eq(stats.damage, 6, "damage")
+	check_eq(stats.cooldown, 0.8, "cooldown")
+
+
+func test_attack_button_refills_during_the_cooldown() -> void:
+	var arena := _arena()
+	arena.player_position = arena.boss_position + Vector2(-60, 0)
+	arena.step(0.01, Vector2.ZERO, true)
+	check_eq(arena.touch.ready_fraction, 0.0, "empty after a hit")
+	arena.step(0.4, Vector2.ZERO, false)
+	check(absf(arena.touch.ready_fraction - 0.5) < 0.01, "half way")
+	arena.step(0.5, Vector2.ZERO, false)
+	check_eq(arena.touch.ready_fraction, 1.0, "ready")
 	arena.free()

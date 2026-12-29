@@ -80,6 +80,7 @@ func reset() -> void:
 	dash_cooldown = 0.0
 	dash_time = 0.0
 	safe_time = 0.0
+	touch.ready_fraction = 1.0
 	_reported = false
 	effects.clear()
 	anim_time = 0.0
@@ -124,6 +125,8 @@ func step(delta: float, direction: Vector2, attacking: bool, dashing: bool = fal
 	_move_player(delta, direction, dashing)
 	if attacking:
 		_attack()
+	touch.ready_fraction = 1.0 - clampf(attack_cooldown / stats.cooldown, 0.0, 1.0)
+	touch.queue_redraw()
 	if not boss_health.is_dead():
 		_update_boss(delta)
 	if elapsed >= RAGE_TIME and not boss_health.is_dead():

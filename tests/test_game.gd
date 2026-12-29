@@ -48,7 +48,7 @@ func test_enter_temple_die_return_and_buy() -> void:
 	check_eq(game.camp.relics, 50, "relics spent")
 
 	game.start_fight()
-	check_eq(game.arena.player_health.max_points, 140, "upgrade applied")
+	check_eq(game.arena.player_health.max_points, 110, "upgrade applied")
 	_done(game)
 
 
