@@ -336,7 +336,121 @@ def background():
     return image
 
 
+OLD_MAN_PALETTE = {
+    "W": (232, 232, 224, 255),  # hair and beard
+    "G": (176, 176, 168, 255),  # beard shade
+    "r": (112, 54, 62, 255),    # robe
+    "R": (146, 76, 80, 255),    # robe light
+    "c": (128, 90, 48, 255),    # cane
+}
+PALETTE.update(OLD_MAN_PALETTE)
+
+OLD_MAN = [
+    "................",
+    "................",
+    "......kkkk......",
+    ".....kssssk.....",
+    "....kWssssWk....",
+    "....kWkssksk....",
+    "....kWssSssWk.c.",
+    "....kWWWWWWWkccc",
+    "...kkWWWWWWkkkc.",
+    "..kRrkWWWWkrrkc.",
+    "..kRrrkGGkrrrkc.",
+    "..kRrrrkkrrrrsc.",
+    "..kRrbbbbbbrrkc.",
+    "..kRrrrrrrrrk.c.",
+    "..kRrrrrrrrrk.c.",
+    ".kRrrrrrrrrrrkc.",
+    ".kRrrrrrrrrrrkc.",
+    ".krrrrrrrrrrrkc.",
+    "..kkbbkkkkbbk.c.",
+    "................",
+]
+
+
+def old_man():
+    """Two frames: standing, and breathing with the head one pixel lower."""
+    still = grid(OLD_MAN)
+    breathing = still.copy()
+    head = still.crop((0, 0, 13, 9))
+    breathing.paste((0, 0, 0, 0), (0, 0, 13, 9))
+    breathing.alpha_composite(head, (0, 1))
+    return strip([still, breathing])
+
+
+def campfire():
+    frames = []
+    for lean, height in ((0, 0), (1, 2), (-1, 1), (0, 3)):
+        image = Image.new("RGBA", (20, 20))
+        d = ImageDraw.Draw(image)
+        d.line([(3, 18), (16, 14)], fill=(100, 62, 30, 255), width=2)
+        d.line([(3, 14), (16, 18)], fill=(74, 46, 22, 255), width=2)
+        d.polygon([(5, 14), (9 + lean, 1 + height), (11 + lean, 6), (14, 14)], fill=(232, 100, 28, 255))
+        d.ellipse([5, 8, 14, 16], fill=(232, 100, 28, 255))
+        d.ellipse([7, 11, 12, 16], fill=(255, 208, 70, 255))
+        for x in range(1, 19, 4):
+            d.rectangle([x, 17, x + 2, 19], fill=STONE_DARK, outline=INK)
+        frames.append(image)
+    return strip(frames)
+
+
+def camp():
+    """The safe clearing outside: tent, path, and the temple entrance."""
+    rng = random.Random(9)
+    image = Image.new("RGBA", (320, 180), (46, 86, 44, 255))
+    d = ImageDraw.Draw(image)
+    for _ in range(2600):
+        x, y = rng.randrange(320), rng.randrange(180)
+        d.line([(x, y), (x, y - 1)], fill=rng.choice(((58, 108, 48, 255), (36, 70, 36, 255), (74, 128, 52, 255))))
+    # Dirt path from the clearing to the door.
+    path = [(150, 140), (190, 128), (225, 112), (248, 92), (250, 74)]
+    d.line(path, fill=(118, 94, 58, 255), width=18, joint="curve")
+    for x, y in path:
+        d.ellipse([x - 9, y - 9, x + 9, y + 9], fill=(118, 94, 58, 255))
+    for _ in range(500):
+        x, y = rng.randrange(140, 262), rng.randrange(70, 152)
+        if image.getpixel((x, y)) == (118, 94, 58, 255):
+            d.point((x, y), fill=rng.choice(((98, 78, 48, 255), (140, 114, 74, 255))))
+    # Stepped temple facade with a dark doorway.
+    for half, top, bottom in ((54, 46, 75), (40, 26, 46), (24, 10, 26)):
+        d.rectangle([250 - half, top, 250 + half, bottom], fill=STONE, outline=INK)
+        d.line([(251 - half, top + 1), (249 + half, top + 1)], fill=STONE_LIGHT)
+        for y in range(top + 7, bottom, 7):
+            d.line([(251 - half, y), (249 + half, y)], fill=STONE_DARK)
+            for x in range(250 - half + 6 + (y % 2) * 6, 250 + half, 14):
+                d.line([(x, y - 6), (x, y)], fill=STONE_DARK)
+    d.rectangle([236, 47, 264, 75], fill=(8, 8, 6, 255), outline=GOLD_DARK)
+    d.rectangle([232, 42, 268, 47], fill=GOLD, outline=INK)
+    d.ellipse([245, 14, 255, 24], fill=GOLD, outline=INK)
+    for x in (210, 214, 284, 289, 228, 272):
+        length = rng.randint(14, 28)
+        d.line([(x, 46), (x + rng.randint(-2, 2), 46 + length)], fill=MOSS, width=1)
+        for y in range(48, 46 + length, 5):
+            d.point([(x - 1, y), (x + 1, y + 2)], fill=MOSS_LIGHT)
+    # Tent.
+    d.polygon([(28, 92), (52, 58), (76, 92)], fill=(176, 148, 96, 255), outline=INK)
+    d.polygon([(44, 92), (52, 68), (60, 92)], fill=(48, 34, 20, 255), outline=INK)
+    d.line([(52, 58), (52, 52)], fill=(100, 62, 30, 255))
+    # Supply crate and a log to sit on.
+    d.rectangle([80, 84, 92, 94], fill=(128, 90, 48, 255), outline=INK)
+    d.line([(81, 85), (91, 93)], fill=(90, 62, 32, 255))
+    d.rounded_rectangle([108, 130, 132, 137], radius=3, fill=(100, 62, 30, 255), outline=INK)
+    # Jungle all around.
+    greens = ((20, 56, 30, 255), (32, 82, 36, 255), (52, 116, 46, 255))
+    spots = [(x, y) for x in range(0, 320, 8) for y in (2, 12, 176) if not 192 < x < 308]
+    spots += [(x, y) for y in range(20, 180, 8) for x in (2, 317)]
+    spots += [(x, 24) for x in range(0, 190, 11)] + [(x, 2) for x in range(196, 320, 9)]
+    for x, y in spots:
+        for _ in range(3):
+            cx, cy = x + rng.randint(-4, 4), y + rng.randint(-3, 3)
+            d.ellipse([cx - 6, cy - 4, cx + 6, cy + 4], fill=rng.choice(greens))
+            d.line([(cx - 4, cy), (cx + 4, cy)], fill=greens[2])
+    return image
+
+
 SPRITES = {
+    "camp": camp, "old_man": old_man, "campfire": campfire,
     "background": background, "explorer": explorer, "guardian": guardian, "fist": fist,
     "boulder": boulder, "dust": dust, "slam": slam, "debris": debris, "spark": spark,
     "torch": torch,

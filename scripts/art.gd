@@ -15,6 +15,10 @@ const DEBRIS := preload("res://assets/debris.png")
 const SPARK := preload("res://assets/spark.png")
 const TORCH := preload("res://assets/torch.png")
 
+const CAMP := preload("res://assets/camp.png")
+const OLD_MAN := preload("res://assets/old_man.png")
+const CAMPFIRE := preload("res://assets/campfire.png")
+
 const TORCHES: Array[Vector2] = [
 	Vector2(30, 66), Vector2(930, 66), Vector2(30, 492), Vector2(930, 492),
 ]
@@ -26,6 +30,22 @@ static func temple(canvas: CanvasItem, time: float) -> void:
 		var frame := int(time * 9.0 + i) % 4
 		canvas.draw_circle(TORCHES[i], 34 + frame % 2 * 4, Color(1.0, 0.6, 0.2, 0.09))
 		_sprite(canvas, TORCH, 4, frame, TORCHES[i])
+
+
+static func camp(canvas: CanvasItem, time: float) -> void:
+	canvas.draw_texture_rect(CAMP, Rect2(0, 0, 960, 540), false)
+	for x: float in [690.0, 810.0]:
+		_sprite(canvas, TORCH, 4, int(time * 9.0 + x) % 4, Vector2(x, 195))
+
+
+static func old_man(canvas: CanvasItem, at: Vector2, time: float) -> void:
+	_shadow(canvas, at + Vector2(0, 24), 16)
+	_sprite(canvas, OLD_MAN, 2, int(time * 1.5) % 2, at + Vector2(0, -6))
+
+
+static func campfire(canvas: CanvasItem, at: Vector2, time: float) -> void:
+	canvas.draw_circle(at, 70 + sin(time * 9.0) * 4, Color(1.0, 0.6, 0.2, 0.1))
+	_sprite(canvas, CAMPFIRE, 4, int(time * 8.0) % 4, at)
 
 
 static func explorer(canvas: CanvasItem, at: Vector2, facing: float, stride: float,

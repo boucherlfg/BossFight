@@ -6,6 +6,9 @@ You are an explorer facing the stone guardian of a jungle temple, and you are
 not meant to win. Every point of damage you deal becomes relics; spend them in
 the skill tree and go back stronger.
 
+You start at the camp outside. Talk to the old man (E or Space, twice) to
+spend your relics, and walk into the temple doorway to face the guardian.
+
 - Move: WASD / ZQSD (physical keys) or arrows
 - Attack: hold Space near the boss to crack your whip
 - Dodge roll: Shift (once unlocked)

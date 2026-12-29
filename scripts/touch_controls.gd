@@ -2,6 +2,7 @@ extends Node2D
 ## On-screen controls, shown on touch devices. The left half of the screen is a
 ## movement stick that appears where the finger lands. Attack (held), dash and
 ## give up are buttons. Every finger is tracked on its own.
+## Outside fights the attack button becomes the talk button.
 
 const STICK_RADIUS := 70.0
 const DEAD_ZONE := 0.2
@@ -13,6 +14,10 @@ const DASH_RADIUS := 48.0
 const GIVE_UP := Rect2(340, 12, 90, 40)
 
 var dash_unlocked := false
+var action_label := "ATTACK"
+var action_shown := true
+var give_up_shown := true
+var _action_tapped := false
 var move_finger := -1
 var attack_finger := -1
 var _move_origin := MOVE_HOME
@@ -67,14 +72,29 @@ func take_give_up() -> bool:
 	return pressed
 
 
+## True once per tap on the attack button, however short.
+func take_action_tap() -> bool:
+	var tapped := _action_tapped
+	_action_tapped = false
+	return tapped
+
+
+## Forgets every finger, for when releases may have been missed.
+func reset() -> void:
+	_release(move_finger)
+	_release(attack_finger)
+	_action_tapped = false
+
+
 func _press(finger: int, at: Vector2) -> void:
 	visible = true
-	if GIVE_UP.has_point(at):
+	if give_up_shown and GIVE_UP.has_point(at):
 		_give_up_pressed = true
 	elif dash_unlocked and at.distance_to(DASH_CENTER) <= DASH_RADIUS:
 		_dash_pressed = true
-	elif at.distance_to(ATTACK_CENTER) <= ATTACK_RADIUS:
+	elif action_shown and at.distance_to(ATTACK_CENTER) <= ATTACK_RADIUS:
 		attack_finger = finger
+		_action_tapped = true
 	elif at.x < 480 and move_finger == -1:
 		move_finger = finger
 		_move_origin = at
@@ -92,13 +112,16 @@ func _release(finger: int) -> void:
 
 func _draw() -> void:
 	_draw_stick(_move_origin, _move_position, Color(0.3, 0.7, 1.0))
-	draw_circle(ATTACK_CENTER, ATTACK_RADIUS, Color(1.0, 0.5, 0.3, 0.55 if is_attacking() else 0.25))
-	_draw_label("ATTACK", ATTACK_CENTER + Vector2(0, 6))
+	if action_shown:
+		var alpha := 0.55 if is_attacking() else 0.25
+		draw_circle(ATTACK_CENTER, ATTACK_RADIUS, Color(1.0, 0.5, 0.3, alpha))
+		_draw_label(action_label, ATTACK_CENTER + Vector2(0, 6))
 	if dash_unlocked:
 		draw_circle(DASH_CENTER, DASH_RADIUS, Color(1, 1, 1, 0.2))
 		_draw_label("ROLL", DASH_CENTER + Vector2(0, 6))
-	draw_rect(GIVE_UP, Color(1, 1, 1, 0.15))
-	_draw_label("Give up", GIVE_UP.get_center() + Vector2(0, 6))
+	if give_up_shown:
+		draw_rect(GIVE_UP, Color(1, 1, 1, 0.15))
+		_draw_label("Give up", GIVE_UP.get_center() + Vector2(0, 6))
 	var window := DisplayServer.window_get_size()
 	if window.x < window.y:
 		_draw_label("Turn your phone sideways", Vector2(480, 140), 48)

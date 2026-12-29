@@ -6,21 +6,47 @@ const SaveGame := preload("res://scripts/save_game.gd")
 const PATH := "user://test_game.json"
 
 
-func test_die_buy_and_fight_again() -> void:
+func _game() -> Game:
 	DirAccess.remove_absolute(PATH)
 	var game: Game = load("res://scenes/main.tscn").instantiate()
 	game.save_path = PATH
 	tree.root.add_child(game)
 	game.set_process(false)
+	return game
+
+
+func _done(game: Game) -> void:
+	game.free()
+	DirAccess.remove_absolute(PATH)
+
+
+func test_starts_at_camp() -> void:
+	var game := _game()
+	check(game.camp != null, "camp")
+	check(game.arena == null, "no fight yet")
+	_done(game)
+
+
+func test_enter_temple_die_return_and_buy() -> void:
+	var game := _game()
+	game.camp.player_position = game.camp.DOORWAY.get_center()
+	game.camp.step(0.01, Vector2.ZERO, false)
+	check(game.arena != null, "fight started")
 	game.arena.damage_dealt = 150
 	game.arena.give_up()
 	check_eq(SaveGame.load_tree(PATH).essence, 150, "banked at once")
 
+	game._process(Game.RESULT_TIME + 0.1)
+	check(game.camp != null and game.arena == null, "back at camp")
+	check_eq(game.camp.relics, 150, "relics shown")
+
 	game.show_tree()
 	game.screen.buttons["vitality"].pressed.emit()
 	check_eq(SaveGame.load_tree(PATH).level("vitality"), 1, "purchase saved")
+	game.screen.back_button.pressed.emit()
+	check(game.screen == null and game.camp.visible, "tree closed")
+	check_eq(game.camp.relics, 50, "relics spent")
 
-	game.screen.fight_button.pressed.emit()
+	game.start_fight()
 	check_eq(game.arena.player_health.max_points, 140, "upgrade applied")
-	game.free()
-	DirAccess.remove_absolute(PATH)
+	_done(game)

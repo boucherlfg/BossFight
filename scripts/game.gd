@@ -1,15 +1,17 @@
 extends Node2D
-## Switches between fights and the skill tree, and keeps progression saved.
+## Switches between the camp, the skill tree and fights, and keeps progression saved.
 
 const Arena := preload("res://scripts/arena.gd")
 const SaveGame := preload("res://scripts/save_game.gd")
 const SkillTree := preload("res://scripts/skill_tree.gd")
+const Camp := preload("res://scripts/camp.gd")
 const SkillTreeScreen := preload("res://scripts/skill_tree_screen.gd")
 
 const RESULT_TIME := 1.5
 
 var save_path := "user://save.json"
 var skill_tree: SkillTree
+var camp: Camp
 var arena: Arena
 var screen: SkillTreeScreen
 var _summary := ""
@@ -18,14 +20,25 @@ var _result_time := 0.0
 
 func _ready() -> void:
 	skill_tree = SaveGame.load_tree(save_path)
-	start_fight()
+	show_camp()
 
 
 func _process(delta: float) -> void:
 	if _result_time > 0.0:
 		_result_time -= delta
 		if _result_time <= 0.0:
-			show_tree()
+			show_camp()
+
+
+func show_camp() -> void:
+	_result_time = 0.0
+	_clear()
+	camp = Camp.new()
+	camp.summary = _summary
+	camp.relics = skill_tree.essence
+	camp.shop_requested.connect(show_tree)
+	camp.temple_entered.connect(start_fight)
+	add_child(camp)
 
 
 func start_fight() -> void:
@@ -36,15 +49,24 @@ func start_fight() -> void:
 	add_child(arena)
 
 
+## The camp stays as it was behind the tree, frozen and hidden.
 func show_tree() -> void:
-	_result_time = 0.0
-	_clear()
+	camp.visible = false
+	camp.process_mode = Node.PROCESS_MODE_DISABLED
 	screen = SkillTreeScreen.new()
 	screen.skill_tree = skill_tree
-	screen.summary = _summary
-	screen.fight_requested.connect(start_fight)
+	screen.close_requested.connect(close_tree)
 	screen.purchased.connect(_save)
 	add_child(screen)
+
+
+func close_tree() -> void:
+	screen.queue_free()
+	screen = null
+	camp.relics = skill_tree.essence
+	camp.visible = true
+	camp.process_mode = Node.PROCESS_MODE_INHERIT
+	camp.resume()
 
 
 func _on_fight_finished(damage_dealt: int) -> void:
@@ -59,8 +81,9 @@ func _save() -> void:
 
 
 func _clear() -> void:
-	for node: Node in [arena, screen]:
+	for node: Node in [camp, arena, screen]:
 		if node != null:
 			node.queue_free()
+	camp = null
 	arena = null
 	screen = null

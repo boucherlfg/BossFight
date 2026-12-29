@@ -1,22 +1,21 @@
 extends Control
-## Between fights: spend essence, then fight again. One column per branch.
+## The old man's skill tree: spend relics, then go back to camp. One column per branch.
 
-signal fight_requested
+signal close_requested
 signal purchased
 
 const SkillTree := preload("res://scripts/skill_tree.gd")
 const Art := preload("res://scripts/art.gd")
 
 var skill_tree: SkillTree
-var summary := ""
 var buttons := {}
-var fight_button: Button
+var back_button: Button
 var _essence_label: Label
 
 
 func _ready() -> void:
 	size = Vector2(960, 540)
-	_add_label(summary, 12)
+	_add_label("\"What will you learn, child?\"", 12)
 	_essence_label = _add_label("", 40)
 
 	var column := 0
@@ -36,13 +35,13 @@ func _ready() -> void:
 			row += 1
 		column += 1
 
-	fight_button = Button.new()
-	fight_button.text = "FIGHT"
-	fight_button.focus_mode = Control.FOCUS_NONE
-	fight_button.position = Vector2(380, 460)
-	fight_button.size = Vector2(200, 50)
-	fight_button.pressed.connect(func() -> void: fight_requested.emit())
-	add_child(fight_button)
+	back_button = Button.new()
+	back_button.text = "BACK"
+	back_button.focus_mode = Control.FOCUS_NONE
+	back_button.position = Vector2(380, 460)
+	back_button.size = Vector2(200, 50)
+	back_button.pressed.connect(func() -> void: close_requested.emit())
+	add_child(back_button)
 	refresh()
 
 
@@ -51,8 +50,8 @@ func _draw() -> void:
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if event.pressed and not event.echo and event.physical_keycode in [KEY_ENTER, KEY_KP_ENTER]:
-		fight_requested.emit()
+	if event.pressed and not event.echo and event.physical_keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_ESCAPE]:
+		close_requested.emit()
 
 
 func refresh() -> void:
