@@ -21,11 +21,8 @@ var main_page: Control
 var keys_page: Control
 var keys_button: Button
 var back_button: Button
-var defaults_button: Button
-## One button per action.
-var binding_buttons := {}
-## The action waiting for its new key, or empty.
-var capturing := ""
+## One line per action.
+var binding_labels := {}
 var resume_button: Button
 var give_up_button: Button
 var reset_button: Button
@@ -55,26 +52,16 @@ func _init() -> void:
 
 	keys_page = _add_page()
 	keys_page.visible = false
-	var hint := Label.new()
-	hint.text = "Choose an action, then press its new key (Esc cancels)"
-	hint.position = Vector2(0, 66)
-	hint.size = Vector2(960, 24)
-	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	keys_page.add_child(hint)
 	var actions: Array = KeyBindings.ACTIONS.keys()
 	for i in actions.size():
-		# Two columns of five.
-		var at := Vector2(50 + 440 * (i / 5), 105 + 66 * (i % 5))
-		var button := _add_button(keys_page, "", Rect2(at, Vector2(420, 54)))
-		button.pressed.connect(start_capture.bind(actions[i]))
-		binding_buttons[actions[i]] = button
-	defaults_button = _add_button(keys_page, "Restore defaults", Rect2(230, 455, 240, 54))
-	defaults_button.pressed.connect(func() -> void:
-		capturing = ""
-		KeyBindings.restore_defaults()
-		KeyBindings.save()
-		_refresh_keys())
-	back_button = _add_button(keys_page, "Back", Rect2(490, 455, 240, 54))
+		var line := Label.new()
+		line.text = "%s: %s" % [KeyBindings.ACTIONS[actions[i]], KeyBindings.label(actions[i])]
+		line.position = Vector2(0, 80 + 34 * i)
+		line.size = Vector2(960, 28)
+		line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		keys_page.add_child(line)
+		binding_labels[actions[i]] = line
+	back_button = _add_button(keys_page, "Back", Rect2(360, 455, 240, 54))
 	back_button.pressed.connect(show_main)
 
 	# Left of the full screen button.
@@ -110,12 +97,10 @@ func close() -> void:
 	if not is_open():
 		return
 	panel.visible = false
-	capturing = ""
 	closed.emit()
 
 
 func show_main() -> void:
-	capturing = ""
 	keys_page.visible = false
 	main_page.visible = true
 
@@ -124,37 +109,11 @@ func show_keys() -> void:
 	reset_button.text = RESET_TEXT
 	main_page.visible = false
 	keys_page.visible = true
-	_refresh_keys()
-
-
-func start_capture(action: String) -> void:
-	capturing = action
-	_refresh_keys()
-	binding_buttons[action].text = "%s: press a key..." % KeyBindings.ACTIONS[action]
-
-
-## Takes the new key before anything else can react to it.
-func _input(event: InputEvent) -> void:
-	if capturing == "" or not event is InputEventKey or not event.pressed or event.echo:
-		return
-	if event.physical_keycode != KEY_ESCAPE:
-		KeyBindings.bind(capturing, event.physical_keycode)
-		KeyBindings.save()
-	capturing = ""
-	_refresh_keys()
-	if is_inside_tree():
-		get_viewport().set_input_as_handled()
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if event.pressed and not event.echo and KeyBindings.matches("menu", event):
 		toggle()
-
-
-func _refresh_keys() -> void:
-	for action: String in binding_buttons:
-		binding_buttons[action].text = "%s: %s" % [
-			KeyBindings.ACTIONS[action], KeyBindings.label(action)]
 
 
 func _add_page() -> Control:
