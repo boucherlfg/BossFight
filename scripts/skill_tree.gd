@@ -68,10 +68,10 @@ const SKILLS := {
 }
 
 ## Price of a first level, by the number of skills that come before it.
-const DEPTH_PRICES: Array[int] = [50, 150, 400, 1000, 2500]
+const DEPTH_PRICES: Array[int] = [50, 200, 700, 2200, 7000]
 ## A power's upgrades come after the guardian, so they are priced further down.
 const CORE_DEPTH := 1
-const LEVEL_GROWTH := 1.5
+const LEVEL_GROWTH := 2.0
 
 ## The powers the guardian's core can unlock. Each is a node of the tree.
 const CORES: Array[String] = ["ember", "gale", "spirit"]
@@ -100,14 +100,13 @@ func depth(id: String) -> int:
 	return steps
 
 
-## The deeper the skill, the dearer. Each further level adds the first price
-## again, until half as much again per level overtakes that: long tracks get steep.
+## The deeper the skill, the dearer, and each further level costs double the one
+## before it.
 ## A power costs one core instead of relics.
 func cost(id: String) -> int:
 	if CORES.has(id):
 		return 1
-	var steps := maxf(level(id) + 1, pow(LEVEL_GROWTH, level(id)))
-	return roundi(DEPTH_PRICES[depth(id)] * steps)
+	return roundi(DEPTH_PRICES[depth(id)] * pow(LEVEL_GROWTH, level(id)))
 
 
 ## The powers chosen, in the order they were taken.

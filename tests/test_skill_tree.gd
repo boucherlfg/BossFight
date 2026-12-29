@@ -58,7 +58,7 @@ func test_every_step_down_the_tree_costs_more() -> void:
 		if parent != "":
 			check(skills.cost(id) > skills.cost(parent), id)
 	check_eq(skills.cost("blade"), 50, "first step")
-	check_eq(skills.cost("frenzy"), 2500, "fifth step")
+	check_eq(skills.cost("frenzy"), 7000, "fifth step")
 
 
 func test_long_tracks_have_more_levels_and_get_steep() -> void:
@@ -68,7 +68,7 @@ func test_long_tracks_have_more_levels_and_get_steep() -> void:
 	while not skills.is_maxed("blade"):
 		prices.append(skills.cost("blade"))
 		skills.buy("blade")
-	check_eq(prices, [50, 100, 150, 200, 253, 380, 570, 854], "price of each level")
+	check_eq(prices, [50, 100, 200, 400, 800, 1600, 3200, 6400], "price of each level")
 	check_eq(skills.stats().damage, 86, "damage")
 
 
@@ -83,8 +83,8 @@ func test_which_tracks_are_long() -> void:
 func test_the_two_relic_bonuses_sit_on_different_layers() -> void:
 	var skills := SkillTree.new()
 	check(skills.depth("appraiser") > skills.depth("greed"), "appraiser is further down")
-	check_eq(skills.cost("greed"), 400, "treasure hunter")
-	check_eq(skills.cost("appraiser"), 1000, "appraiser")
+	check_eq(skills.cost("greed"), 700, "treasure hunter")
+	check_eq(skills.cost("appraiser"), 2200, "appraiser")
 
 
 func test_last_stand_says_what_it_does() -> void:

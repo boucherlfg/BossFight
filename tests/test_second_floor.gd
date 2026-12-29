@@ -291,7 +291,7 @@ func test_each_power_opens_three_upgrades_then_four_more() -> void:
 		for id: String in first:
 			check(skills.buy(id), id)
 		for id: String in second:
-			check_eq(skills.cost(id), 1000, id + " price")
+			check_eq(skills.cost(id), 2200, id + " price")
 			check(skills.can_buy(id), id)
 
 
