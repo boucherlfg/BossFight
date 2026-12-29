@@ -34,3 +34,18 @@ func test_every_requirement_exists() -> void:
 	for id: String in SkillTree.SKILLS:
 		var parent: String = SkillTree.SKILLS[id].requires
 		check(parent == "" or SkillTree.SKILLS.has(parent), id)
+
+
+func test_late_offense_nodes_add_damage_and_speed() -> void:
+	var skills := SkillTree.new()
+	skills.essence = 100000
+	skills.levels = {"blade": 3, "haste": 3}
+	check(not skills.buy("razor"), "needs greed")
+	check(skills.buy("greed"), "greed")
+	check(not skills.buy("frenzy"), "needs razor")
+	for i in 3:
+		check(skills.buy("razor"), "razor")
+	for i in 3:
+		check(skills.buy("frenzy"), "frenzy")
+	check_eq(skills.stats().damage, 72, "damage")
+	check(is_equal_approx(skills.stats().cooldown, 0.32 * pow(0.85, 3)), "cooldown")

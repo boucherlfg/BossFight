@@ -11,6 +11,7 @@ const SkillTree := preload("res://scripts/skill_tree.gd")
 ## Grid cell (column, row) of every skill. Requirements are drawn as links.
 const LAYOUT := {
 	"blade": Vector2i(0, 0), "haste": Vector2i(0, 1), "greed": Vector2i(0, 2),
+	"razor": Vector2i(0, 3), "frenzy": Vector2i(0, 4),
 	"vitality": Vector2i(1, 0), "armor": Vector2i(1, 1), "revive": Vector2i(1, 2),
 	"speed": Vector2i(2, 0), "dash": Vector2i(2, 1), "reach": Vector2i(2, 2),
 	"dash_cooldown": Vector2i(3, 1), "dash_charges": Vector2i(3, 2), "dash_damage": Vector2i(3, 3),

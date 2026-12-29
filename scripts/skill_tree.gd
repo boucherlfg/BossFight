@@ -7,6 +7,8 @@ const SKILLS := {
 	"blade": {"name": "Barbed Whip", "text": "+10 damage", "max": 3, "cost": 100, "requires": ""},
 	"haste": {"name": "Quick Wrist", "text": "cooldown -20%", "max": 3, "cost": 200, "requires": "blade"},
 	"greed": {"name": "Treasure Hunter", "text": "+25% relics", "max": 2, "cost": 400, "requires": "haste"},
+	"razor": {"name": "Razor Whip", "text": "+12 damage", "max": 3, "cost": 600, "requires": "greed"},
+	"frenzy": {"name": "Frenzy", "text": "cooldown -15%", "max": 3, "cost": 800, "requires": "razor"},
 	"vitality": {"name": "Jungle Grit", "text": "+40 health", "max": 3, "cost": 100, "requires": ""},
 	"armor": {"name": "Leather Jacket", "text": "-10% damage taken", "max": 3, "cost": 200, "requires": "vitality"},
 	"revive": {"name": "Lucky Idol", "text": "survive death once", "max": 1, "cost": 900, "requires": "armor"},
@@ -92,8 +94,8 @@ func reward(damage_dealt: int) -> int:
 ## Player stats with every bought upgrade applied.
 func stats() -> Dictionary:
 	return {
-		"damage": 6 + 10 * level("blade"),
-		"cooldown": 0.8 * (1.0 - 0.2 * level("haste")),
+		"damage": 6 + 10 * level("blade") + 12 * level("razor"),
+		"cooldown": 0.8 * (1.0 - 0.2 * level("haste")) * pow(0.85, level("frenzy")),
 		"health": 70 + 40 * level("vitality"),
 		"armor": 0.1 * level("armor"),
 		"revives": level("revive"),
