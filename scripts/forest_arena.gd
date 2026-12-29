@@ -39,7 +39,6 @@ const GALE_LANTERN_REACH := 250.0
 ## How long a gust leaves the whip charged with wind, and so long ranged.
 const WIND_TIME := 3.0
 const SPIRIT_TIME := 6.0
-const BURST_COOLDOWN := 3.0
 const GIFT_RADIUS := 120.0
 const POWER_NAMES := {"ember": "BURST", "gale": "GUST", "spirit": "SPIRIT"}
 
@@ -178,13 +177,13 @@ func step(delta: float, direction: Vector2, attacking: bool, dashing: bool = fal
 func power_fraction() -> float:
 	match stats.core:
 		"ember":
-			return 1.0 - clampf(power_cooldown / BURST_COOLDOWN, 0.0, 1.0)
+			return 1.0 - clampf(power_cooldown / stats.burst_cooldown, 0.0, 1.0)
 		"gale":
 			return 1.0 - clampf(power_cooldown / stats.gust_cooldown, 0.0, 1.0)
 		"spirit":
 			if spirit_uses <= 0:
 				return 0.0
-			return 1.0 if spirit.is_empty() else 1.0 - clampf(spirit.left / SPIRIT_TIME, 0.0, 1.0)
+			return 1.0 - clampf(power_cooldown / stats.spirit_cooldown, 0.0, 1.0)
 	return 1.0
 
 
@@ -197,7 +196,7 @@ func use_power() -> void:
 			_heal_player(stacks * stats.cauterize)
 			stacks = mini(stacks, stats.kindling)
 			stack_time = STACK_TIME
-			power_cooldown = BURST_COOLDOWN
+			power_cooldown = stats.burst_cooldown
 			_add_effect("burst", boss_position, boss_position)
 		"gale":
 			power_cooldown = stats.gust_cooldown
@@ -210,6 +209,7 @@ func use_power() -> void:
 			_add_effect("gust", player_position, player_position)
 		"spirit":
 			spirit_uses -= 1
+			power_cooldown = stats.spirit_cooldown
 			spirit = {"pos": player_position, "hp": stats.spirit_hp, "left": SPIRIT_TIME, "tick": stats.spirit_interval}
 			_add_effect("summon", player_position, player_position)
 
@@ -221,7 +221,7 @@ func _power_ready() -> bool:
 		"gale":
 			return power_cooldown == 0.0
 		"spirit":
-			return spirit_uses > 0 and spirit.is_empty()
+			return spirit_uses > 0 and spirit.is_empty() and power_cooldown == 0.0
 	return false
 
 

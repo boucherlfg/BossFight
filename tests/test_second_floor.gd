@@ -281,7 +281,8 @@ func test_each_power_opens_three_upgrades_then_four_more() -> void:
 			if skill.get("core") != core:
 				continue
 			(first if skill.requires == core else second).append(id)
-		check_eq([first.size(), second.size()], [3, 4], core)
+		# Gale's quicker cooldown is in the second row.
+		check_eq([first.size(), second.size()], [3 if core == "gale" else 4, 4], core)
 		for id: String in second:
 			check(not skills.can_buy(id), id + " waits")
 		for id: String in first:
@@ -336,7 +337,7 @@ func test_exposed_and_eye_of_the_storm_work_during_a_stun() -> void:
 	check_eq(arena.damage_dealt, 100, "not stunned")
 	check_eq(arena.player_health.points, 10, "no healing")
 	arena.use_power()
-	check_eq(arena.power_cooldown, 3.5, "quick squall")
+	check_eq(arena.power_cooldown, 6.0, "quick squall")
 	check(arena.power_cooldown > arena.stun_time, "never stunned for good")
 	arena._damage_boss(100)
 	check_eq(arena.damage_dealt, 260, "exposed")
@@ -393,14 +394,14 @@ func test_parting_gift_explodes_near_the_boss_only() -> void:
 func test_power_button_fills_as_the_power_recharges() -> void:
 	var gale := _arena("gale")
 	gale.use_power()
-	_wait(gale, 4.0)
+	_wait(gale, 6.0)
 	check(absf(gale.touch.power_fraction - 0.5) < 0.02, "half way through the gust cooldown")
 	gale.free()
 
 	var spirit := _arena("spirit")
 	spirit.use_power()
-	_wait(spirit, 3.0)
-	check(absf(spirit.touch.power_fraction - 0.5) < 0.02, "half faded")
+	_wait(spirit, 6.0)
+	check(absf(spirit.touch.power_fraction - 0.5) < 0.02, "half recharged")
 	spirit.spirit = {}
 	spirit.spirit_uses = 0
 	_wait(spirit, 0.05)
@@ -548,3 +549,28 @@ func test_each_power_has_its_own_burst_of_colour() -> void:
 		arena.use_power()
 		check(arena.effect_progress(kinds[core]) >= 0.0, kinds[core])
 		arena.free()
+
+
+func test_every_power_has_a_cooldown_that_can_be_shortened() -> void:
+	var cases := {"ember": ["ember_quick", 6.0, 3.0], "gale": ["gale_squall", 12.0, 6.0],
+		"spirit": ["spirit_quick", 12.0, 6.0]}
+	for core: String in cases:
+		var id: String = cases[core][0]
+		for levels: Array in [[{}, cases[core][1]], [{id: 3}, cases[core][2]]]:
+			var arena := _arena(core, levels[0])
+			arena.stacks = 1
+			arena.use_power()
+			check_eq(arena.power_cooldown, levels[1], core)
+			arena.free()
+
+
+func test_a_faded_spirit_still_waits_for_the_cooldown() -> void:
+	var arena := _arena("spirit")
+	arena.use_power()
+	arena.spirit = {}
+	arena.use_power()
+	check_eq(arena.spirit_uses, 1, "not yet")
+	_wait(arena, 12.1)
+	arena.use_power()
+	check_eq(arena.spirit_uses, 0, "now")
+	arena.free()
