@@ -134,17 +134,15 @@ def crit():
 
 
 def relic():
-    """A golden idol head, the currency. Saved at twice the size for text."""
+    """A plain gold coin, the currency. Saved at twice the size for text."""
     image = Image.new("RGBA", (9, 9))
     d = ImageDraw.Draw(image)
-    gold, dark, light = (222, 176, 56, 255), (156, 110, 32, 255), (255, 232, 140, 255)
-    d.polygon([(2, 0), (6, 0), (8, 2), (8, 5), (6, 8), (2, 8), (0, 5), (0, 2)],
-              fill=gold, outline=dark)
-    d.line([(2, 1), (5, 1)], fill=light)
-    for x in (2, 6):
-        image.putpixel((x, 3), INK)
-    d.line([(3, 6), (5, 6)], fill=dark)
-    image.putpixel((4, 4), light)
+    gold, dark, light = (240, 190, 50, 255), (150, 100, 24, 255), (255, 236, 150, 255)
+    d.ellipse([0, 0, 8, 8], fill=gold, outline=dark)
+    # A raised rim, lit from the upper left, around a stamped bar.
+    d.arc([1, 1, 7, 7], 150, 300, fill=light)
+    d.line([(4, 3), (4, 5)], fill=dark)
+    d.line([(3, 3), (3, 5)], fill=light)
     return image.resize((18, 18), Image.NEAREST)
 
 
