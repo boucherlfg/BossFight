@@ -10,5 +10,7 @@ spend it in the skill tree and go back stronger.
 - Dash: Shift (once unlocked)
 - Give up: R
 
-Red areas show where the boss is about to strike. After 60 seconds it rages
+The boss always attacks in the same order, so learn it. Colored areas show
+where it is about to strike: yellow charge, red slam, purple meteor. Below half
+health it speeds up and switches to a second pattern. After 60 seconds it rages
 and kills you. Progress is saved in your browser.

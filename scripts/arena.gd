@@ -12,12 +12,22 @@ const PLAYER_RADIUS := 14.0
 const BOSS_RADIUS := 40.0
 const BOSS_HEALTH := 3000
 const BOSS_SPEED := 130.0
-const ENRAGED_HASTE := 1.35
 const RAGE_TIME := 60.0
 const DASH_TIME := 0.15
 const DASH_COOLDOWN := 1.2
 const DASH_SPEED_FACTOR := 4.0
 const REVIVE_SAFE_TIME := 1.5
+
+const ATTACK_NAMES := {
+	BossBrain.Attack.SLAM: "SLAM",
+	BossBrain.Attack.CHARGE: "CHARGE",
+	BossBrain.Attack.METEOR: "METEOR",
+}
+const ATTACK_COLORS := {
+	BossBrain.Attack.SLAM: Color(1.0, 0.2, 0.2, 0.3),
+	BossBrain.Attack.CHARGE: Color(1.0, 0.8, 0.2, 0.3),
+	BossBrain.Attack.METEOR: Color(0.8, 0.3, 1.0, 0.3),
+}
 
 ## Set before adding the arena to the tree, or call reset() after changing it.
 var stats: Dictionary = SkillTree.new().stats()
@@ -142,12 +152,13 @@ func _attack() -> void:
 
 
 func _update_boss(delta: float) -> void:
-	var haste := ENRAGED_HASTE if boss_health.ratio() <= 0.5 else 1.0
+	var enraged := boss_health.ratio() <= 0.5
+	var haste := BossBrain.ENRAGED_HASTE if enraged else 1.0
 	if boss_brain.state == BossBrain.State.CHASE:
 		boss_position = _clamp_to_arena(
 			boss_position.move_toward(player_position, BOSS_SPEED * haste * delta), BOSS_RADIUS)
 
-	var landed := boss_brain.step(delta, boss_position, player_position, haste)
+	var landed := boss_brain.step(delta, boss_position, player_position, enraged)
 	if landed == BossBrain.Attack.NONE:
 		return
 	if boss_brain.hits(player_position, PLAYER_RADIUS):
@@ -194,7 +205,8 @@ func _draw() -> void:
 
 
 func _draw_telegraph() -> void:
-	var color := Color(1, 0.2, 0.2, 0.25)
+	var color: Color = ATTACK_COLORS[boss_brain.attack]
+	_draw_text(ATTACK_NAMES[boss_brain.attack], 520, 22)
 	match boss_brain.attack:
 		BossBrain.Attack.SLAM:
 			draw_circle(boss_brain.origin, BossBrain.SLAM_RADIUS, color)
