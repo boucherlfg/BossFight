@@ -5,6 +5,8 @@ const ForestBrain := preload("res://scripts/forest_brain.gd")
 
 const TREE_HEALTH := 25000
 const GHOST_HEALTH := 50000
+## Both her forms shrug off this share of every blow.
+const RESISTANCE := 0.2
 ## Below half health, either form attacks faster and hits harder.
 const FURY_HASTE := 1.35
 const FURY_DAMAGE := 1.4
@@ -85,6 +87,7 @@ var _power2_was_pressed: bool
 func _init() -> void:
 	boss_max_health = TREE_HEALTH
 	floor_number = 1
+	resistance = RESISTANCE
 
 
 func _ready() -> void:

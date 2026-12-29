@@ -40,6 +40,7 @@ const ICONS := {
 	"burn": preload("res://assets/icon_ember.png"), "stun": preload("res://assets/icon_stun.png"),
 	"weak": preload("res://assets/icon_weak.png"), "combo": preload("res://assets/icon_combo.png"),
 	"fury": preload("res://assets/icon_fury.png"),
+	"resist": preload("res://assets/icon_resist.png"),
 	"exposed": preload("res://assets/icon_exposed.png"),
 	"trail": preload("res://assets/icon_trail.png"),
 	"taunt": preload("res://assets/icon_taunt.png"),

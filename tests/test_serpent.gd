@@ -27,6 +27,7 @@ func _arena() -> SerpentArena:
 	tree.root.add_child(arena)
 	referee(arena)
 	arena.set_process(false)
+	arena.resistance = 0.0
 	arena.turn_left = 1000.0
 	arena.player_health.max_points = 1000
 	arena.player_health.points = 1000
@@ -242,6 +243,30 @@ func test_a_wave_can_cross_a_maelstrom() -> void:
 	check_eq(arena.heads[1].attack, Strike.WAVE, "not held back")
 	check(arena.heads[0].is_hittable() and arena.heads[1].is_hittable(), "both at once")
 	arena.free()
+
+
+func test_the_later_bosses_resist_damage_the_serpent_more() -> void:
+	var mother := Game.ForestArena.new()
+	mother.stats = _two_powers().stats()
+	tree.root.add_child(mother)
+	var serpent := SerpentArena.new()
+	serpent.stats = mother.stats
+	tree.root.add_child(serpent)
+	mother._damage_boss(1000)
+	serpent.heads[0].start(Strike.TAIL, serpent)
+	serpent._focus(0)
+	serpent._damage_boss(1000)
+	check_eq(mother.damage_dealt, 800, "a fifth turned")
+	check_eq(serpent.damage_dealt, 650, "over a third turned")
+	check_eq(mother.boss_effects()[0].icon, "resist", "shown")
+	mother._damage_boss(1)
+	check_eq(mother.damage_dealt, 801, "never nothing")
+	mother.free()
+	serpent.free()
+	var camp := Camp.new()
+	tree.root.add_child(camp)
+	check_eq(camp.practice.resistance, 0.0, "the dummy has no hide")
+	camp.free()
 
 
 func test_two_powers_each_with_its_own_cooldown() -> void:

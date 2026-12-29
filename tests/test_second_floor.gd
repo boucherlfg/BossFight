@@ -19,6 +19,7 @@ func _arena(core: String, levels: Dictionary = {}) -> ForestArena:
 	tree.root.add_child(arena)
 	referee(arena)
 	arena.set_process(false)
+	arena.resistance = 0.0
 	# Attacks are only cast by the test unless it says otherwise.
 	arena.pause_time = 1000.0
 	return arena

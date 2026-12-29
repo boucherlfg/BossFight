@@ -13,6 +13,7 @@ const Art := preload("res://scripts/art.gd")
 ## Every effect the fights show as an icon, and what it means. First those on the
 ## boss, then those on the player.
 const BOSS_EFFECTS := {
+	"resist": "Thick hide: it shrugs off part of every blow.",
 	"combo": "Combo: hits in a row. Each one adds damage.",
 	"weak": "Weak point: just after attacking, it takes more damage.",
 	"fury": "Fury: wounded or a head short, it grows fiercer.",
@@ -162,7 +163,7 @@ func _add_effects(title: String, list: Dictionary, x: float) -> void:
 	effects_page.add_child(heading)
 	var names: Array = list.keys()
 	for i in names.size():
-		var row := 98.0 + 47.0 * i
+		var row := 98.0 + 43.0 * i
 		var icon := TextureRect.new()
 		icon.texture = Art.ICONS[names[i]]
 		icon.position = Vector2(x, row)

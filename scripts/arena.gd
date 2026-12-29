@@ -77,6 +77,8 @@ var rng := RandomNumberGenerator.new()
 var bonus_relics: int
 ## Critical hits landed, so that their numbers can be told apart.
 var crits: int
+## The share of every blow the boss shrugs off.
+var resistance := 0.0
 ## 0 for the temple, 1 for the forest, 2 for the drowned temple.
 var floor_number := 0
 ## Every guardian but the last leaves a core behind.
@@ -471,6 +473,9 @@ func _damage_boss(amount: int) -> void:
 		amount = roundi(amount * (1.0 + stats.weak_bonus))
 	if is_over():
 		return
+	# Never so much that a blow does nothing.
+	if resistance > 0.0 and amount > 0:
+		amount = maxi(roundi(amount * (1.0 - resistance)), 1)
 	# Counted first: the killing blow is paid for as soon as it lands.
 	damage_dealt += mini(amount, boss_health.points)
 	boss_health.damage(amount)
@@ -628,6 +633,8 @@ func _draw_player() -> void:
 ## What is working on the boss: {icon, fraction of its time left, count}.
 func boss_effects() -> Array[Dictionary]:
 	var list: Array[Dictionary] = []
+	if resistance > 0.0:
+		list.append({"icon": "resist", "fraction": 1.0, "count": 0})
 	if stats.combo_step > 0.0 and combo > 0:
 		list.append({"icon": "combo", "fraction": combo_left / stats.combo_window, "count": combo})
 	if weak_left > 0.0:

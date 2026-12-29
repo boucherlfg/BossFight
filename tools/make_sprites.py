@@ -794,6 +794,14 @@ def icon_fury():
     return ability_icon(draw)
 
 
+def icon_resist():
+    """A whole shield."""
+    def draw(d):
+        d.polygon([(1, 1), (9, 1), (9, 6), (5, 10), (1, 6)], fill=(150, 170, 190, 255), outline=INK)
+        d.polygon([(3, 3), (7, 3), (7, 6), (5, 8), (3, 6)], fill=(214, 224, 234, 255))
+    return ability_icon(draw)
+
+
 def icon_exposed():
     """A split shield."""
     def draw(d):
@@ -1194,7 +1202,7 @@ SPRITES = {
     "serpent_body_crimson": lambda: serpent_body("crimson"),
     "serpent_body_gold": lambda: serpent_body("gold"),
     "vignette": vignette,
-    "icon_fury": icon_fury, "icon_exposed": icon_exposed, "icon_trail": icon_trail,
+    "icon_fury": icon_fury, "icon_resist": icon_resist, "icon_exposed": icon_exposed, "icon_trail": icon_trail,
     "icon_taunt": icon_taunt, "icon_stand": icon_stand, "icon_perfect": icon_perfect,
     "icon_possessed": icon_possessed, "burst": burst, "gust": gust, "summon": summon,
     "icon_weak": icon_weak, "icon_stun": icon_stun, "icon_combo": icon_combo,

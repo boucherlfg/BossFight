@@ -20,6 +20,8 @@ func _ready() -> void:
 
 
 func reset() -> void:
+	# The dummy shows what the player really deals.
+	resistance = 0.0
 	super()
 	boss_position = dummy_at
 	boss_radius = DUMMY_RADIUS

@@ -18,6 +18,8 @@ const FLOOR_RADII := Vector2(396, 150)
 ## How much of the floor is dry with 0, 1 and 2 heads gone.
 const DRY: Array[float] = [0.93, 0.74, 0.55]
 const TIDE_SPEED := 0.25
+## Its scales turn more than the Mother's bark.
+const SCALES := 0.35
 const TIDE_DAMAGE := 40
 ## Where around the rim a head may surface, in degrees. Never right in front.
 const SPOTS: Array[int] = [180, 215, 250, 270, 290, 325, 0, 35, 145]
@@ -43,6 +45,7 @@ func _init() -> void:
 	super()
 	boss_max_health = SerpentHead.MAX_HEALTH
 	floor_number = 2
+	resistance = SCALES
 	drops_core = false
 
 
