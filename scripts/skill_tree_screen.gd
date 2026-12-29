@@ -36,7 +36,7 @@ func _ready() -> void:
 		column += 1
 
 	fight_button = Button.new()
-	fight_button.text = "FIGHT (Enter)"
+	fight_button.text = "FIGHT"
 	fight_button.focus_mode = Control.FOCUS_NONE
 	fight_button.position = Vector2(380, 460)
 	fight_button.size = Vector2(200, 50)

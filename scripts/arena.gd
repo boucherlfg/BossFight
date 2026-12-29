@@ -6,6 +6,7 @@ signal finished(damage_dealt: int)
 const Health := preload("res://scripts/health.gd")
 const BossBrain := preload("res://scripts/boss_brain.gd")
 const SkillTree := preload("res://scripts/skill_tree.gd")
+const TouchControls := preload("res://scripts/touch_controls.gd")
 
 const BOUNDS := Rect2(20, 60, 920, 460)
 const PLAYER_RADIUS := 14.0
@@ -32,6 +33,7 @@ const ATTACK_COLORS := {
 ## Set before adding the arena to the tree, or call reset() after changing it.
 var stats: Dictionary = SkillTree.new().stats()
 
+var touch: TouchControls
 var player_position: Vector2
 var boss_position: Vector2
 var player_health: Health
@@ -49,6 +51,9 @@ var _reported: bool
 
 
 func _ready() -> void:
+	touch = TouchControls.new()
+	touch.dash_unlocked = stats.dash
+	add_child(touch)
 	reset()
 
 
@@ -80,11 +85,14 @@ func give_up() -> void:
 
 
 func _process(delta: float) -> void:
-	if Input.is_physical_key_pressed(KEY_R):
+	var give_up_tapped := touch.take_give_up()
+	var dash_tapped := touch.take_dash()
+	if Input.is_physical_key_pressed(KEY_R) or give_up_tapped:
 		give_up()
 		return
-	step(delta, _read_direction(), Input.is_physical_key_pressed(KEY_SPACE),
-		Input.is_physical_key_pressed(KEY_SHIFT))
+	step(delta, (_read_direction() + touch.direction()).limit_length(1.0),
+		Input.is_physical_key_pressed(KEY_SPACE) or touch.is_attacking(),
+		Input.is_physical_key_pressed(KEY_SHIFT) or dash_tapped)
 
 
 ## One simulation tick, independent of the Input singleton.

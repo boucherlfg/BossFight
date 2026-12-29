@@ -11,7 +11,7 @@ const SKILLS := {
 	"armor": {"name": "Armor", "text": "-10% damage taken", "max": 3, "cost": 200, "requires": "vitality"},
 	"revive": {"name": "Second Wind", "text": "survive death once", "max": 1, "cost": 900, "requires": "armor"},
 	"speed": {"name": "Fleet Feet", "text": "+10% move speed", "max": 3, "cost": 100, "requires": ""},
-	"dash": {"name": "Dash", "text": "Shift: dodge through hits", "max": 1, "cost": 300, "requires": "speed"},
+	"dash": {"name": "Dash", "text": "dodge through hits", "max": 1, "cost": 300, "requires": "speed"},
 	"reach": {"name": "Long Reach", "text": "+25 attack range", "max": 2, "cost": 250, "requires": "dash"},
 }
 
