@@ -382,6 +382,7 @@ func test_parting_gift_explodes_near_the_boss_only() -> void:
 	arena._hit_spirit()
 	check_eq(arena.damage_dealt, 80, "blast when destroyed")
 	arena.player_position = Vector2(60, 100)
+	arena.power_cooldown = 0.0
 	arena.use_power()
 	arena.spirit.left = 0.01
 	arena.spirit.tick = 10.0
