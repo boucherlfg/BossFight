@@ -43,9 +43,10 @@ var move_speed := PLAYER_SPEED
 var stats: Dictionary = SkillTree.new().stats()
 
 var practice: Practice
-## Damage numbers: {amount, age}.
+## Damage numbers: {amount, age, crit}.
 var numbers: Array[Dictionary] = []
 var _counted := 0
+var _crits_counted := 0
 var _power_was_pressed := true
 
 var touch: TouchControls
@@ -73,6 +74,7 @@ func set_stats(new_stats: Dictionary) -> void:
 	practice.reset()
 	numbers.clear()
 	_counted = 0
+	_crits_counted = 0
 	touch.dash_unlocked = stats.dash
 	touch.power_label = Practice.POWER_NAMES.get(stats.core, "")
 
@@ -163,8 +165,10 @@ func _practise(delta: float, direction: Vector2, attacking: bool, rolling: bool)
 		number.age += delta
 	numbers = numbers.filter(func(n: Dictionary) -> bool: return n.age < NUMBER_TIME)
 	if practice.damage_dealt > _counted:
-		numbers.append({"amount": practice.damage_dealt - _counted, "age": 0.0})
+		numbers.append({"amount": practice.damage_dealt - _counted, "age": 0.0,
+			"crit": practice.crits > _crits_counted})
 		_counted = practice.damage_dealt
+	_crits_counted = practice.crits
 
 	touch.ready_fraction = practice.touch.ready_fraction
 	touch.dash_ready = practice.touch.dash_ready
@@ -221,9 +225,12 @@ func _draw_practice() -> void:
 			Art.whip(self, player_position + Vector2(9 * facing, -4), effect.to, progress)
 		elif effect.kind == "strike":
 			Art.strike(self, effect.from, progress)
+		elif effect.kind == "crit":
+			Art.crit(self, effect.from, progress)
 	for number in numbers:
 		_draw_text(str(number.amount),
-			Practice.DUMMY_AT + Vector2(0, -40 - 40 * number.age / NUMBER_TIME), 20)
+			Practice.DUMMY_AT + Vector2(0, -40 - 40 * number.age / NUMBER_TIME),
+			28 if number.crit else 20)
 	if stats.core == "ember" and practice.stacks > 0:
 		_draw_text("Burn x%d" % practice.stacks, Practice.DUMMY_AT + Vector2(0, 52), 14)
 

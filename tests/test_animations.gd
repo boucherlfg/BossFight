@@ -69,3 +69,17 @@ func test_the_player_falls_on_death() -> void:
 	arena.step(2.0, Vector2.ZERO, false)
 	check_eq(arena.fall_progress(), 1.0, "stays down")
 	arena.free()
+
+
+func test_critical_hits_have_their_own_effect() -> void:
+	var arena := _arena()
+	arena.player_position = arena.boss_position + Vector2(-60, 0)
+	arena.stats.crit_chance = 0.0
+	arena.step(0.01, Vector2.ZERO, true)
+	check_eq(arena.effect_progress("crit"), -1.0, "plain hit")
+	arena.stats.crit_chance = 1.0
+	arena.attack_cooldown = 0.0
+	arena.step(0.01, Vector2.ZERO, true)
+	check(arena.effect_progress("crit") >= 0.0, "critical")
+	check_eq(arena.crits, 1, "counted")
+	arena.free()

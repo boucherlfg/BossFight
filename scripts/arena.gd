@@ -39,7 +39,7 @@ const PERFECT_BOOST := 1.5
 const IMPACT_DELAY := 0.25
 const IMPACT_RADIUS := 150.0
 ## How long each animation lasts, in seconds.
-const EFFECT_TIME := {"whip": 0.2, "strike": 0.2, "slam": 0.45, "charge": 0.22, "boulder": 0.45, "hurt": 0.3}
+const EFFECT_TIME := {"whip": 0.2, "strike": 0.2, "slam": 0.45, "charge": 0.22, "boulder": 0.45, "hurt": 0.3, "crit": 0.45}
 
 const ATTACK_COLORS := {
 	BossBrain.Attack.SLAM: Color(1.0, 0.2, 0.2, 0.3),
@@ -61,6 +61,8 @@ var rage_limit: float
 var rng := RandomNumberGenerator.new()
 ## Relics earned on top of the damage, from criticals and combos.
 var bonus_relics: int
+## Critical hits landed, so that their numbers can be told apart.
+var crits: int
 ## Only the first boss leaves a core behind.
 var drops_core := true
 var core_position: Vector2
@@ -138,6 +140,7 @@ func reset() -> void:
 	death_age = 0.0
 	rage_limit = rage_time + stats.extra_time
 	bonus_relics = 0
+	crits = 0
 	core_position = Vector2.ZERO
 	core_age = 0.0
 	core_taken = false
@@ -349,6 +352,9 @@ func _hit_boss(base: float) -> void:
 	if rng.randf() < stats.crit_chance:
 		damage *= stats.crit_multiplier
 		bonus_relics += stats.crit_relics
+		crits += 1
+		var struck := boss_position + boss_position.direction_to(player_position) * boss_radius * 0.6
+		_add_effect("crit", struck, struck)
 	if boosted:
 		damage *= PERFECT_BOOST
 		boosted = false
@@ -545,6 +551,8 @@ func _draw_player() -> void:
 				effect.age / EFFECT_TIME.whip)
 		elif effect.kind == "strike":
 			Art.strike(self, effect.from, effect.age / EFFECT_TIME.strike)
+		elif effect.kind == "crit":
+			Art.crit(self, effect.from, effect.age / EFFECT_TIME.crit)
 
 
 func _draw_hud() -> void:

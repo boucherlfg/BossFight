@@ -27,6 +27,7 @@ const CORE := preload("res://assets/core.png")
 const DOOR := preload("res://assets/door.png")
 const DUMMY := preload("res://assets/dummy.png")
 const FALLEN := preload("res://assets/fallen.png")
+const CRIT := preload("res://assets/crit.png")
 const ICONS := {
 	"whip": preload("res://assets/icon_whip.png"), "roll": preload("res://assets/icon_roll.png"),
 	"ember": preload("res://assets/icon_ember.png"), "gale": preload("res://assets/icon_gale.png"),
@@ -138,6 +139,17 @@ static func explorer(canvas: CanvasItem, at: Vector2, facing: float, stride: flo
 	_shadow(canvas, at + Vector2(0, 15), 14)
 	var frame := int(stride * 0.5) % 4
 	_sprite(canvas, EXPLORER, 4, frame, at + Vector2(0, -12), tint, facing < 0)
+
+
+## A critical hit: a golden burst with its name rising out of it.
+static func crit(canvas: CanvasItem, at: Vector2, progress: float) -> void:
+	_sprite(canvas, CRIT, 4, _frame_at(progress, 4), at)
+	var fade := 1.0 - clampf((progress - 0.6) / 0.4, 0.0, 1.0)
+	var top := at + Vector2(-60, -30 - 24 * progress)
+	canvas.draw_string_outline(ThemeDB.fallback_font, top, "CRIT!",
+		HORIZONTAL_ALIGNMENT_CENTER, 120, 24, 6, Color(0.2, 0.08, 0.02, fade))
+	canvas.draw_string(ThemeDB.fallback_font, top, "CRIT!",
+		HORIZONTAL_ALIGNMENT_CENTER, 120, 24, Color(1.0, 0.85, 0.25, fade))
 
 
 ## The explorer's death. progress goes from 0, buckling, to 1, lying still.

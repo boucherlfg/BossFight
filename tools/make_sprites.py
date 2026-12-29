@@ -112,6 +112,27 @@ def fallen():
     return strip([buckling, lying])
 
 
+def crit():
+    """Four frames of a golden star bursting outwards."""
+    frames = []
+    white, yellow, orange = (255, 252, 224, 255), (255, 208, 60, 255), (236, 112, 36, 255)
+    for reach, hollow in ((6, 0), (10, 0), (12, 4), (12, 8)):
+        image = Image.new("RGBA", (27, 27))
+        d = ImageDraw.Draw(image)
+        for dx, dy, scale in ((1, 0, 1), (-1, 0, 1), (0, 1, 1), (0, -1, 1),
+                              (1, 1, 0.65), (-1, 1, 0.65), (1, -1, 0.65), (-1, -1, 0.65)):
+            tip = (13 + round(dx * reach * scale), 13 + round(dy * reach * scale))
+            root = (13 + round(dx * hollow * scale), 13 + round(dy * hollow * scale))
+            d.line([root, tip], fill=orange, width=3 if scale == 1 else 1)
+            d.line([root, ((root[0] + tip[0]) // 2, (root[1] + tip[1]) // 2)], fill=yellow,
+                   width=3 if scale == 1 else 1)
+        if not hollow:
+            d.polygon([(13, 7), (19, 13), (13, 19), (7, 13)], fill=yellow)
+            d.polygon([(13, 10), (16, 13), (13, 16), (10, 13)], fill=white)
+        frames.append(image)
+    return strip(frames)
+
+
 STONE = (122, 128, 106, 255)
 STONE_DARK = (74, 80, 66, 255)
 STONE_LIGHT = (160, 166, 136, 255)
@@ -714,6 +735,7 @@ def icon_spirit():
 
 
 SPRITES = {
+    "crit": crit,
     "fallen": fallen,
     "icon_whip": icon_whip, "icon_roll": icon_roll, "icon_ember": icon_ember,
     "icon_gale": icon_gale, "icon_spirit": icon_spirit,

@@ -31,6 +31,8 @@ func _process(_delta: float) -> bool:
 			skills.levels[id] = 1
 		_arena.stats = skills.stats()
 		_arena.stats.damage = 6
+		# Every effect has to show up.
+		_arena.stats.crit_chance = 1.0
 		root.add_child(_arena)
 		_referee(_arena)
 		_arena.set_process(false)

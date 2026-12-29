@@ -150,3 +150,15 @@ func test_rolling_works_at_camp() -> void:
 func test_the_cooldowns_sit_under_the_health_bar() -> void:
 	var icons := Practice.ABILITIES_AT
 	check(icons.x == 20 and icons.y >= 42 and icons.y < 60, "just below it")
+
+
+func test_the_dummy_marks_critical_numbers() -> void:
+	var camp := _camp()
+	_beside_dummy(camp)
+	camp.step(0.05, Vector2.ZERO, false, true)
+	check(not camp.numbers[0].crit, "plain")
+	camp.practice.stats.crit_chance = 1.0
+	camp.practice.attack_cooldown = 0.0
+	camp.step(0.05, Vector2.ZERO, false, true)
+	check(camp.numbers[-1].crit, "critical")
+	camp.free()
