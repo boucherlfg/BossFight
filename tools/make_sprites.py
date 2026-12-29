@@ -907,7 +907,22 @@ def summon():
     return strip(frames)
 
 
+def vignette():
+    """Clear in the middle and solid at the rim, dithered into a few steps. White,
+    so that the game can tint it."""
+    bayer = ((0, 8, 2, 10), (12, 4, 14, 6), (3, 11, 1, 9), (15, 7, 13, 5))
+    image = Image.new("RGBA", (240, 135))
+    for y in range(image.height):
+        for x in range(image.width):
+            reach = math.hypot((x - 119.5) / 120.0, (y - 67) / 67.5)
+            strength = min(max((reach - 0.35) / 0.85, 0.0), 1.0)
+            step = int(strength * 8 + (bayer[y % 4][x % 4] + 0.5) / 16)
+            image.putpixel((x, y), (255, 255, 255, min(step, 8) * 255 // 8))
+    return image
+
+
 SPRITES = {
+    "vignette": vignette,
     "icon_fury": icon_fury, "icon_exposed": icon_exposed, "icon_trail": icon_trail,
     "icon_taunt": icon_taunt, "icon_stand": icon_stand, "icon_perfect": icon_perfect,
     "icon_possessed": icon_possessed, "burst": burst, "gust": gust, "summon": summon,

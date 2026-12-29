@@ -110,8 +110,8 @@ func test_hourglass_delays_the_rage() -> void:
 	arena.step(0.01, Vector2.ZERO, false)
 	check(not arena.is_over(), "still fighting")
 	arena.elapsed = Arena.RAGE_TIME + 10.0
-	arena.step(0.01, Vector2.ZERO, false)
-	check(arena.player_health.is_dead(), "then rage")
+	arena.step(0.5, Vector2.ZERO, false)
+	check(arena.player_health.points < arena.player_health.max_points, "then rage")
 	arena.free()
 
 

@@ -50,6 +50,8 @@ func _process(_delta: float) -> bool:
 		_arena.step(1.0 / 30.0, Vector2.RIGHT if rolling else Vector2.ZERO, true, rolling)
 		if _frame == FIGHT_FRAMES / 2:
 			_arena.boss_health.damage(_arena.boss_health.points - 1000)
+			# The rest of the fight runs out the rage.
+			_arena.elapsed = _arena.rage_limit - 11.0
 		for effect in _arena.effects:
 			_seen[effect.kind] = true
 	elif _frame == FIGHT_FRAMES:

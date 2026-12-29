@@ -29,6 +29,7 @@ const DUMMY := preload("res://assets/dummy.png")
 const FALLEN := preload("res://assets/fallen.png")
 const CRIT := preload("res://assets/crit.png")
 const RELIC := preload("res://assets/relic.png")
+const VIGNETTE := preload("res://assets/vignette.png")
 const BURST := preload("res://assets/burst.png")
 const GUST := preload("res://assets/gust.png")
 const SUMMON := preload("res://assets/summon.png")
@@ -158,6 +159,15 @@ static func effects(canvas: CanvasItem, list: Array[Dictionary], top_right: Vect
 				HORIZONTAL_ALIGNMENT_RIGHT, ICON_SIZE - 3, 16, 5, Color.BLACK)
 			canvas.draw_string(ThemeDB.fallback_font, corner, str(effect.count),
 				HORIZONTAL_ALIGNMENT_RIGHT, ICON_SIZE - 3, 16)
+
+
+## The closing dark: the rim takes the color's full alpha, the middle a little.
+static func vignette(canvas: CanvasItem, color: Color) -> void:
+	if color.a <= 0.0:
+		return
+	var screen := Rect2(0, 0, 960, 540)
+	canvas.draw_rect(screen, Color(color, color.a * 0.25))
+	canvas.draw_texture_rect(VIGNETTE, screen, false, color)
 
 
 static func old_man(canvas: CanvasItem, at: Vector2, time: float) -> void:

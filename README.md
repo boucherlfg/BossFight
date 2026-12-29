@@ -29,5 +29,5 @@ hold the Attack button, and tap the Roll and Power buttons.
 
 The boss always attacks in the same order, so learn it. Colored areas show
 where it is about to strike: yellow charge, red slam, purple boulder. Below half
-health it speeds up and switches to a second pattern. After 60 seconds it rages
-and kills you. Progress is saved in your browser.
+health it speeds up and switches to a second pattern. The screen darkens as its
+rage nears, and after 60 seconds your health drains, faster and faster. Progress is saved in your browser.

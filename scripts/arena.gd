@@ -29,6 +29,11 @@ const BOSS_RADIUS := 40.0
 const BOSS_HEALTH := 3000
 const BOSS_SPEED := 130.0
 const RAGE_TIME := 60.0
+## The screen flashes red for this long before the rage.
+const RAGE_WARNING := 10.0
+## Share of full health the rage takes each second, and how fast that share grows.
+const RAGE_DRAIN := 0.02
+const RAGE_DRAIN_GROWTH := 0.01
 const DASH_TIME := 0.15
 const DASH_SPEED_FACTOR := 4.0
 const REVIVE_SAFE_TIME := 1.5
@@ -61,6 +66,8 @@ var touch: TouchControls
 var boss_max_health := BOSS_HEALTH
 var rage_time := RAGE_TIME
 var boss_radius := BOSS_RADIUS
+## Health the rage has taken but not yet a whole point of.
+var _rage_bite: float
 ## Rage time of this run, with the hourglass.
 var rage_limit: float
 ## Replaceable so that tests can pick the outcome of chances.
@@ -129,6 +136,7 @@ func reset() -> void:
 	boss_health.died.connect(boss_died.emit)
 	boss_brain = BossBrain.new()
 	boss_brain.bounds = BOUNDS
+	_rage_bite = 0.0
 	damage_dealt = 0
 	revives_left = stats.revives
 	elapsed = 0.0
@@ -238,10 +246,43 @@ func step(delta: float, direction: Vector2, attacking: bool, dashing: bool = fal
 	if not is_over():
 		_update_impact(delta)
 	if elapsed >= rage_limit and not is_over():
-		# The rage ignores armor, dashes and revives.
-		player_health.damage(player_health.points)
+		_drain_rage(delta)
 
 	queue_redraw()
+
+
+## Slow at first, then faster and faster. It ignores armor, dashes and revives.
+func _drain_rage(delta: float) -> void:
+	var raging := elapsed - rage_limit
+	_rage_bite += player_health.max_points * (RAGE_DRAIN + RAGE_DRAIN_GROWTH * raging) * delta
+	var whole := floori(_rage_bite)
+	_rage_bite -= whole
+	if whole > 0:
+		player_health.damage(whole)
+
+
+func rage_left() -> float:
+	return maxf(rage_limit - elapsed, 0.0)
+
+
+## The rage is close enough to flash a warning.
+func is_rage_near() -> bool:
+	return rage_left() <= RAGE_WARNING
+
+
+## Swings from 0 to 1 and back twice a second.
+func _pulse() -> float:
+	return 0.5 + 0.5 * sin(anim_time * TAU * 2.0)
+
+
+## Darkens as the rage nears, then pulses red. A death lifts it.
+func vignette_color() -> Color:
+	if is_over():
+		return Color(0, 0, 0, 0)
+	if is_rage_near():
+		var pulse := _pulse()
+		return Color(0.75 * pulse, 0.0, 0.0, 0.7 + 0.25 * pulse)
+	return Color(0, 0, 0, 0.9 * clampf(elapsed / rage_limit, 0.0, 1.0))
 
 
 func hurt_player(amount: int) -> void:
@@ -596,10 +637,18 @@ func player_effects() -> Array[Dictionary]:
 
 
 func _draw_hud() -> void:
+	# Under the bars and text, over everything else.
+	Art.vignette(self, vignette_color())
 	_draw_bar(Vector2(20, 24), player_health.ratio(), Color(0.45, 0.75, 0.3))
 	_draw_bar(BOSS_BAR, boss_health.ratio(), Color(0.85, 0.35, 0.2))
 	Art.abilities(self, touch.abilities(), ABILITIES_AT)
-	_draw_text("Rage in %d" % ceili(maxf(rage_limit - elapsed, 0.0)), 40, 20)
+	var counter := "Rage in %d" % ceili(rage_left())
+	if is_rage_near() and not is_over():
+		var pulse := _pulse()
+		_draw_text(counter, 40, 22 + roundi(10 * pulse),
+			Color(1.0, 0.2, 0.15).lerp(Color(1.0, 0.85, 0.8), pulse))
+	else:
+		_draw_text(counter, 40, 20)
 	if bonus_relics > 0:
 		var tally := "Bonus: +%d" % bonus_relics
 		# The relic icon follows the centred line.
@@ -642,8 +691,9 @@ func _draw_telegraph() -> void:
 			draw_line(boss_brain.origin, boss_brain.target, color, BossBrain.CHARGE_WIDTH)
 
 
-func _draw_text(text: String, y: float, size: int) -> void:
-	draw_string(ThemeDB.fallback_font, Vector2(0, y), text, HORIZONTAL_ALIGNMENT_CENTER, 960, size)
+func _draw_text(text: String, y: float, size: int, color := Color.WHITE) -> void:
+	draw_string(ThemeDB.fallback_font, Vector2(0, y), text, HORIZONTAL_ALIGNMENT_CENTER, 960,
+		size, color)
 
 
 func _draw_bar(at: Vector2, ratio: float, color: Color) -> void:

@@ -165,3 +165,46 @@ func test_the_guardians_warning_disappears_with_it() -> void:
 	arena.step(0.05, Vector2.ZERO, false)
 	check(arena.boss_brain.state != Arena.BossBrain.State.WINDUP, "no warning left")
 	arena.free()
+
+
+func test_the_rage_drains_health_faster_and_faster() -> void:
+	var arena := _arena()
+	arena.boss_brain.time_left = 1000.0
+	arena.safe_time = 1000.0
+	arena.elapsed = arena.rage_limit
+	var lost: Array = []
+	for second in 3:
+		var before := arena.player_health.points
+		for i in 60:
+			arena.step(1.0 / 60.0, Vector2.ZERO, false)
+		lost.append(before - arena.player_health.points)
+	check(lost[0] > 0 and lost[0] <= 3, "slow at first, despite being untouchable")
+	check(lost[1] > lost[0] and lost[2] > lost[1], "then faster")
+	for i in 600:
+		arena.step(1.0 / 60.0, Vector2.ZERO, false)
+	check(arena.player_health.is_dead(), "and it kills within a quarter minute")
+	arena.free()
+
+
+func test_the_vignette_closes_in_then_pulses_red_and_lifts_on_death() -> void:
+	var arena := _arena()
+	check_eq(arena.vignette_color().a, 0.0, "clear at the start")
+	arena.elapsed = arena.rage_limit * 0.25
+	var early := arena.vignette_color()
+	arena.elapsed = arena.rage_limit * 0.75
+	var later := arena.vignette_color()
+	check(later.a > early.a and later.r == 0.0, "darker")
+	check(not arena.is_rage_near(), "no warning yet")
+	arena.elapsed = arena.rage_limit - 10.0
+	arena.anim_time = 0.125
+	var high := arena.vignette_color()
+	arena.anim_time = 0.375
+	var low := arena.vignette_color()
+	check(high.r > low.r and high.a > low.a, "red and pulsing")
+	arena.boss_health.damage(arena.boss_health.points)
+	check_eq(arena.vignette_color().a, 0.0, "gone with the boss")
+	arena.reset()
+	arena.elapsed = arena.rage_limit
+	arena.give_up()
+	check_eq(arena.vignette_color().a, 0.0, "gone with the player")
+	arena.free()
