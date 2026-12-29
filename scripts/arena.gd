@@ -255,6 +255,17 @@ func _walk_after_victory(delta: float, direction: Vector2, dashing: bool) -> voi
 		exited.emit()
 
 
+## Tells the on-screen buttons how recharged they are.
+func _update_touch() -> void:
+	touch.ready_fraction = 1.0 - clampf(attack_cooldown / stats.cooldown, 0.0, 1.0)
+	touch.dash_ready = dash_charges > 0
+	touch.dash_count = dash_charges
+	# The fill follows the next charge, even while others are still in hand.
+	touch.dash_fraction = 1.0 if dash_charges >= stats.dash_charges \
+		else 1.0 - clampf(dash_recharge / stats.dash_cooldown, 0.0, 1.0)
+	touch.queue_redraw()
+
+
 ## Nothing the boss made outlives it: warnings, summons and curses.
 func _clear_boss_things() -> void:
 	boss_brain = BossBrain.new()
