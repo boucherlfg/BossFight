@@ -136,3 +136,21 @@ func test_links_stay_drawn_and_nodes_stay_opaque() -> void:
 		var box: StyleBoxFlat = screen.buttons.blade.get_theme_stylebox(state)
 		check_eq(box.bg_color.a, 1.0, state)
 	screen.free()
+
+
+func test_every_powers_subtree_is_tidy() -> void:
+	for core: String in SkillTree.CORES:
+		var screen := _screen(_everything(), core)
+		var nodes: Array = screen.buttons.values().filter(func(b: Button) -> bool: return b.visible)
+		for i in nodes.size():
+			for j in range(i + 1, nodes.size()):
+				check(nodes[i].position != nodes[j].position, "no two in one place")
+		for id: String in screen.buttons:
+			if not screen.buttons[id].visible:
+				continue
+			var points := screen.link_points(id)
+			for i in points.size() - 1:
+				var segment := Rect2(points[i], Vector2.ZERO).expand(points[i + 1]).grow(1)
+				for node: Button in nodes:
+					check(not Rect2(node.position, node.size).grow(-3).intersects(segment), id)
+		screen.free()

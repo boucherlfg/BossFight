@@ -250,14 +250,121 @@ func test_the_second_boss_drops_no_core() -> void:
 	arena.free()
 
 
-func test_a_powers_upgrades_are_all_open_at_once() -> void:
+func test_each_power_opens_three_upgrades_then_four_more() -> void:
 	for core: String in SkillTree.CORES:
 		var skills := SkillTree.new()
-		skills.essence = 100000
+		skills.essence = 1000000
 		skills.choose_core(core)
-		var upgrades := 0
+		var first: Array = []
+		var second: Array = []
 		for id: String in SkillTree.SKILLS:
-			if SkillTree.SKILLS[id].get("core") == core:
-				upgrades += 1
-				check(skills.can_buy(id), id)
-		check_eq(upgrades, 3, core)
+			var skill: Dictionary = SkillTree.SKILLS[id]
+			if skill.get("core") != core:
+				continue
+			(first if skill.requires == core else second).append(id)
+		check_eq([first.size(), second.size()], [3, 4], core)
+		for id: String in second:
+			check(not skills.can_buy(id), id + " waits")
+		for id: String in first:
+			check(skills.buy(id), id)
+		for id: String in second:
+			check_eq(skills.cost(id), 1000, id + " price")
+			check(skills.can_buy(id), id)
+
+
+func _strike(arena: ForestArena) -> void:
+	_beside_boss(arena)
+	arena.attack_cooldown = 0.0
+	arena.step(0.001, Vector2.ZERO, true)
+
+
+func test_deeper_burn_and_kindling() -> void:
+	var arena := _arena("ember", {"ember_deep": 2, "ember_kindling": 2})
+	for i in 9:
+		_strike(arena)
+	check_eq(arena.stacks, 7, "two more stacks")
+	arena.use_power()
+	check_eq(arena.stacks, 2, "two kept")
+	arena.free()
+
+
+func test_wildfire_doubles_the_burn_at_full_stacks() -> void:
+	var arena := _arena("ember", {"ember_wildfire": 3})
+	arena.stacks = 4
+	arena.stack_time = 100.0
+	_wait(arena, 1.01)
+	var partial := arena.damage_dealt
+	arena.stacks = 5
+	_wait(arena, 1.0)
+	check_eq(partial, 4, "one per stack")
+	check(arena.damage_dealt - partial >= 9, "twice as fast")
+	arena.free()
+
+
+func test_cauterize_heals_per_stack_burst() -> void:
+	var arena := _arena("ember", {"ember_cauterize": 2})
+	arena.player_health.points = 10
+	arena.stacks = 5
+	arena.use_power()
+	check_eq(arena.player_health.points, 30, "four per stack")
+	arena.free()
+
+
+func test_exposed_and_eye_of_the_storm_work_during_a_stun() -> void:
+	var arena := _arena("gale", {"gale_exposed": 3, "gale_eye": 3, "gale_squall": 3})
+	arena.player_health.points = 10
+	arena._damage_boss(100)
+	check_eq(arena.damage_dealt, 100, "not stunned")
+	check_eq(arena.player_health.points, 10, "no healing")
+	arena.use_power()
+	check_eq(arena.power_cooldown, 3.5, "quick squall")
+	check(arena.power_cooldown > arena.stun_time, "never stunned for good")
+	arena._damage_boss(100)
+	check_eq(arena.damage_dealt, 260, "exposed")
+	check_eq(arena.player_health.points, 24, "9% of 160")
+	arena.free()
+
+
+func test_sharpshooter_keeps_long_shots_strong() -> void:
+	var far := _arena("gale", {"gale_sharp": 3})
+	far.player_position = Vector2(40, 290)
+	far.step(0.001, Vector2.ZERO, true)
+	check_eq(far.damage_dealt, 6, "full damage")
+	far.free()
+
+
+func test_haunting_pace_and_soul_siphon() -> void:
+	var arena := _arena("spirit", {"spirit_pace": 3, "spirit_siphon": 3, "spirit_damage": 1})
+	arena.player_health.points = 10
+	arena.use_power()
+	_wait(arena, 1.8)
+	check_eq(arena.damage_dealt, 15, "three strikes instead of one")
+	check_eq(arena.player_health.points, 19, "60% healed")
+	arena.free()
+
+
+func test_kinship_only_while_a_spirit_is_out() -> void:
+	var arena := _arena("spirit", {"spirit_kinship": 3, "blade": 1})
+	_strike(arena)
+	check_eq(arena.damage_dealt, 16, "alone")
+	arena.use_power()
+	_strike(arena)
+	check_eq(arena.damage_dealt, 16 + 21, "with the spirit")
+	arena.free()
+
+
+func test_parting_gift_explodes_near_the_boss_only() -> void:
+	var arena := _arena("spirit", {"spirit_gift": 2})
+	_beside_boss(arena)
+	arena.use_power()
+	arena.spirit.hp = 1
+	arena._hit_spirit()
+	check_eq(arena.damage_dealt, 80, "blast when destroyed")
+	arena.player_position = Vector2(60, 100)
+	arena.use_power()
+	arena.spirit.left = 0.01
+	arena.spirit.tick = 10.0
+	_wait(arena, 0.05)
+	check(arena.spirit.is_empty(), "faded")
+	check_eq(arena.damage_dealt, 80, "too far to reach")
+	arena.free()

@@ -21,10 +21,10 @@ const LANTERN_GRACE := 5.0
 const LANTERN_CORNERS: Array[Vector2] = [
 	Vector2(120, 120), Vector2(840, 120), Vector2(120, 460), Vector2(840, 460),
 ]
-const MAX_STACKS := 5
 const STACK_TIME := 5.0
 const GALE_LANTERN_REACH := 250.0
 const SPIRIT_TIME := 6.0
+const GIFT_RADIUS := 120.0
 const POWER_NAMES := {"ember": "BURST", "gale": "GUST", "spirit": "SPIRIT"}
 
 var pattern: ForestBrain
@@ -50,6 +50,8 @@ var fires: Array[Dictionary] = []
 var spirit := {}
 var spirit_uses: int
 var _burn: float
+## Healing still short of a whole point.
+var _mend: float
 var _trail: float
 var _thorn_wait: float
 var _power_was_pressed: bool
@@ -87,6 +89,7 @@ func reset() -> void:
 	idle_time = 0.0
 	spirit_uses = stats.spirit_uses
 	_burn = 0.0
+	_mend = 0.0
 	_trail = 0.0
 	_thorn_wait = 0.0
 	_power_was_pressed = false
@@ -131,11 +134,13 @@ func use_power() -> void:
 	match stats.core:
 		"ember":
 			_damage_boss(stacks * stats.burst_damage)
-			stacks = 0
+			_heal_player(stacks * stats.cauterize)
+			stacks = mini(stacks, stats.kindling)
+			stack_time = STACK_TIME
 			power_cooldown = 3.0
 			_add_effect("strike", boss_position, boss_position)
 		"gale":
-			power_cooldown = 8.0
+			power_cooldown = stats.gust_cooldown
 			stun_time = stats.stun_time
 			thorns.clear()
 			if ghost_phase:
@@ -144,7 +149,7 @@ func use_power() -> void:
 			_add_effect("slam", player_position, player_position)
 		"spirit":
 			spirit_uses -= 1
-			spirit = {"pos": player_position, "hp": stats.spirit_hp, "left": SPIRIT_TIME, "tick": 1.0}
+			spirit = {"pos": player_position, "hp": stats.spirit_hp, "left": SPIRIT_TIME, "tick": stats.spirit_interval}
 
 
 func _power_ready() -> bool:
@@ -176,15 +181,41 @@ func _attack() -> void:
 	var damage: float = stats.damage
 	if gale:
 		# Shots reach anywhere but weaken with distance.
-		damage *= 1.0 - 0.6 * clampf((gap - 40.0) / 360.0, 0.0, 1.0)
+		damage *= 1.0 - stats.falloff * clampf((gap - 40.0) / 360.0, 0.0, 1.0)
 		damage *= 1.0 + 0.25 * stats.multi
 		if idle_time >= 1.5:
 			damage *= 1.0 + 0.5 * stats.focus
 	_hit_boss(damage)
 	if stats.core == "ember":
-		stacks = mini(stacks + 1, MAX_STACKS)
+		stacks = mini(stacks + 1, stats.max_stacks)
 		stack_time = STACK_TIME
 	_start_cooldown(boss_position)
+
+
+func _hit_boss(base: float) -> void:
+	if not spirit.is_empty():
+		base *= 1.0 + stats.kinship
+	super(base)
+
+
+## A stunned boss can be exposed, and hurting it can heal.
+func _damage_boss(amount: int) -> void:
+	var stunned := stun_time > 0.0
+	if stunned:
+		amount = roundi(amount * (1.0 + stats.exposed))
+	var before := boss_health.points
+	super(amount)
+	if stunned:
+		_heal_player((before - boss_health.points) * stats.storm_heal)
+
+
+func _heal_player(amount: float) -> void:
+	if player_health.is_dead():
+		return
+	_mend += amount
+	var whole := floori(_mend)
+	_mend -= whole
+	player_health.points = mini(player_health.points + whole, player_health.max_points)
 
 
 func _start_cooldown(at: Vector2) -> void:
@@ -337,7 +368,8 @@ func _update_lantern(delta: float) -> void:
 func _update_fire(delta: float) -> void:
 	if stacks > 0:
 		stack_time -= delta
-		_burn += stacks * stats.burn_dps * delta
+		var fury: float = 1.0 + stats.wildfire if stacks >= stats.max_stacks else 1.0
+		_burn += stacks * stats.burn_dps * fury * delta
 		if stack_time <= 0.0:
 			stacks = 0
 	if dash_time > 0.0 and stats.trail_dps > 0:
@@ -362,18 +394,37 @@ func _update_spirit(delta: float) -> void:
 	spirit.left -= delta
 	spirit.tick -= delta
 	if spirit.tick <= 0.0:
-		spirit.tick += 1.0
+		spirit.tick += stats.spirit_interval
 		if not is_vanished():
-			_damage_boss(stats.spirit_damage)
+			_spirit_strike(stats.spirit_damage)
 			_add_effect("strike", boss_position, boss_position)
 	if spirit.left <= 0.0:
-		spirit = {}
+		_end_spirit()
+
+
+## Damage dealt by the spirit, which can heal its summoner.
+func _spirit_strike(amount: int) -> void:
+	var before := boss_health.points
+	_damage_boss(amount)
+	_heal_player((before - boss_health.points) * stats.siphon)
 
 
 func _hit_spirit() -> void:
+	if spirit.is_empty():
+		return
 	spirit.hp -= 1
 	if spirit.hp <= 0:
-		spirit = {}
+		_end_spirit()
+
+
+func _end_spirit() -> void:
+	var at: Vector2 = spirit.pos
+	spirit = {}
+	if stats.gift_damage == 0:
+		return
+	_add_effect("slam", at, at)
+	if not is_vanished() and at.distance_to(boss_position) <= GIFT_RADIUS + boss_radius:
+		_spirit_strike(stats.gift_damage)
 
 
 func _draw() -> void:
