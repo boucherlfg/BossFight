@@ -58,7 +58,7 @@ func _process(_delta: float) -> bool:
 		var camp := Camp.new()
 		root.add_child(camp)
 		camp.draw.connect(func() -> void: _camp_draws += 1)
-		camp.summary = "summary"
+		camp.returned = true
 		camp.player_position = Camp.OLD_MAN + Vector2(40, 0)
 		# A second camp, mid swing at the dummy.
 		var yard := Camp.new()

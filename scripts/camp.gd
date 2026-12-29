@@ -36,7 +36,8 @@ const NUMBER_TIME := 0.8
 var forest := false
 ## The guardian's core has not been spent yet.
 var has_core := false
-var summary := ""
+## Back from a fight: the old man has something else to say.
+var returned := false
 var move_speed := PLAYER_SPEED
 ## The player's fighting stats, tried out on the dummy.
 var stats: Dictionary = SkillTree.new().stats()
@@ -90,8 +91,8 @@ func lore() -> String:
 	if has_core:
 		return CORE_LORE
 	if forest:
-		return FOREST_LORE if summary == "" else FOREST_LATER_LORE
-	return FIRST_LORE if summary == "" else LATER_LORE
+		return FOREST_LATER_LORE if returned else FOREST_LORE
+	return LATER_LORE if returned else FIRST_LORE
 
 
 ## A click or a tap (touches arrive as mouse clicks too).
@@ -197,8 +198,6 @@ func _draw() -> void:
 	_draw_practice()
 
 	Art.abilities(self, touch.abilities(), Practice.ABILITIES_AT)
-	if summary != "":
-		_draw_text(summary, Vector2(400, 525), 18)
 	if is_near_old_man():
 		_draw_bubble()
 

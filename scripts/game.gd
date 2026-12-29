@@ -23,7 +23,7 @@ var fullscreen_button: FullscreenButton
 var menu: Menu
 ## What the menu froze, with how it was running before.
 var _paused := {}
-var _summary := ""
+var _returned := false
 var _result_time := 0.0
 
 
@@ -62,7 +62,7 @@ func show_camp() -> void:
 	camp = Camp.new()
 	camp.forest = skill_tree.guardian_beaten
 	camp.has_core = skill_tree.cores() > 0
-	camp.summary = _summary
+	camp.returned = _returned
 	camp.move_speed = skill_tree.stats().speed
 	camp.stats = skill_tree.stats()
 	camp.shop_requested.connect(show_tree)
@@ -110,14 +110,12 @@ func _end_fight(won: bool) -> void:
 	arena.end_fight(won)
 	var damage_dealt := arena.damage_dealt
 	var earned := skill_tree.reward(damage_dealt, arena.bonus_relics)
-	_summary = "You dealt %d damage: +%d relics" % [damage_dealt, earned]
+	_returned = true
 	if won:
 		if not skill_tree.guardian_beaten:
 			# No countdown: the player takes the core and walks out.
 			skill_tree.guardian_beaten = true
-			_summary = ""
-		else:
-			_summary = "The Hollow Mother is at rest. +%d relics" % earned
+			_returned = false
 	_save()
 	if not won:
 		_show_death(damage_dealt, earned)
@@ -140,7 +138,7 @@ func _show_death(damage_dealt: int, earned: int) -> void:
 func reset_progression() -> void:
 	DirAccess.remove_absolute(save_path)
 	skill_tree = SkillTree.new()
-	_summary = ""
+	_returned = false
 	show_camp()
 
 
