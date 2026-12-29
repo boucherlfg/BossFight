@@ -78,3 +78,10 @@ func test_which_tracks_are_long() -> void:
 		"haste": 3, "frenzy": 3, "armor": 3}
 	for id: String in expected:
 		check_eq(SkillTree.SKILLS[id].max, expected[id], id)
+
+
+func test_the_two_relic_bonuses_sit_on_different_layers() -> void:
+	var skills := SkillTree.new()
+	check(skills.depth("appraiser") > skills.depth("greed"), "appraiser is further down")
+	check_eq(skills.cost("greed"), 400, "treasure hunter")
+	check_eq(skills.cost("appraiser"), 1000, "appraiser")

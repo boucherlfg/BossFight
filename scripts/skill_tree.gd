@@ -9,7 +9,7 @@ const SKILLS := {
 	"greed": {"name": "Treasure Hunter", "text": "+25% relics", "max": 2, "requires": "haste"},
 	"razor": {"name": "Razor Whip", "text": "+12 damage", "max": 3, "requires": "greed"},
 	"frenzy": {"name": "Frenzy", "text": "cooldown -15%", "max": 3, "requires": "razor"},
-	"appraiser": {"name": "Appraiser", "text": "+25% relics", "max": 5, "requires": "haste"},
+	"appraiser": {"name": "Appraiser", "text": "+25% relics", "max": 5, "requires": "revive"},
 	"crit_relics": {"name": "Lucky Find", "text": "+3 relics per critical", "max": 5, "requires": "crit_power"},
 	"combo_relics": {"name": "Combo Bounty", "text": "+1 relic per combo from 3", "max": 5, "requires": "combo_power"},
 	"vitality": {"name": "Jungle Grit", "text": "+40 health", "max": 8, "requires": ""},
