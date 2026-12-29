@@ -110,13 +110,14 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _process(delta: float) -> void:
 	var direction := (_read_direction() + touch.direction()).limit_length(1.0)
-	var attacking: bool = touch.is_attacking() or KeyBindings.is_pressed("attack")
-	var interacting: bool = attacking or KeyBindings.is_pressed("power") \
+	var held := KeyBindings.is_pressed("attack")
+	var interacting: bool = held or touch.is_attacking() or KeyBindings.is_pressed("power") \
 		or Input.is_physical_key_pressed(KEY_ENTER)
-	if touch.take_action_tap():
+	var tapped := touch.take_action_tap()
+	if tapped:
 		_was_interacting = false
 		interacting = true
-		attacking = true
+	var attacking := practice.attack_pressed(held, tapped)
 	var power := KeyBindings.is_pressed("power")
 	if touch.take_power() or (power and not _power_was_pressed):
 		use_power()

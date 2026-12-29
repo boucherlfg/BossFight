@@ -66,6 +66,8 @@ var touch: TouchControls
 var boss_max_health := BOSS_HEALTH
 var rage_time := RAGE_TIME
 var boss_radius := BOSS_RADIUS
+## Starts true, so that a key already down has to be let go first.
+var _attack_was_held := true
 ## Health the rage has taken but not yet a whole point of.
 var _rage_bite: float
 ## Rage time of this run, with the hourglass.
@@ -212,8 +214,15 @@ func _process(delta: float) -> void:
 		give_up()
 		return
 	step(delta, (_read_direction() + touch.direction()).limit_length(1.0),
-		KeyBindings.is_pressed("attack") or touch.is_attacking(),
+		attack_pressed(KeyBindings.is_pressed("attack"), touch.take_action_tap()),
 		KeyBindings.is_pressed("roll") or dash_tapped)
+
+
+## One attack per press: holding the key or the button does not repeat it.
+func attack_pressed(held: bool, tapped: bool) -> bool:
+	var pressed := tapped or (held and not _attack_was_held)
+	_attack_was_held = held
+	return pressed
 
 
 ## One simulation tick, independent of the Input singleton.

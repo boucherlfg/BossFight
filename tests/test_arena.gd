@@ -221,3 +221,15 @@ func test_the_countdown_is_a_plain_timer() -> void:
 	arena.elapsed = 500.0
 	check_eq(arena.timer_text(), "0:00", "never below zero")
 	arena.free()
+
+
+func test_holding_attack_hits_only_once() -> void:
+	var arena := _arena()
+	arena.attack_pressed(false, false)
+	check(arena.attack_pressed(true, false), "on key down")
+	check(not arena.attack_pressed(true, false), "not while held")
+	check(not arena.attack_pressed(false, false), "nor on release")
+	check(arena.attack_pressed(true, false), "again on the next press")
+	check(arena.attack_pressed(false, true), "a tap on the button counts")
+	arena.reset()
+	arena.free()
