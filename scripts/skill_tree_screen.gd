@@ -22,6 +22,7 @@ const LAYOUT := {
 	"crit_chance": Vector2i(0, 5), "crit_power": Vector2i(0, 6),
 	"blade": Vector2i(1, 4), "haste": Vector2i(1, 5), "greed": Vector2i(1, 6),
 	"razor": Vector2i(1, 7), "frenzy": Vector2i(1, 8),
+	"appraiser": Vector2i(3, 6), "crit_relics": Vector2i(0, 7), "combo_relics": Vector2i(3, 7),
 	"combo_power": Vector2i(2, 6), "combo_max": Vector2i(2, 7), "combo_time": Vector2i(2, 8),
 	# Survival.
 	"stand_health": Vector2i(0, 10), "stand_damage": Vector2i(0, 11), "stand_resist": Vector2i(0, 12),

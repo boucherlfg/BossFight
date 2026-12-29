@@ -160,3 +160,20 @@ func test_rolling_too_early_is_not_perfect() -> void:
 	check(not arena.boosted, "too early")
 	check_eq(arena.dash_charges, 0, "no refund")
 	arena.free()
+
+
+func test_criticals_and_full_combos_earn_bonus_relics() -> void:
+	var arena := _arena({"crit_chance": 1, "crit_relics": 2, "combo_power": 1, "combo_relics": 3})
+	arena.stats.crit_chance = 1.0
+	for i in 3:
+		_hit(arena)
+	check_eq(arena.bonus_relics, 18, "criticals only, the combo is still building")
+	_hit(arena)
+	check_eq(arena.bonus_relics, 30, "critical and full combo")
+	arena.free()
+
+
+func test_bonus_relics_add_to_the_reward_unmultiplied() -> void:
+	var skills := SkillTree.new()
+	skills.levels = {"greed": 2, "appraiser": 2}
+	check_eq(skills.reward(100, 30), 230, "doubled damage plus bonus")

@@ -9,6 +9,9 @@ const SKILLS := {
 	"greed": {"name": "Treasure Hunter", "text": "+25% relics", "max": 2, "requires": "haste"},
 	"razor": {"name": "Razor Whip", "text": "+12 damage", "max": 3, "requires": "greed"},
 	"frenzy": {"name": "Frenzy", "text": "cooldown -15%", "max": 3, "requires": "razor"},
+	"appraiser": {"name": "Appraiser", "text": "+25% relics", "max": 2, "requires": "haste"},
+	"crit_relics": {"name": "Lucky Find", "text": "+3 relics per critical", "max": 3, "requires": "crit_power"},
+	"combo_relics": {"name": "Combo Bounty", "text": "+2 relics/hit, full combo", "max": 3, "requires": "combo_power"},
 	"vitality": {"name": "Jungle Grit", "text": "+40 health", "max": 3, "requires": ""},
 	"armor": {"name": "Leather Jacket", "text": "-10% damage taken", "max": 3, "requires": "vitality"},
 	"revive": {"name": "Lucky Idol", "text": "survive death once", "max": 1, "requires": "armor"},
@@ -133,9 +136,11 @@ func buy(id: String) -> bool:
 	return true
 
 
-## Adds the essence earned by a fight and returns it.
-func reward(damage_dealt: int) -> int:
-	var earned := roundi(damage_dealt * (1.0 + 0.25 * level("greed")))
+## Adds the essence earned by a fight and returns it. The bonus, collected
+## during the fight, is not multiplied.
+func reward(damage_dealt: int, bonus: int = 0) -> int:
+	var share := 1.0 + 0.25 * (level("greed") + level("appraiser"))
+	var earned := roundi(damage_dealt * share) + bonus
 	essence += earned
 	return earned
 
@@ -159,6 +164,8 @@ func stats() -> Dictionary:
 		"dash_charges": 1 + level("dash_charges"),
 		"dash_damage": 8 * level("dash_damage"),
 		"range": 40.0 + 25.0 * level("reach"),
+		"crit_relics": 3 * level("crit_relics"),
+		"combo_relics": 2 * level("combo_relics"),
 		"crit_chance": 0.1 * level("crit_chance"),
 		"crit_multiplier": 2.0 + 0.5 * level("crit_power"),
 		"combo_step": 0.04 * level("combo_power"),

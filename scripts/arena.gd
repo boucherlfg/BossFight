@@ -50,6 +50,8 @@ var boss_radius := BOSS_RADIUS
 var rage_limit: float
 ## Replaceable so that tests can pick the outcome of chances.
 var rng := RandomNumberGenerator.new()
+## Relics earned on top of the damage, from criticals and combos.
+var bonus_relics: int
 var combo: int
 var combo_left: float
 var bandage_count: int
@@ -111,6 +113,7 @@ func reset() -> void:
 	touch.ready_fraction = 1.0
 	_reported = false
 	rage_limit = rage_time + stats.extra_time
+	bonus_relics = 0
 	combo = 0
 	combo_left = 0.0
 	bandage_count = 0
@@ -272,6 +275,9 @@ func _hit_boss(base: float) -> void:
 		damage *= stats.stand_damage
 	if rng.randf() < stats.crit_chance:
 		damage *= stats.crit_multiplier
+		bonus_relics += stats.crit_relics
+	if stats.combo_step > 0.0 and combo >= stats.combo_max:
+		bonus_relics += stats.combo_relics
 	if boosted:
 		damage *= PERFECT_BOOST
 		boosted = false
@@ -460,7 +466,10 @@ func _draw_hud() -> void:
 			draw_circle(Vector2(28 + i * 18, 51), 6,
 				Color(0.95, 0.8, 0.35) if i < dash_charges else Color(0.3, 0.3, 0.3))
 	_draw_text("Rage in %d" % ceili(maxf(rage_limit - elapsed, 0.0)), 40, 20)
-	_draw_text("Damage: %d" % damage_dealt, 80, 18)
+	var tally := "Damage: %d" % damage_dealt
+	if bonus_relics > 0:
+		tally += "   Bonus relics: %d" % bonus_relics
+	_draw_text(tally, 80, 18)
 	var notes: Array[String] = []
 	if stats.combo_step > 0.0 and combo > 0:
 		notes.append("Combo x%d" % combo)

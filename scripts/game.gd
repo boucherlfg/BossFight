@@ -91,7 +91,7 @@ func close_tree() -> void:
 
 
 func _on_fight_finished(damage_dealt: int) -> void:
-	var earned := skill_tree.reward(damage_dealt)
+	var earned := skill_tree.reward(damage_dealt, arena.bonus_relics)
 	_summary = "You dealt %d damage: +%d relics" % [damage_dealt, earned]
 	if arena.boss_health.is_dead():
 		if not skill_tree.guardian_beaten:
