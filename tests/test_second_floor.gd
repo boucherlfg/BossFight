@@ -84,8 +84,16 @@ func test_grab_hides_her_then_she_lands_there() -> void:
 	check(arena.is_vanished(), "gone")
 	arena.player_position = Vector2(700, 400)
 	_wait(arena, 1.0)
-	check(not arena.is_vanished(), "back")
 	check(arena.boss_position.distance_to(Vector2(200, 200)) < 20, "where the lantern was")
+	check(arena.is_vanished(), "already gone again")
+	check_eq(arena.hazards[0].pos, Vector2(700, 400), "a new lantern on the player")
+	arena.player_position = Vector2(200, 400)
+	_wait(arena, 1.0)
+	check_eq(arena.hazards[0].pos, Vector2(200, 400), "and a third")
+	arena.player_position = Vector2(700, 200)
+	_wait(arena, 1.0)
+	check(not arena.is_vanished() and arena.hazards.is_empty(), "back for good")
+	check(arena.boss_position.distance_to(Vector2(200, 400)) < 20, "at the last one")
 	arena.free()
 
 

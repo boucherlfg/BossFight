@@ -14,6 +14,8 @@ const TREE_RADIUS := 48.0
 const GHOST_RADIUS := 30.0
 const GHOST_SPEED := 70.0
 const PAUSE := 1.0
+## Each grab lands before the next lantern shows where she goes.
+const GRABS := 3
 const THORN_RADIUS := 30.0
 const THORN_DAMAGE := 15
 const MAX_THORNS := 10
@@ -331,11 +333,17 @@ func cast(attack: ForestBrain.Attack) -> void:
 					Vector2(60, -110), Vector2(-60, -110)]:
 				_add_hazard(attack, _clamp_to_arena(aim + offset, 38.0), 38.0, 1.1, 53)
 		ForestBrain.Attack.GRAB:
-			_add_hazard(attack, aim, 80.0, 0.9, 98)
+			_add_grab(GRABS - 1)
 		ForestBrain.Attack.POSSESS:
 			wisp = {"pos": boss_position, "left": WISP_TIME}
 		ForestBrain.Attack.LANTERN:
 			_light_lantern(LANTERNS - 1, 0.0)
+
+
+## One grab, aimed where its target stands now, with more to follow it.
+func _add_grab(more: int) -> void:
+	_add_hazard(ForestBrain.Attack.GRAB, target(), 80.0, 0.9, 98)
+	hazards[-1].more = more
 
 
 ## Lights a lantern in the corner farthest from the player, never where the last
@@ -400,6 +408,8 @@ func _update_hazards(delta: float) -> void:
 			ForestBrain.Attack.GRAB:
 				boss_position = _clamp_to_arena(hazard.pos, boss_radius)
 				_add_effect("slam", hazard.pos, hazard.pos)
+				if hazard.more > 0:
+					_add_grab(hazard.more - 1)
 			_:
 				_add_effect("slam", hazard.pos, hazard.pos)
 	if not landed.is_empty() and hazards.is_empty():
