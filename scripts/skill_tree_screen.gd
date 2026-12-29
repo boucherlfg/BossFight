@@ -47,7 +47,7 @@ func _ready() -> void:
 
 
 func _draw() -> void:
-	Art.temple(self, Rect2(20, 74, 920, 446), 0.0)
+	Art.temple(self, 0.0)
 
 
 func _unhandled_key_input(event: InputEvent) -> void:

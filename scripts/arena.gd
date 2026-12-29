@@ -251,7 +251,7 @@ func boss_visual_position() -> Vector2:
 
 
 func _draw() -> void:
-	Art.temple(self, BOUNDS, anim_time)
+	Art.temple(self, anim_time)
 	if boss_brain.state == BossBrain.State.WINDUP:
 		_draw_telegraph()
 	_draw_ground_effects()
@@ -279,8 +279,7 @@ func _draw() -> void:
 	# A boulder drops during the windup and lands exactly when the attack does.
 	if winding > 0.0 and boss_brain.attack == BossBrain.Attack.METEOR:
 		var height := 420.0 * (1.0 - winding * winding)
-		Art.boulder(self, boss_brain.target - Vector2(0, height),
-			BossBrain.METEOR_RADIUS * 0.55, anim_time * 7.0)
+		Art.boulder(self, boss_brain.target - Vector2(0, height), anim_time)
 
 	_draw_bar(Vector2(20, 24), player_health.ratio(), Color(0.45, 0.75, 0.3))
 	_draw_bar(Vector2(640, 24), boss_health.ratio(), Color(0.85, 0.35, 0.2))
@@ -296,15 +295,15 @@ func _draw_ground_effects() -> void:
 		var progress: float = effect.age / EFFECT_TIME[effect.kind]
 		match effect.kind:
 			"slam":
-				Art.slam_burst(self, effect.from, BossBrain.SLAM_RADIUS, progress)
+				Art.slam_burst(self, effect.from, progress)
 			"boulder":
-				Art.debris(self, effect.from, BossBrain.METEOR_RADIUS, progress)
+				Art.debris(self, effect.from, progress)
 			"charge":
 				var from: Vector2 = effect.from
 				for i in 6:
 					var t := i / 6.0
 					if t <= progress:
-						Art.dust(self, from.lerp(effect.to, t), progress - t * 0.5, 26)
+						Art.dust(self, from.lerp(effect.to, t), progress - t * 0.5)
 
 
 func _draw_telegraph() -> void:

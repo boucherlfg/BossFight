@@ -21,6 +21,9 @@ https://boucherlfg.github.io/BossFight/
 - `scripts/` game code. Keep rules in plain classes or `step()` methods so tests
   can drive them without real input or real time.
 - `scenes/main.tscn` entry scene.
+- `assets/` pixel art. Never edit the PNGs by hand: change
+  `tools/make_sprites.py` (Pillow), run it, and commit both. Sprites are drawn
+  at 3x scale with nearest filtering.
 - `tests/run_tests.gd` headless runner. Test files extend `tests/test_case.gd`;
   each `test_*` method must assert at least once.
 - `tests/smoke_render.gd` plays frames so that `_draw` code runs on CI. Extend
