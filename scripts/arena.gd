@@ -265,6 +265,12 @@ func rage_left() -> float:
 	return maxf(rage_limit - elapsed, 0.0)
 
 
+## The time left before the rage, as minutes and seconds.
+func timer_text() -> String:
+	var seconds := ceili(rage_left())
+	return "%d:%02d" % [seconds / 60, seconds % 60]
+
+
 ## The rage is close enough to flash a warning.
 func is_rage_near() -> bool:
 	return rage_left() <= RAGE_WARNING
@@ -642,7 +648,7 @@ func _draw_hud() -> void:
 	_draw_bar(Vector2(20, 24), player_health.ratio(), Color(0.45, 0.75, 0.3))
 	_draw_bar(BOSS_BAR, boss_health.ratio(), Color(0.85, 0.35, 0.2))
 	Art.abilities(self, touch.abilities(), ABILITIES_AT)
-	var counter := "Rage in %d" % ceili(rage_left())
+	var counter := timer_text()
 	if is_rage_near() and not is_over():
 		var pulse := _pulse()
 		_draw_text(counter, 40, 22 + roundi(10 * pulse),

@@ -211,3 +211,13 @@ func test_the_vignette_closes_in_then_pulses_red_and_lifts_on_death() -> void:
 	arena.give_up()
 	check_eq(arena.vignette_color().a, 0.0, "gone with the player")
 	arena.free()
+
+
+func test_the_countdown_is_a_plain_timer() -> void:
+	var arena := _arena()
+	check_eq(arena.timer_text(), "1:00", "full")
+	arena.elapsed = 50.5
+	check_eq(arena.timer_text(), "0:10", "rounded up")
+	arena.elapsed = 500.0
+	check_eq(arena.timer_text(), "0:00", "never below zero")
+	arena.free()
