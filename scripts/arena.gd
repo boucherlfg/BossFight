@@ -128,6 +128,7 @@ func reset() -> void:
 	player_health.died.connect(player_died.emit)
 	boss_health.died.connect(boss_died.emit)
 	boss_brain = BossBrain.new()
+	boss_brain.bounds = BOUNDS
 	damage_dealt = 0
 	revives_left = stats.revives
 	elapsed = 0.0
@@ -292,6 +293,7 @@ func _update_touch() -> void:
 ## Nothing the boss made outlives it: warnings, summons and curses.
 func _clear_boss_things() -> void:
 	boss_brain = BossBrain.new()
+	boss_brain.bounds = BOUNDS
 	effects = effects.filter(func(e: Dictionary) -> bool: return e.kind != "charge")
 
 
@@ -444,12 +446,14 @@ func _update_boss(delta: float) -> void:
 		BossBrain.Attack.CHARGE:
 			_add_effect("charge", boss_position, _clamp_to_arena(boss_brain.target, BOSS_RADIUS))
 		BossBrain.Attack.METEOR:
-			_add_effect("boulder", boss_brain.target, boss_brain.target)
+			for at in boss_brain.meteors:
+				_add_effect("boulder", at, at)
 	_check_perfect_roll(boss_brain.hits(_roll_from, PLAYER_RADIUS),
 		boss_brain.hits(player_position, PLAYER_RADIUS))
 	if boss_brain.hits(player_position, PLAYER_RADIUS):
 		hurt_player(BossBrain.DAMAGE[landed])
-	_open_weak_point()
+	if boss_brain.repeats_left == 0:
+		_open_weak_point()
 	if landed == BossBrain.Attack.CHARGE:
 		boss_position = _clamp_to_arena(boss_brain.target, BOSS_RADIUS)
 
@@ -526,7 +530,8 @@ func _draw() -> void:
 	# A boulder drops during the windup and lands exactly when the attack does.
 	if winding > 0.0 and boss_brain.attack == BossBrain.Attack.METEOR:
 		var height := 420.0 * (1.0 - winding * winding)
-		Art.boulder(self, boss_brain.target - Vector2(0, height), anim_time)
+		for at in boss_brain.meteors:
+			Art.boulder(self, at - Vector2(0, height), anim_time)
 
 	_draw_hud()
 
@@ -631,7 +636,8 @@ func _draw_telegraph() -> void:
 		BossBrain.Attack.SLAM:
 			draw_circle(boss_brain.origin, BossBrain.SLAM_RADIUS, color)
 		BossBrain.Attack.METEOR:
-			draw_circle(boss_brain.target, BossBrain.METEOR_RADIUS, color)
+			for at in boss_brain.meteors:
+				draw_circle(at, BossBrain.METEOR_RADIUS, color)
 		BossBrain.Attack.CHARGE:
 			draw_line(boss_brain.origin, boss_brain.target, color, BossBrain.CHARGE_WIDTH)
 

@@ -18,8 +18,12 @@ const PATTERN: Array[Attack] = [
 ]
 ## Used once the boss is enraged (half health), starting from its first attack.
 const ENRAGED_PATTERN: Array[Attack] = [
-	Attack.CHARGE, Attack.CHARGE, Attack.SLAM, Attack.METEOR, Attack.SLAM, Attack.METEOR,
+	Attack.CHARGE, Attack.SLAM, Attack.METEOR, Attack.SLAM, Attack.METEOR,
 ]
+## Once enraged, these come several times in a row, each with its own warning.
+const CHAINED: Array[Attack] = [Attack.CHARGE, Attack.METEOR]
+const CHAIN_LENGTH := 3
+const METEOR_COUNT := 3
 const DAMAGE := {Attack.SLAM: 60, Attack.CHARGE: 45, Attack.METEOR: 40}
 
 var state := State.CHASE
@@ -28,6 +32,13 @@ var time_left := CHASE_TIME
 ## Where the current attack starts and where it is aimed, locked at windup.
 var origin := Vector2.ZERO
 var target := Vector2.ZERO
+## Where the meteors of the current attack will fall.
+var meteors: Array[Vector2] = []
+## Where meteors may fall.
+var bounds := Rect2(0, 0, 960, 540)
+var random := RandomNumberGenerator.new()
+## Strikes of the current attack still to follow this one.
+var repeats_left := 0
 var _index := 0
 var _enraged := false
 
@@ -44,9 +55,15 @@ func step(delta: float, boss: Vector2, player: Vector2, enraged: bool = false) -
 			_wind_up(boss, player, enraged)
 		State.WINDUP:
 			state = State.RECOVER
-			time_left = RECOVER_TIME
+			# No rest between the strikes of a chain.
+			time_left = RECOVER_TIME if repeats_left == 0 else 0.0
 			return attack
 		State.RECOVER:
+			if repeats_left > 0:
+				# Aimed afresh, from wherever the last strike left the boss.
+				repeats_left -= 1
+				_aim(boss, player)
+				return Attack.NONE
 			state = State.CHASE
 			attack = Attack.NONE
 			time_left = CHASE_TIME
@@ -59,7 +76,8 @@ func hits(point: Vector2, radius: float) -> bool:
 		Attack.SLAM:
 			return point.distance_to(origin) <= SLAM_RADIUS
 		Attack.METEOR:
-			return point.distance_to(target) <= METEOR_RADIUS
+			return meteors.any(func(at: Vector2) -> bool:
+				return point.distance_to(at) <= METEOR_RADIUS)
 		Attack.CHARGE:
 			var closest := Geometry2D.get_closest_point_to_segment(point, origin, target)
 			return point.distance_to(closest) <= CHARGE_WIDTH / 2 + radius
@@ -73,9 +91,31 @@ func _wind_up(boss: Vector2, player: Vector2, enraged: bool) -> void:
 	var pattern := ENRAGED_PATTERN if _enraged else PATTERN
 	attack = pattern[_index % pattern.size()]
 	_index += 1
+	repeats_left = CHAIN_LENGTH - 1 if _enraged and attack in CHAINED else 0
+	_aim(boss, player)
+
+
+func _aim(boss: Vector2, player: Vector2) -> void:
 	state = State.WINDUP
 	time_left = WINDUP_TIME
 	origin = boss
 	target = player
 	if attack == Attack.CHARGE:
 		target = boss + boss.direction_to(player) * CHARGE_LENGTH
+	elif attack == Attack.METEOR:
+		_scatter_meteors()
+
+
+## Random spots, kept apart where possible so that they cover more ground.
+func _scatter_meteors() -> void:
+	meteors.clear()
+	var area := bounds.grow(-METEOR_RADIUS / 2)
+	for i in METEOR_COUNT:
+		var spot := Vector2.ZERO
+		for attempt in 20:
+			spot = Vector2(random.randf_range(area.position.x, area.end.x),
+				random.randf_range(area.position.y, area.end.y))
+			if meteors.all(func(other: Vector2) -> bool:
+					return other.distance_to(spot) >= METEOR_RADIUS * 2):
+				break
+		meteors.append(spot)
