@@ -18,12 +18,13 @@ on one power, for good: Ember, Gale or Spirit (use it with E or its button).
 - Move: WASD / ZQSD (physical keys) or arrows
 - Attack: hold Space near the boss to crack your whip
 - Dodge roll: Shift (once unlocked)
-- Give up: R
+- Menu: the icon in the top right, or P. It holds Give up (also R) and Reset
+  progression
 - Full screen: F or the icon in the top right corner (on iPhone, use Share, then
   "Add to Home Screen")
 
 On a phone or tablet, hold the device sideways. Drag on the left half to move,
-hold the Attack button, and tap the Roll and Give up buttons.
+hold the Attack button, and tap the Roll and Power buttons.
 
 The boss always attacks in the same order, so learn it. Colored areas show
 where it is about to strike: yellow charge, red slam, purple boulder. Below half

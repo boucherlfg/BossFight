@@ -49,7 +49,6 @@ func _ready() -> void:
 	touch = TouchControls.new()
 	touch.action_label = "TALK"
 	touch.action_shown = false
-	touch.give_up_shown = false
 	add_child(touch)
 
 

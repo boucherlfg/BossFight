@@ -12,8 +12,8 @@ const TouchControls := preload("res://scripts/touch_controls.gd")
 const Art := preload("res://scripts/art.gd")
 
 const BOUNDS := Rect2(20, 60, 920, 460)
-## Both bars are 300 by 18. The boss bar leaves the corner to the full screen button.
-const BOSS_BAR := Vector2(590, 24)
+## Both bars are 300 by 18. The boss bar leaves the corner to the two icons.
+const BOSS_BAR := Vector2(550, 24)
 const PLAYER_RADIUS := 14.0
 const BOSS_RADIUS := 40.0
 const BOSS_HEALTH := 3000
@@ -153,9 +153,8 @@ func give_up() -> void:
 
 
 func _process(delta: float) -> void:
-	var give_up_tapped := touch.take_give_up()
 	var dash_tapped := touch.take_dash()
-	if Input.is_physical_key_pressed(KEY_R) or give_up_tapped:
+	if Input.is_physical_key_pressed(KEY_R):
 		give_up()
 		return
 	step(delta, (_read_direction() + touch.direction()).limit_length(1.0),
@@ -237,7 +236,6 @@ func _report() -> void:
 	if not _reported:
 		if boss_health.is_dead() and drops_core:
 			core_position = boss_position
-			touch.give_up_shown = false
 			_add_effect("boulder", boss_position, boss_position)
 		_reported = true
 		queue_redraw()

@@ -611,7 +611,18 @@ def door():
     return image
 
 
+def menu_icon():
+    """Three bars. Saved already scaled, like the full screen icon."""
+    image = Image.new("RGBA", (11, 11))
+    d = ImageDraw.Draw(image)
+    for y in (1, 5, 9):
+        d.line([(0, y), (10, y)], fill=(240, 232, 200, 255))
+        d.line([(1, y + 1), (10, y + 1)], fill=INK)
+    return image.resize((33, 33), Image.NEAREST)
+
+
 SPRITES = {
+    "menu": menu_icon,
     "door": door,
     "hollow_tree": hollow_tree, "ghost": ghost, "lantern": lantern, "thorns": thorns, "core": core,
     "forest_arena": forest_arena, "forest_camp": forest_camp,

@@ -7,6 +7,7 @@ const SaveGame := preload("res://scripts/save_game.gd")
 const SkillTree := preload("res://scripts/skill_tree.gd")
 const Camp := preload("res://scripts/camp.gd")
 const SkillTreeScreen := preload("res://scripts/skill_tree_screen.gd")
+const Menu := preload("res://scripts/menu.gd")
 const FullscreenButton := preload("res://scripts/fullscreen_button.gd")
 
 const RESULT_TIME := 1.5
@@ -17,6 +18,9 @@ var camp: Camp
 var arena: Arena
 var screen: SkillTreeScreen
 var fullscreen_button: FullscreenButton
+var menu: Menu
+## What the menu froze, with how it was running before.
+var _paused := {}
 var _summary := ""
 var _result_time := 0.0
 
@@ -26,13 +30,20 @@ func _ready() -> void:
 	# On its own layer, so it stays on top of every screen.
 	var overlay := CanvasLayer.new()
 	add_child(overlay)
+	menu = Menu.new()
+	menu.can_give_up = func() -> bool: return arena != null and not arena.is_over()
+	menu.opened.connect(_pause)
+	menu.closed.connect(_resume)
+	menu.give_up_requested.connect(func() -> void: arena.give_up())
+	menu.reset_requested.connect(reset_progression)
+	overlay.add_child(menu)
 	fullscreen_button = FullscreenButton.new()
 	overlay.add_child(fullscreen_button)
 	show_camp()
 
 
 func _process(delta: float) -> void:
-	if _result_time > 0.0:
+	if _result_time > 0.0 and not menu.is_open():
 		_result_time -= delta
 		if _result_time <= 0.0:
 			show_camp()
@@ -96,6 +107,32 @@ func _on_fight_finished(damage_dealt: int) -> void:
 			_summary = "The Hollow Mother is at rest. +%d relics" % earned
 	_save()
 	_result_time = 0.0 if arena.boss_health.is_dead() and arena.drops_core else RESULT_TIME
+
+
+## Erases the save and starts again at the first camp.
+func reset_progression() -> void:
+	DirAccess.remove_absolute(save_path)
+	skill_tree = SkillTree.new()
+	_summary = ""
+	show_camp()
+
+
+func _pause() -> void:
+	for node: Node in [camp, arena, screen]:
+		if node != null:
+			_paused[node] = node.process_mode
+			node.process_mode = Node.PROCESS_MODE_DISABLED
+
+
+func _resume() -> void:
+	for node: Node in _paused:
+		if is_instance_valid(node):
+			node.process_mode = _paused[node]
+	_paused.clear()
+	# Fingers lifted while the menu was open were not seen.
+	for node: Node in [camp, arena]:
+		if node != null:
+			node.touch.reset()
 
 
 func _save() -> void:

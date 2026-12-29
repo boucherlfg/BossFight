@@ -1,0 +1,75 @@
+extends "res://tests/test_case.gd"
+
+const Game := preload("res://scripts/game.gd")
+const Menu := preload("res://scripts/menu.gd")
+const SaveGame := preload("res://scripts/save_game.gd")
+const Arena := preload("res://scripts/arena.gd")
+
+const PATH := "user://test_menu.json"
+
+
+func _game() -> Game:
+	DirAccess.remove_absolute(PATH)
+	var game := Game.new()
+	game.save_path = PATH
+	tree.root.add_child(game)
+	game.set_process(false)
+	return game
+
+
+func _done(game: Game) -> void:
+	game.free()
+	DirAccess.remove_absolute(PATH)
+
+
+func test_opening_pauses_and_closing_resumes() -> void:
+	var game := _game()
+	game.start_fight()
+	game.menu.open_button.pressed.emit()
+	check_eq(game.arena.process_mode, Node.PROCESS_MODE_DISABLED, "paused")
+	game.menu.resume_button.pressed.emit()
+	check_eq(game.arena.process_mode, Node.PROCESS_MODE_INHERIT, "resumed")
+	_done(game)
+
+
+func test_give_up_is_only_offered_in_a_fight() -> void:
+	var game := _game()
+	game.menu.open()
+	check(not game.menu.give_up_button.visible, "not at camp")
+	game.menu.close()
+	game.start_fight()
+	game.arena.damage_dealt = 40
+	game.menu.open()
+	check(game.menu.give_up_button.visible, "in the fight")
+	game.menu.give_up_button.pressed.emit()
+	check(game.arena.player_health.is_dead(), "gave up")
+	check_eq(SaveGame.load_tree(PATH).essence, 40, "damage still banked")
+	_done(game)
+
+
+func test_reset_needs_two_presses_and_starts_over() -> void:
+	var game := _game()
+	game.skill_tree.essence = 500
+	game.skill_tree.choose_core("ember")
+	game.show_camp()
+	game.menu.open()
+	game.menu.reset_button.pressed.emit()
+	check_eq(game.skill_tree.essence, 500, "asks first")
+	game.menu.close()
+	game.menu.open()
+	check_eq(game.menu.reset_button.text, Menu.RESET_TEXT, "forgotten on close")
+	game.menu.reset_button.pressed.emit()
+	game.menu.reset_button.pressed.emit()
+	check_eq(game.skill_tree.essence, 0, "no relics")
+	check(not game.skill_tree.guardian_beaten and game.skill_tree.core == "", "no core")
+	check(not game.camp.forest, "first camp")
+	check_eq(SaveGame.load_tree(PATH).essence, 0, "save erased")
+	check(not game.menu.is_open(), "closed")
+	_done(game)
+
+
+func test_menu_icon_is_clear_of_the_boss_bar() -> void:
+	var menu := Menu.new()
+	var area := Rect2(menu.open_button.position, menu.open_button.size)
+	check(not area.intersects(Rect2(Arena.BOSS_BAR, Vector2(300, 18))), "no overlap")
+	menu.free()

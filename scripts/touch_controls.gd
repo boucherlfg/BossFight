@@ -1,7 +1,7 @@
 extends Node2D
 ## On-screen controls, shown on touch devices. The left half of the screen is a
 ## movement stick that appears where the finger lands. Attack (held), dash and
-## give up are buttons. Every finger is tracked on its own.
+## power are buttons. Every finger is tracked on its own.
 ## Outside fights the attack button becomes the talk button.
 
 const STICK_RADIUS := 70.0
@@ -12,7 +12,6 @@ const ATTACK_RADIUS := 75.0
 const DASH_CENTER := Vector2(890, 270)
 const DASH_RADIUS := 48.0
 const POWER_CENTER := Vector2(730, 330)
-const GIVE_UP := Rect2(340, 12, 90, 40)
 
 var dash_unlocked := false
 var dash_ready := true
@@ -24,14 +23,12 @@ var action_label := "ATTACK"
 var action_shown := true
 ## How recharged the attack is, from 0 (just used) to 1 (ready).
 var ready_fraction := 1.0
-var give_up_shown := true
 var _action_tapped := false
 var move_finger := -1
 var attack_finger := -1
 var _move_origin := MOVE_HOME
 var _move_position := MOVE_HOME
 var _dash_pressed := false
-var _give_up_pressed := false
 
 
 func _ready() -> void:
@@ -80,13 +77,6 @@ func take_power() -> bool:
 	return pressed
 
 
-## True once per tap on the give up button.
-func take_give_up() -> bool:
-	var pressed := _give_up_pressed
-	_give_up_pressed = false
-	return pressed
-
-
 ## True once per tap on the attack button, however short.
 func take_action_tap() -> bool:
 	var tapped := _action_tapped
@@ -103,9 +93,7 @@ func reset() -> void:
 
 func _press(finger: int, at: Vector2) -> void:
 	visible = true
-	if give_up_shown and GIVE_UP.has_point(at):
-		_give_up_pressed = true
-	elif dash_unlocked and at.distance_to(DASH_CENTER) <= DASH_RADIUS:
+	if dash_unlocked and at.distance_to(DASH_CENTER) <= DASH_RADIUS:
 		_dash_pressed = true
 	elif power_label != "" and at.distance_to(POWER_CENTER) <= DASH_RADIUS:
 		_power_pressed = true
@@ -140,9 +128,6 @@ func _draw() -> void:
 	if power_label != "":
 		draw_circle(POWER_CENTER, DASH_RADIUS, Color(0.5, 0.9, 0.85, 0.4 if power_ready else 0.1))
 		_draw_label(power_label, POWER_CENTER + Vector2(0, 6))
-	if give_up_shown:
-		draw_rect(GIVE_UP, Color(1, 1, 1, 0.15))
-		_draw_label("Give up", GIVE_UP.get_center() + Vector2(0, 6))
 	var window := DisplayServer.window_get_size()
 	if window.x < window.y:
 		_draw_label("Turn your phone sideways", Vector2(480, 140), 48)

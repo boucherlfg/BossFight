@@ -56,9 +56,6 @@ func test_attack_only_while_the_button_is_held() -> void:
 
 func test_buttons_fire_once_and_dash_needs_the_skill() -> void:
 	var controls := TouchControls.new()
-	_touch(controls, 0, TouchControls.GIVE_UP.get_center())
-	check(controls.take_give_up(), "tapped")
-	check(not controls.take_give_up(), "only once")
 	_touch(controls, 1, TouchControls.DASH_CENTER)
 	check(not controls.take_dash(), "locked")
 	_touch(controls, 1, TouchControls.DASH_CENTER, false)
