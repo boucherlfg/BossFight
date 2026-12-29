@@ -84,7 +84,8 @@ func test_hidden_rows_leave_no_gap() -> void:
 	var screen := _screen({})
 	var gap: float = screen.buttons.speed.position.y - screen.buttons.vitality.position.y
 	check_eq(gap, SkillTreeScreen.SPACING.y, "branches stacked closely")
-	check(screen.content_rect().end.y <= SkillTreeScreen.VIEW.size.y, "all on screen")
+	var rows := 3 * SkillTreeScreen.SPACING.y + SkillTreeScreen.BUTTON_SIZE.y
+	check_eq(screen.content_rect().size.y, rows, "the explorer and three branches, no more")
 	screen.free()
 
 
