@@ -76,14 +76,14 @@ func test_standing_still_is_punished() -> void:
 func test_armor_reduces_damage() -> void:
 	var arena := _arena(_maxed_stats())
 	arena.hurt_player(60)
-	check_eq(arena.player_health.points, 190 - 42, "30% less")
+	check_eq(arena.player_health.points, arena.player_health.max_points - 42, "30% less")
 	arena.free()
 
 
 func test_second_wind_saves_once() -> void:
 	var arena := _arena(_maxed_stats())
 	arena.hurt_player(9999)
-	check_eq(arena.player_health.points, 95, "revived at half")
+	check_eq(arena.player_health.points, arena.player_health.max_points / 2, "revived at half")
 	arena.safe_time = 0.0
 	arena.hurt_player(9999)
 	check(arena.is_over(), "dead the second time")
@@ -98,7 +98,7 @@ func test_dash_needs_the_skill_and_dodges() -> void:
 	var arena := _arena(_maxed_stats())
 	arena.step(0.01, Vector2.RIGHT, false, true)
 	arena.hurt_player(50)
-	check_eq(arena.player_health.points, 190, "invulnerable while dashing")
+	check_eq(arena.player_health.points, arena.player_health.max_points, "invulnerable while dashing")
 	arena.free()
 
 
