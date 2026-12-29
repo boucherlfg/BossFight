@@ -1,6 +1,6 @@
 extends Node2D
 ## The safe clearing outside the temple. Talk to the old man for the skill tree,
-## walk into the doorway to fight the guardian.
+## walk into the doorway to fight the guardian. A dummy takes practice hits.
 
 signal shop_requested
 signal temple_entered
@@ -8,6 +8,8 @@ signal temple_entered
 const KeyBindings := preload("res://scripts/key_bindings.gd")
 const Art := preload("res://scripts/art.gd")
 const TouchControls := preload("res://scripts/touch_controls.gd")
+const SkillTree := preload("res://scripts/skill_tree.gd")
+const Practice := preload("res://scripts/practice.gd")
 
 const BOUNDS := Rect2(30, 215, 900, 295)
 const PLAYER_RADIUS := 14.0
@@ -26,6 +28,8 @@ const LATER_LORE := "Every blow you land wakes the old magic."
 const FOREST_LORE := "I knew her, before the forest took her."
 const FOREST_LATER_LORE := "She still sings when she thinks none hear."
 const CORE_LORE := "That core... let me wake its power."
+## How long a damage number floats above the dummy.
+const NUMBER_TIME := 0.8
 
 ## Set these before adding the camp to the tree.
 var relics := 0
@@ -35,6 +39,14 @@ var forest := false
 var has_core := false
 var summary := ""
 var move_speed := PLAYER_SPEED
+## The player's fighting stats, tried out on the dummy.
+var stats: Dictionary = SkillTree.new().stats()
+
+var practice: Practice
+## Damage numbers: {amount, age}.
+var numbers: Array[Dictionary] = []
+var _counted := 0
+var _power_was_pressed := true
 
 var touch: TouchControls
 var player_position := SPAWN
@@ -48,9 +60,21 @@ var _entered := false
 
 func _ready() -> void:
 	touch = TouchControls.new()
-	touch.action_label = "TALK"
-	touch.action_shown = false
 	add_child(touch)
+	practice = Practice.new()
+	add_child(practice)
+	set_stats(stats)
+
+
+## Call again after buying upgrades.
+func set_stats(new_stats: Dictionary) -> void:
+	stats = new_stats
+	practice.stats = stats.duplicate()
+	practice.reset()
+	numbers.clear()
+	_counted = 0
+	touch.dash_unlocked = stats.dash
+	touch.power_label = Practice.POWER_NAMES.get(stats.core, "")
 
 
 ## Call when coming back to the camp from another screen.
@@ -84,27 +108,35 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _process(delta: float) -> void:
 	var direction := (_read_direction() + touch.direction()).limit_length(1.0)
-	var interacting := touch.is_attacking()
-	interacting = interacting or KeyBindings.is_pressed("attack") \
-		or KeyBindings.is_pressed("power") or Input.is_physical_key_pressed(KEY_ENTER)
+	var attacking: bool = touch.is_attacking() or KeyBindings.is_pressed("attack")
+	var interacting: bool = attacking or KeyBindings.is_pressed("power") \
+		or Input.is_physical_key_pressed(KEY_ENTER)
 	if touch.take_action_tap():
 		_was_interacting = false
 		interacting = true
-	step(delta, direction, interacting)
+		attacking = true
+	var power := KeyBindings.is_pressed("power")
+	if touch.take_power() or (power and not _power_was_pressed):
+		use_power()
+	_power_was_pressed = power
+	step(delta, direction, interacting, attacking,
+		touch.take_dash() or KeyBindings.is_pressed("roll"))
+
+
+## Near the old man the power key talks to him instead.
+func use_power() -> void:
+	if not is_near_old_man():
+		practice.use_power()
 
 
 ## One tick, independent of the Input singleton.
-func step(delta: float, direction: Vector2, interacting: bool) -> void:
+func step(delta: float, direction: Vector2, interacting: bool, attacking: bool = false,
+		rolling: bool = false) -> void:
 	anim_time += delta
-	var velocity := direction.limit_length(1.0) * move_speed
-	var inner := BOUNDS.grow(-PLAYER_RADIUS)
-	player_position = (player_position + velocity * delta).clamp(inner.position, inner.end)
-	if velocity.x != 0.0:
-		facing = signf(velocity.x)
-	stride = stride + delta * 16.0 if velocity != Vector2.ZERO else 0.0
+	_practise(delta, direction, attacking and not is_near_old_man(), rolling)
 
 	var near := is_near_old_man()
-	touch.action_shown = near
+	touch.action_label = "TALK" if near else "ATTACK"
 	var pressed := interacting and not _was_interacting
 	_was_interacting = interacting
 	queue_redraw()
@@ -114,6 +146,33 @@ func step(delta: float, direction: Vector2, interacting: bool) -> void:
 	elif DOORWAY.has_point(player_position) and not _entered:
 		_entered = true
 		temple_entered.emit()
+
+
+## Moving, rolling and hitting the dummy follow the fight's rules.
+func _practise(delta: float, direction: Vector2, attacking: bool, rolling: bool) -> void:
+	practice.stats.speed = move_speed
+	practice.player_position = player_position
+	practice.step(delta, direction, attacking, rolling)
+	var inner := BOUNDS.grow(-PLAYER_RADIUS)
+	player_position = practice.player_position.clamp(inner.position, inner.end)
+	if direction != Vector2.ZERO or attacking:
+		facing = practice.facing
+	stride = practice.stride
+
+	for number in numbers:
+		number.age += delta
+	numbers = numbers.filter(func(n: Dictionary) -> bool: return n.age < NUMBER_TIME)
+	if practice.damage_dealt > _counted:
+		numbers.append({"amount": practice.damage_dealt - _counted, "age": 0.0})
+		_counted = practice.damage_dealt
+
+	touch.ready_fraction = practice.touch.ready_fraction
+	touch.dash_ready = practice.touch.dash_ready
+	touch.dash_count = practice.touch.dash_count
+	touch.dash_fraction = practice.touch.dash_fraction
+	touch.power_ready = practice.touch.power_ready
+	touch.power_fraction = practice.touch.power_fraction
+	touch.queue_redraw()
 
 
 func _read_direction() -> Vector2:
@@ -136,13 +195,39 @@ func _draw() -> void:
 		Art.camp(self, anim_time)
 	Art.campfire(self, CAMPFIRE, anim_time)
 	Art.old_man(self, OLD_MAN, anim_time)
-	Art.explorer(self, player_position, facing, stride, Color.WHITE)
+	_draw_practice()
 
 	_draw_text("Relics: %d" % relics, Vector2(160, 30), 20)
 	if summary != "":
 		_draw_text(summary, Vector2(400, 525), 18)
 	if is_near_old_man():
 		_draw_bubble()
+
+
+func _draw_practice() -> void:
+	for fire in practice.fires:
+		Art.flame(self, fire.pos, anim_time)
+	for effect in practice.effects:
+		if effect.kind == "slam":
+			Art.slam_burst(self, effect.from, effect.age / Practice.EFFECT_TIME.slam)
+	var whipped := practice.effect_progress("whip")
+	var shake := signf(sin(anim_time * 60.0)) * 3.0 if whipped >= 0.0 else 0.0
+	Art.dummy(self, Practice.DUMMY_AT, shake)
+	var tint := Color(1, 1, 1, 0.45 if practice.dash_time > 0.0 else 1.0)
+	Art.explorer(self, player_position, facing, stride, tint)
+	if not practice.spirit.is_empty():
+		Art.explorer(self, practice.spirit.pos, facing, 0.0, Color(0.5, 0.9, 1.0, 0.6))
+	for effect in practice.effects:
+		var progress: float = effect.age / Practice.EFFECT_TIME[effect.kind]
+		if effect.kind == "whip":
+			Art.whip(self, player_position + Vector2(9 * facing, -4), effect.to, progress)
+		elif effect.kind == "strike":
+			Art.strike(self, effect.from, progress)
+	for number in numbers:
+		_draw_text(str(number.amount),
+			Practice.DUMMY_AT + Vector2(0, -40 - 40 * number.age / NUMBER_TIME), 20)
+	if stats.core == "ember" and practice.stacks > 0:
+		_draw_text("Burn x%d" % practice.stacks, Practice.DUMMY_AT + Vector2(0, 52), 14)
 
 
 func _draw_bubble() -> void:

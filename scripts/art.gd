@@ -25,6 +25,7 @@ const LANTERN := preload("res://assets/lantern.png")
 const THORNS := preload("res://assets/thorns.png")
 const CORE := preload("res://assets/core.png")
 const DOOR := preload("res://assets/door.png")
+const DUMMY := preload("res://assets/dummy.png")
 const FOREST_ARENA := preload("res://assets/forest_arena.png")
 const FOREST_CAMP := preload("res://assets/forest_camp.png")
 
@@ -84,6 +85,11 @@ static func core(canvas: CanvasItem, at: Vector2) -> void:
 
 static func door(canvas: CanvasItem, at: Vector2) -> void:
 	_sprite(canvas, DOOR, 1, 0, at)
+
+
+static func dummy(canvas: CanvasItem, at: Vector2, shake: float) -> void:
+	_shadow(canvas, at + Vector2(0, 30), 16)
+	_sprite(canvas, DUMMY, 1, 0, at + Vector2(shake, 0))
 
 
 static func old_man(canvas: CanvasItem, at: Vector2, time: float) -> void:

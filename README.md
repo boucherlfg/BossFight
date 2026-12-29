@@ -6,7 +6,8 @@ You are an explorer facing the stone guardian of a jungle temple, and you are
 not meant to win. Every point of damage you deal becomes relics; spend them in
 the skill tree and go back stronger.
 
-You start at the camp outside. Click or tap the old man (or press E near him)
+You start at the camp outside, where a training dummy lets you try your attacks,
+rolls and power. Click or tap the old man (or press E near him)
 to spend your relics, and walk into the temple doorway to face the guardian.
 
 Beat the guardian, walk over its core to take it, and go through the door that

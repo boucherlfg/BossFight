@@ -621,7 +621,28 @@ def menu_icon():
     return image.resize((33, 33), Image.NEAREST)
 
 
+def dummy():
+    """A straw training dummy on a wooden post, with a painted target."""
+    image = Image.new("RGBA", (16, 22))
+    d = ImageDraw.Draw(image)
+    wood, wood_dark = (122, 82, 44, 255), (82, 52, 28, 255)
+    straw, straw_dark = (214, 178, 92, 255), (166, 130, 60, 255)
+    d.rectangle([7, 12, 8, 20], fill=wood)
+    d.line([(4, 21), (11, 21)], fill=wood_dark)
+    d.line([(1, 9), (14, 9)], fill=wood_dark)
+    d.ellipse([4, 0, 11, 6], fill=straw, outline=INK)
+    d.rectangle([4, 7, 11, 16], fill=straw, outline=INK)
+    for x in (6, 9):
+        d.line([(x, 13), (x, 15)], fill=straw_dark)
+    d.ellipse([5, 8, 10, 13], fill=(178, 48, 40, 255))
+    d.ellipse([7, 10, 8, 11], fill=(240, 232, 200, 255))
+    for x, y in ((6, 3), (9, 3)):
+        image.putpixel((x, y), INK)
+    return image
+
+
 SPRITES = {
+    "dummy": dummy,
     "menu": menu_icon,
     "door": door,
     "hollow_tree": hollow_tree, "ghost": ghost, "lantern": lantern, "thorns": thorns, "core": core,

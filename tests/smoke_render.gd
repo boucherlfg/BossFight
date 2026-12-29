@@ -59,6 +59,14 @@ func _process(_delta: float) -> bool:
 		camp.draw.connect(func() -> void: _camp_draws += 1)
 		camp.summary = "summary"
 		camp.player_position = Camp.OLD_MAN + Vector2(40, 0)
+		# A second camp, mid swing at the dummy.
+		var yard := Camp.new()
+		var fighter := SkillTree.new()
+		fighter.choose_core("ember")
+		yard.stats = fighter.stats()
+		root.add_child(yard)
+		yard.player_position = Vector2(712, 400)
+		yard.step(0.01, Vector2.ZERO, false, true)
 		camp.touch.visible = true
 	elif _frame > FIGHT_FRAMES + 10 and _frame < FIGHT_FRAMES + 10 + FOREST_FRAMES * 3:
 		_play_forest(_frame - FIGHT_FRAMES - 11)

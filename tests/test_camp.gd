@@ -2,6 +2,8 @@ extends "res://tests/test_case.gd"
 
 const Camp := preload("res://scripts/camp.gd")
 const TouchControls := preload("res://scripts/touch_controls.gd")
+const Practice := preload("res://scripts/practice.gd")
+const SkillTree := preload("res://scripts/skill_tree.gd")
 
 
 func _camp() -> Camp:
@@ -68,12 +70,13 @@ func test_walking_into_the_doorway_enters_once() -> void:
 	camp.free()
 
 
-func test_talk_button_appears_near_the_old_man_and_works() -> void:
+func test_attack_button_becomes_talk_near_the_old_man() -> void:
 	var camp := _camp()
 	camp.step(0.01, Vector2.ZERO, false)
-	check(not camp.touch.action_shown, "hidden when far")
+	check_eq(camp.touch.action_label, "ATTACK", "far from him")
 	camp.player_position = Camp.OLD_MAN + Vector2(40, 0)
 	camp.step(0.01, Vector2.ZERO, false)
+	check_eq(camp.touch.action_label, "TALK", "beside him")
 	var requests := _shop_requests(camp)
 	var tap := InputEventScreenTouch.new()
 	tap.position = TouchControls.ATTACK_CENTER
@@ -81,4 +84,64 @@ func test_talk_button_appears_near_the_old_man_and_works() -> void:
 	camp.touch.handle(tap)
 	camp._process(0.01)
 	check_eq(requests.size(), 1, "tapped")
+	camp.free()
+
+
+func _beside_dummy(camp: Camp) -> void:
+	camp.player_position = Practice.DUMMY_AT + Vector2(-48, 0)
+
+
+func _swing(camp: Camp, seconds: float) -> void:
+	for i in roundi(seconds / 0.05):
+		camp.step(0.05, Vector2.ZERO, false, true)
+
+
+func test_the_dummy_takes_hits_and_shows_them() -> void:
+	var camp := _camp()
+	camp.step(0.05, Vector2.ZERO, false, true)
+	check_eq(camp.practice.damage_dealt, 0, "out of reach")
+	_beside_dummy(camp)
+	camp.step(0.05, Vector2.ZERO, false, true)
+	check_eq(camp.practice.damage_dealt, 6, "one hit")
+	check_eq(camp.numbers.size(), 1, "number shown")
+	check_eq(camp.numbers[0].amount, 6, "its damage")
+	_swing(camp, 120.0)
+	check(camp.practice.damage_dealt > 600, "keeps taking them, past any rage")
+	check(not camp.practice.is_over(), "never ends")
+	camp.free()
+
+
+func test_the_dummy_uses_the_bought_upgrades() -> void:
+	var camp := _camp()
+	var skills := SkillTree.new()
+	skills.levels = {"blade": 2}
+	camp.set_stats(skills.stats())
+	_beside_dummy(camp)
+	camp.step(0.05, Vector2.ZERO, false, true)
+	check_eq(camp.practice.damage_dealt, 26, "with the upgrades")
+	camp.free()
+
+
+func test_powers_can_be_tried_over_and_over() -> void:
+	var camp := _camp()
+	var skills := SkillTree.new()
+	skills.choose_core("spirit")
+	camp.set_stats(skills.stats())
+	check_eq(camp.touch.power_label, "SPIRIT", "button")
+	for i in 5:
+		camp.use_power()
+		check(not camp.practice.spirit.is_empty(), "summoned")
+		_swing(camp, 6.5)
+	check(camp.practice.damage_dealt > 0, "the spirit fights it")
+	camp.free()
+
+
+func test_rolling_works_at_camp() -> void:
+	var camp := _camp()
+	var skills := SkillTree.new()
+	skills.levels = {"dash": 1}
+	camp.set_stats(skills.stats())
+	var start := camp.player_position
+	camp.step(0.1, Vector2.LEFT, false, false, true)
+	check(start.x - camp.player_position.x > 50, "rolled")
 	camp.free()

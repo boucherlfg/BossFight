@@ -60,6 +60,7 @@ func show_camp() -> void:
 	camp.summary = _summary
 	camp.relics = skill_tree.essence
 	camp.move_speed = skill_tree.stats().speed
+	camp.stats = skill_tree.stats()
 	camp.shop_requested.connect(show_tree)
 	camp.temple_entered.connect(start_fight)
 	add_child(camp)
@@ -92,6 +93,7 @@ func close_tree() -> void:
 	camp.relics = skill_tree.essence
 	camp.has_core = skill_tree.cores() > 0
 	camp.move_speed = skill_tree.stats().speed
+	camp.set_stats(skill_tree.stats())
 	camp.visible = true
 	camp.process_mode = Node.PROCESS_MODE_INHERIT
 	camp.resume()
