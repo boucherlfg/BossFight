@@ -5,6 +5,7 @@ extends Node2D
 signal shop_requested
 signal temple_entered
 
+const KeyBindings := preload("res://scripts/key_bindings.gd")
 const Art := preload("res://scripts/art.gd")
 const TouchControls := preload("res://scripts/touch_controls.gd")
 
@@ -84,8 +85,8 @@ func _unhandled_input(event: InputEvent) -> void:
 func _process(delta: float) -> void:
 	var direction := (_read_direction() + touch.direction()).limit_length(1.0)
 	var interacting := touch.is_attacking()
-	for key: Key in [KEY_E, KEY_SPACE, KEY_ENTER]:
-		interacting = interacting or Input.is_physical_key_pressed(key)
+	interacting = interacting or KeyBindings.is_pressed("attack") \
+		or KeyBindings.is_pressed("power") or Input.is_physical_key_pressed(KEY_ENTER)
 	if touch.take_action_tap():
 		_was_interacting = false
 		interacting = true
@@ -117,13 +118,13 @@ func step(delta: float, direction: Vector2, interacting: bool) -> void:
 
 func _read_direction() -> Vector2:
 	var direction := Vector2.ZERO
-	if Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT):
+	if KeyBindings.is_pressed("left"):
 		direction.x -= 1
-	if Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT):
+	if KeyBindings.is_pressed("right"):
 		direction.x += 1
-	if Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP):
+	if KeyBindings.is_pressed("up"):
 		direction.y -= 1
-	if Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN):
+	if KeyBindings.is_pressed("down"):
 		direction.y += 1
 	return direction
 

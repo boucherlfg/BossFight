@@ -8,6 +8,7 @@ signal close_requested
 signal purchased
 
 const SkillTree := preload("res://scripts/skill_tree.gd")
+const KeyBindings := preload("res://scripts/key_bindings.gd")
 
 ## Grid cell (column, row) of every skill, row 0 being just under the explorer.
 ## A skill is always one row below the one it requires. Rows with nothing to show
@@ -172,14 +173,12 @@ func _input(event: InputEvent) -> void:
 func _unhandled_key_input(event: InputEvent) -> void:
 	if not event.pressed:
 		return
-	match event.physical_keycode:
-		KEY_ENTER, KEY_KP_ENTER, KEY_ESCAPE:
-			if not event.echo:
-				close_requested.emit()
-		KEY_UP, KEY_W:
-			scroll(KEY_PAN)
-		KEY_DOWN, KEY_S:
-			scroll(-KEY_PAN)
+	if KeyBindings.matches("up", event):
+		scroll(KEY_PAN)
+	elif KeyBindings.matches("down", event):
+		scroll(-KEY_PAN)
+	elif event.physical_keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_ESCAPE] and not event.echo:
+		close_requested.emit()
 
 
 func refresh() -> void:

@@ -2,6 +2,7 @@ extends Button
 ## Toggles full screen, by click, tap or the F key. Browsers only allow it from
 ## inside an input event, so never call toggle() from _process().
 
+const KeyBindings := preload("res://scripts/key_bindings.gd")
 const ICON := preload("res://assets/fullscreen.png")
 
 ## Replaceable so that tests can run without a real window.
@@ -12,7 +13,7 @@ var set_mode := func(mode: int) -> void: DisplayServer.window_set_mode(mode)
 func _init() -> void:
 	icon = ICON
 	icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	tooltip_text = "Full screen (F)"
+	tooltip_text = "Full screen"
 	focus_mode = Control.FOCUS_NONE
 	# Top right corner of the 960 wide screen.
 	position = Vector2(908, 8)
@@ -26,9 +27,9 @@ func _ready() -> void:
 		visible = bool(JavaScriptBridge.eval("!!document.fullscreenEnabled"))
 
 
-func _input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo \
-			and event.physical_keycode == KEY_F:
+## Unhandled, so that the menu can capture this key while rebinding it.
+func _unhandled_key_input(event: InputEvent) -> void:
+	if event.pressed and not event.echo and KeyBindings.matches("fullscreen", event):
 		toggle()
 
 

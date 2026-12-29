@@ -111,7 +111,7 @@ func target() -> Vector2:
 
 
 func _process(delta: float) -> void:
-	var pressed := Input.is_physical_key_pressed(KEY_E)
+	var pressed := KeyBindings.is_pressed("power")
 	if touch.take_power() or (pressed and not _power_was_pressed):
 		use_power()
 	_power_was_pressed = pressed

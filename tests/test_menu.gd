@@ -5,7 +5,31 @@ const Menu := preload("res://scripts/menu.gd")
 const SaveGame := preload("res://scripts/save_game.gd")
 const Arena := preload("res://scripts/arena.gd")
 
+const KeyBindings := preload("res://scripts/key_bindings.gd")
 const PATH := "user://test_menu.json"
+const KEYS_PATH := "user://test_keys.json"
+
+
+func _press(menu: Menu, key: Key) -> void:
+	var event := InputEventKey.new()
+	event.physical_keycode = key
+	event.pressed = true
+	menu._input(event)
+
+
+## Starts from the defaults, saving away from the real file.
+func _clean_keys() -> String:
+	var real := KeyBindings.path
+	KeyBindings.path = KEYS_PATH
+	DirAccess.remove_absolute(KEYS_PATH)
+	KeyBindings.restore_defaults()
+	return real
+
+
+func _restore_keys(real: String) -> void:
+	DirAccess.remove_absolute(KEYS_PATH)
+	KeyBindings.restore_defaults()
+	KeyBindings.path = real
 
 
 func _game() -> Game:
@@ -73,3 +97,51 @@ func test_menu_icon_is_clear_of_the_boss_bar() -> void:
 	var area := Rect2(menu.open_button.position, menu.open_button.size)
 	check(not area.intersects(Rect2(Arena.BOSS_BAR, Vector2(300, 18))), "no overlap")
 	menu.free()
+
+
+func test_a_key_can_be_rebound_and_is_remembered() -> void:
+	var real := _clean_keys()
+	var menu := Menu.new()
+	menu.open()
+	menu.keys_button.pressed.emit()
+	check(menu.keys_page.visible and not menu.main_page.visible, "bindings page")
+	check_eq(menu.binding_buttons.attack.text, "Attack / Talk: Space", "current key")
+	menu.binding_buttons.attack.pressed.emit()
+	_press(menu, KEY_J)
+	check_eq(KeyBindings.keys_for("attack"), [KEY_J], "rebound")
+	check_eq(menu.binding_buttons.attack.text, "Attack / Talk: J", "shown")
+	KeyBindings.restore_defaults()
+	KeyBindings.load_saved()
+	check_eq(KeyBindings.keys_for("attack"), [KEY_J], "saved")
+	menu.defaults_button.pressed.emit()
+	check_eq(KeyBindings.keys_for("attack"), [KEY_SPACE], "defaults")
+	menu.free()
+	_restore_keys(real)
+
+
+func test_escape_cancels_and_keys_are_ignored_otherwise() -> void:
+	var real := _clean_keys()
+	var menu := Menu.new()
+	menu.open()
+	menu.show_keys()
+	_press(menu, KEY_J)
+	menu.start_capture("roll")
+	_press(menu, KEY_ESCAPE)
+	_press(menu, KEY_K)
+	check(KeyBindings.changed.is_empty(), "nothing changed")
+	menu.free()
+	_restore_keys(real)
+
+
+func test_a_key_is_never_shared_by_two_actions() -> void:
+	var real := _clean_keys()
+	KeyBindings.bind("attack", KEY_E)
+	check_eq(KeyBindings.keys_for("power"), [KEY_SPACE], "swapped")
+	KeyBindings.bind("roll", KEY_UP)
+	check_eq(KeyBindings.keys_for("up"), [KEY_W], "keeps its other key")
+	var used: Array = []
+	for action: String in KeyBindings.ACTIONS:
+		for key: int in KeyBindings.keys_for(action):
+			check(not used.has(key), action)
+			used.append(key)
+	_restore_keys(real)

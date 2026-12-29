@@ -4,6 +4,7 @@ extends Node2D
 signal finished(damage_dealt: int)
 ## The player walked through the door that opens once the core is picked up.
 signal exited
+const KeyBindings := preload("res://scripts/key_bindings.gd")
 
 const Health := preload("res://scripts/health.gd")
 const BossBrain := preload("res://scripts/boss_brain.gd")
@@ -156,12 +157,12 @@ func give_up() -> void:
 
 func _process(delta: float) -> void:
 	var dash_tapped := touch.take_dash()
-	if Input.is_physical_key_pressed(KEY_R):
+	if KeyBindings.is_pressed("give_up"):
 		give_up()
 		return
 	step(delta, (_read_direction() + touch.direction()).limit_length(1.0),
-		Input.is_physical_key_pressed(KEY_SPACE) or touch.is_attacking(),
-		Input.is_physical_key_pressed(KEY_SHIFT) or dash_tapped)
+		KeyBindings.is_pressed("attack") or touch.is_attacking(),
+		KeyBindings.is_pressed("roll") or dash_tapped)
 
 
 ## One simulation tick, independent of the Input singleton.
@@ -410,13 +411,13 @@ func _update_boss(delta: float) -> void:
 
 func _read_direction() -> Vector2:
 	var direction := Vector2.ZERO
-	if Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT):
+	if KeyBindings.is_pressed("left"):
 		direction.x -= 1
-	if Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT):
+	if KeyBindings.is_pressed("right"):
 		direction.x += 1
-	if Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP):
+	if KeyBindings.is_pressed("up"):
 		direction.y -= 1
-	if Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN):
+	if KeyBindings.is_pressed("down"):
 		direction.y += 1
 	return direction
 

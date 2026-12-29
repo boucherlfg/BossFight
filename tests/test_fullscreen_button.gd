@@ -28,9 +28,9 @@ func test_f_key_toggles_once_per_press() -> void:
 	var key := InputEventKey.new()
 	key.physical_keycode = KEY_F
 	key.pressed = true
-	button._input(key)
+	button._unhandled_key_input(key)
 	key.echo = true
-	button._input(key)
+	button._unhandled_key_input(key)
 	check_eq(modes.size(), 2, "key repeat is ignored")
 	button.free()
 
