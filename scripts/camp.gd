@@ -24,11 +24,14 @@ const FIRST_LORE := "That idol was not carved to keep you out..."
 const LATER_LORE := "Every blow you land wakes the old magic."
 const FOREST_LORE := "I knew her, before the forest took her."
 const FOREST_LATER_LORE := "She still sings when she thinks none hear."
+const CORE_LORE := "That core... let me wake its power."
 
 ## Set these before adding the camp to the tree.
 var relics := 0
 ## The second floor: a haunted forest.
 var forest := false
+## The guardian's core has not been spent yet.
+var has_core := false
 var summary := ""
 var move_speed := PLAYER_SPEED
 
@@ -61,6 +64,8 @@ func is_near_old_man() -> bool:
 
 
 func lore() -> String:
+	if has_core:
+		return CORE_LORE
 	if forest:
 		return FOREST_LORE if summary == "" else FOREST_LATER_LORE
 	return FIRST_LORE if summary == "" else LATER_LORE

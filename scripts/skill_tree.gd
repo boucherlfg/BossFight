@@ -34,13 +34,16 @@ const SKILLS := {
 	"perfect_window": {"name": "Keen Timing", "text": "+0.07s perfect window", "max": 3, "requires": "perfect_damage"},
 	"weak_damage": {"name": "Weak Point", "text": "+25% after its attacks", "max": 3, "requires": "reach"},
 	"weak_time": {"name": "Patient Eye", "text": "+0.4s weak point", "max": 3, "requires": "weak_damage"},
-	"ember_burn": {"name": "Hotter Flame", "text": "+1 burn damage per stack", "max": 3, "requires": "", "core": "ember"},
+	"ember": {"name": "Ember", "text": "hits burn, then burst", "max": 1, "requires": ""},
+	"gale": {"name": "Gale", "text": "shots fly, a gust stuns", "max": 1, "requires": ""},
+	"spirit": {"name": "Spirit", "text": "a decoy that fights", "max": 1, "requires": ""},
+	"ember_burn": {"name": "Hotter Flame", "text": "+1 burn damage per stack", "max": 3, "requires": "ember", "core": "ember"},
 	"ember_trail": {"name": "Fire Trail", "text": "rolls leave fire", "max": 3, "requires": "ember_burn", "core": "ember"},
 	"ember_burst": {"name": "Inferno", "text": "+8 burst per stack", "max": 3, "requires": "ember_trail", "core": "ember"},
-	"gale_stun": {"name": "Heavy Gust", "text": "+0.4s stun", "max": 3, "requires": "", "core": "gale"},
+	"gale_stun": {"name": "Heavy Gust", "text": "+0.4s stun", "max": 3, "requires": "gale", "core": "gale"},
 	"gale_multi": {"name": "Multi-shot", "text": "+25% shot damage", "max": 3, "requires": "gale_stun", "core": "gale"},
 	"gale_focus": {"name": "Focused Shot", "text": "rest 1.5s: +50% hit", "max": 3, "requires": "gale_multi", "core": "gale"},
-	"spirit_uses": {"name": "More Spirits", "text": "+1 summon per fight", "max": 3, "requires": "", "core": "spirit"},
+	"spirit_uses": {"name": "More Spirits", "text": "+1 summon per fight", "max": 3, "requires": "spirit", "core": "spirit"},
 	"spirit_hp": {"name": "Sturdy Spirit", "text": "+1 hit before fading", "max": 3, "requires": "spirit_uses", "core": "spirit"},
 	"spirit_damage": {"name": "Fierce Spirit", "text": "+3 spirit damage", "max": 3, "requires": "spirit_hp", "core": "spirit"},
 	"reach": {"name": "Long Whip", "text": "+25 attack range", "max": 2, "requires": "dash"},
@@ -48,19 +51,15 @@ const SKILLS := {
 
 ## Price of a first level, by the number of skills that come before it.
 const DEPTH_PRICES: Array[int] = [50, 125, 250, 500, 1000]
-## The core's skills come after the guardian, so they start further down.
-const CORE_DEPTH := 2
+## A power's upgrades come after the guardian, so they are priced further down.
+const CORE_DEPTH := 1
 
-## The powers the guardian's core can grant.
-const CORES := {
-	"ember": {"name": "Ember", "text": "Hits set the boss burning.\nPower: burst the burn."},
-	"gale": {"name": "Gale", "text": "Attacks fly, weaker from afar.\nPower: a gust that stuns."},
-	"spirit": {"name": "Spirit", "text": "Call a spirit that fights\nand draws the boss's attacks."},
-}
+## The powers the guardian's core can unlock. Each is a node of the tree.
+const CORES: Array[String] = ["ember", "gale", "spirit"]
 
 var essence := 0
 var guardian_beaten := false
-## Empty until a core is chosen. The choice is permanent.
+## The unlocked power, empty until the core is spent. The choice is permanent.
 var core := ""
 var levels := {}
 
@@ -71,6 +70,7 @@ func level(id: String) -> int:
 
 func depth(id: String) -> int:
 	var steps := CORE_DEPTH if SKILLS[id].has("core") else 0
+	# Counts the skills above this one.
 	var parent: String = SKILLS[id].requires
 	while parent != "":
 		steps += 1
@@ -79,8 +79,17 @@ func depth(id: String) -> int:
 
 
 ## The deeper the skill, the dearer; each further level costs that much more.
+## The deeper the skill, the dearer; each further level costs that much more.
+## A power costs one core instead of relics.
 func cost(id: String) -> int:
+	if CORES.has(id):
+		return 1
 	return DEPTH_PRICES[depth(id)] * (level(id) + 1)
+
+
+## Cores in hand: the guardian drops one, and a power uses it up.
+func cores() -> int:
+	return 1 if guardian_beaten and core == "" else 0
 
 
 func is_unlocked(id: String) -> bool:
@@ -92,8 +101,10 @@ func is_maxed(id: String) -> bool:
 	return level(id) >= SKILLS[id].max
 
 
-## Power skills only exist for the chosen core.
+## Powers appear with the core, and only the chosen one's skills remain.
 func is_available(id: String) -> bool:
+	if CORES.has(id):
+		return guardian_beaten and (core == "" or core == id)
 	return not SKILLS[id].has("core") or SKILLS[id].core == core
 
 
@@ -101,16 +112,22 @@ func choose_core(choice: String) -> bool:
 	if core != "" or not CORES.has(choice):
 		return false
 	core = choice
+	guardian_beaten = true
+	levels[choice] = 1
 	return true
 
 
 func can_buy(id: String) -> bool:
-	return is_available(id) and is_unlocked(id) and not is_maxed(id) and essence >= cost(id)
+	if not is_available(id) or not is_unlocked(id) or is_maxed(id):
+		return false
+	return cores() >= 1 if CORES.has(id) else essence >= cost(id)
 
 
 func buy(id: String) -> bool:
 	if not can_buy(id):
 		return false
+	if CORES.has(id):
+		return choose_core(id)
 	essence -= cost(id)
 	levels[id] = level(id) + 1
 	return true

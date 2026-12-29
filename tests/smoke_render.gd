@@ -68,7 +68,6 @@ func _process(_delta: float) -> bool:
 		var camp := Camp.new()
 		camp.forest = true
 		root.add_child(camp)
-		choice.buttons.ember.pressed.emit()
 	elif _frame > FIGHT_FRAMES + 20 + FOREST_FRAMES * 3:
 		var passed := _draws > FIGHT_FRAMES / 2 and _camp_draws > 0 and _forest_draws > 0 \
 			and _seen.size() == Arena.EFFECT_TIME.size()
@@ -87,7 +86,7 @@ func _play_forest(frame: int) -> void:
 		var skills := SkillTree.new()
 		for id: String in SkillTree.SKILLS:
 			skills.levels[id] = 1
-		skills.choose_core(SkillTree.CORES.keys()[frame / FOREST_FRAMES])
+		skills.choose_core(SkillTree.CORES[frame / FOREST_FRAMES])
 		_forest = ForestArena.new()
 		_forest.stats = skills.stats()
 		root.add_child(_forest)

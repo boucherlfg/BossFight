@@ -63,6 +63,8 @@ func test_the_whole_tree_fits_the_width_and_scrolls_into_view() -> void:
 	var view := Rect2(Vector2.ZERO, SkillTreeScreen.VIEW.size)
 	for id: String in screen.buttons:
 		var button: Button = screen.buttons[id]
+		if not button.visible:
+			continue
 		screen.scroll(5000.0)
 		screen.scroll(view.get_center().y - (button.position.y + button.size.y / 2))
 		check(view.encloses(Rect2(button.position + screen.canvas.position, button.size)), id)
@@ -99,6 +101,8 @@ func _everything() -> Dictionary:
 func test_every_branch_is_connected_to_the_explorer() -> void:
 	var screen := _screen(_everything())
 	for id: String in screen.buttons:
+		if not screen.buttons[id].visible:
+			continue
 		var parent: String = SkillTree.SKILLS[id].requires
 		var above: Button = screen.root_button if parent == "" else screen.buttons[parent]
 		var start := screen.link_points(id)[0]
@@ -111,7 +115,10 @@ func test_every_branch_is_connected_to_the_explorer() -> void:
 func test_links_never_pass_behind_a_skill() -> void:
 	var screen := _screen(_everything())
 	var nodes: Array = screen.buttons.values() + [screen.root_button]
+	nodes = nodes.filter(func(node: Button) -> bool: return node.visible)
 	for id: String in screen.buttons:
+		if not screen.buttons[id].visible:
+			continue
 		var points := screen.link_points(id)
 		for i in points.size() - 1:
 			var segment := Rect2(points[i], Vector2.ZERO).expand(points[i + 1]).grow(1)

@@ -27,7 +27,8 @@ static func load_tree(path: String) -> SkillTree:
 	var beaten: Variant = json.data.get("guardian_beaten")
 	tree.guardian_beaten = beaten is bool and beaten
 	var core: Variant = json.data.get("core")
-	if core is String and SkillTree.CORES.has(core):
+	var chosen: bool = core is String and SkillTree.CORES.has(core)
+	if chosen:
 		tree.core = core
 		tree.guardian_beaten = true
 	var levels: Variant = json.data.get("levels")
@@ -36,4 +37,9 @@ static func load_tree(path: String) -> SkillTree:
 			var value: Variant = levels.get(id)
 			if value is float:
 				tree.levels[id] = clampi(int(value), 0, SkillTree.SKILLS[id].max)
+	# The power's node is owned if and only if it is the chosen one.
+	for id in SkillTree.CORES:
+		tree.levels.erase(id)
+	if chosen:
+		tree.levels[tree.core] = 1
 	return tree

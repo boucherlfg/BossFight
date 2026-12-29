@@ -13,26 +13,27 @@ const SkillTree := preload("res://scripts/skill_tree.gd")
 ## A skill is always one row below the one it requires. Rows with nothing to show
 ## yet are closed up.
 const LAYOUT := {
+	# The core's powers, at the top once the guardian has fallen.
+	"ember": Vector2i(0, 0), "gale": Vector2i(1, 0), "spirit": Vector2i(2, 0),
+	"ember_burn": Vector2i(0, 1), "ember_trail": Vector2i(0, 2), "ember_burst": Vector2i(0, 3),
+	"gale_stun": Vector2i(1, 1), "gale_multi": Vector2i(1, 2), "gale_focus": Vector2i(1, 3),
+	"spirit_uses": Vector2i(2, 1), "spirit_hp": Vector2i(2, 2), "spirit_damage": Vector2i(2, 3),
 	# Offense.
-	"crit_chance": Vector2i(0, 1), "crit_power": Vector2i(0, 2),
-	"blade": Vector2i(1, 0), "haste": Vector2i(1, 1), "greed": Vector2i(1, 2),
-	"razor": Vector2i(1, 3), "frenzy": Vector2i(1, 4),
-	"combo_power": Vector2i(2, 2), "combo_max": Vector2i(2, 3), "combo_time": Vector2i(2, 4),
-	# The core's power, beside offense.
-	"ember_burn": Vector2i(3, 0), "ember_trail": Vector2i(3, 1), "ember_burst": Vector2i(3, 2),
-	"gale_stun": Vector2i(3, 0), "gale_multi": Vector2i(3, 1), "gale_focus": Vector2i(3, 2),
-	"spirit_uses": Vector2i(3, 0), "spirit_hp": Vector2i(3, 1), "spirit_damage": Vector2i(3, 2),
+	"crit_chance": Vector2i(0, 5), "crit_power": Vector2i(0, 6),
+	"blade": Vector2i(1, 4), "haste": Vector2i(1, 5), "greed": Vector2i(1, 6),
+	"razor": Vector2i(1, 7), "frenzy": Vector2i(1, 8),
+	"combo_power": Vector2i(2, 6), "combo_max": Vector2i(2, 7), "combo_time": Vector2i(2, 8),
 	# Survival.
-	"stand_health": Vector2i(0, 6), "stand_damage": Vector2i(0, 7), "stand_resist": Vector2i(0, 8),
-	"vitality": Vector2i(1, 5), "armor": Vector2i(1, 6), "revive": Vector2i(1, 7),
-	"hourglass": Vector2i(1, 8),
-	"bandage_hits": Vector2i(2, 6), "bandage_heal": Vector2i(2, 7),
-	"ward_block": Vector2i(2, 8), "ward_chance": Vector2i(2, 9),
+	"stand_health": Vector2i(0, 10), "stand_damage": Vector2i(0, 11), "stand_resist": Vector2i(0, 12),
+	"vitality": Vector2i(1, 9), "armor": Vector2i(1, 10), "revive": Vector2i(1, 11),
+	"hourglass": Vector2i(1, 12),
+	"bandage_hits": Vector2i(2, 10), "bandage_heal": Vector2i(2, 11),
+	"ward_block": Vector2i(2, 12), "ward_chance": Vector2i(2, 13),
 	# Movement.
-	"speed": Vector2i(1, 10), "dash": Vector2i(1, 11), "reach": Vector2i(1, 12),
-	"weak_damage": Vector2i(1, 13), "weak_time": Vector2i(1, 14),
-	"perfect_damage": Vector2i(0, 12), "perfect_window": Vector2i(0, 13),
-	"dash_cooldown": Vector2i(2, 12), "dash_charges": Vector2i(2, 13), "dash_damage": Vector2i(2, 14),
+	"speed": Vector2i(1, 14), "dash": Vector2i(1, 15), "reach": Vector2i(1, 16),
+	"weak_damage": Vector2i(1, 17), "weak_time": Vector2i(1, 18),
+	"perfect_damage": Vector2i(0, 16), "perfect_window": Vector2i(0, 17),
+	"dash_cooldown": Vector2i(2, 16), "dash_charges": Vector2i(2, 17), "dash_damage": Vector2i(2, 18),
 }
 const BUTTON_SIZE := Vector2(215, 84)
 const SPACING := Vector2(235, 110)
@@ -84,8 +85,7 @@ func _ready() -> void:
 	root_button.add_theme_color_override("font_disabled_color", Color.WHITE)
 	canvas.add_child(root_button)
 	for id: String in SkillTree.SKILLS:
-		if skill_tree.is_available(id):
-			_add_skill_button(id)
+		_add_skill_button(id)
 
 	back_button = Button.new()
 	back_button.text = "BACK"
@@ -101,7 +101,7 @@ func _ready() -> void:
 func _arrange() -> void:
 	var rows: Array[int] = []
 	for id: String in buttons:
-		buttons[id].visible = skill_tree.is_unlocked(id)
+		buttons[id].visible = skill_tree.is_available(id) and skill_tree.is_unlocked(id)
 		if buttons[id].visible and not rows.has(LAYOUT[id].y):
 			rows.append(LAYOUT[id].y)
 	rows.sort()
@@ -177,9 +177,13 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 func refresh() -> void:
 	_essence_label.text = "Relics: %d" % skill_tree.essence
+	if skill_tree.cores() > 0:
+		_essence_label.text += "    Core: 1 (unlocks one power, for good)"
 	for id: String in buttons:
 		var skill: Dictionary = SkillTree.SKILLS[id]
 		var price := "Maxed" if skill_tree.is_maxed(id) else "Cost: %d" % skill_tree.cost(id)
+		if SkillTree.CORES.has(id):
+			price = "Unlocked" if skill_tree.is_maxed(id) else "Cost: 1 core"
 		buttons[id].text = "%s %d/%d\n%s\n%s" % [
 			skill.name, skill_tree.level(id), skill.max, skill.text, price]
 		buttons[id].disabled = not skill_tree.can_buy(id)

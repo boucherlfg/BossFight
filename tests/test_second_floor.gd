@@ -180,12 +180,37 @@ func test_beating_the_guardian_leads_to_the_forest() -> void:
 	game.arena._report()
 	check(SaveGame.load_tree(PATH).guardian_beaten, "saved at once")
 	game._process(Game.RESULT_TIME + 0.1)
-	check(game.core_screen != null and game.camp == null, "core choice")
-	game.core_screen.buttons["spirit"].pressed.emit()
-	check_eq(SaveGame.load_tree(PATH).core, "spirit", "choice saved")
+	check(game.core_screen != null and game.camp == null, "the door opens")
 	game.core_screen.door_button.pressed.emit()
-	check(game.camp.forest, "haunted forest")
+	check(game.camp.forest and game.camp.has_core, "haunted forest, core in hand")
+	game.show_tree()
+	game.screen.buttons["spirit"].pressed.emit()
+	check_eq(SaveGame.load_tree(PATH).core, "spirit", "choice saved")
+	check(not game.screen.buttons["gale"].visible, "the others are gone")
+	check(game.screen.buttons["spirit_uses"].visible, "its upgrades appear")
+	game.screen.back_button.pressed.emit()
+	check(not game.camp.has_core, "core spent")
 	game.start_fight()
 	check(game.arena is ForestArena, "new boss")
 	game.free()
+	DirAccess.remove_absolute(PATH)
+
+
+func test_the_core_unlocks_one_power_node() -> void:
+	var skills := SkillTree.new()
+	check(not skills.buy("ember"), "the guardian still stands")
+	skills.guardian_beaten = true
+	check_eq(skills.cores(), 1, "one core")
+	check(not skills.buy("ember_burn"), "power first")
+	check(skills.buy("ember"), "unlocked without relics")
+	check_eq(skills.core, "ember", "power")
+	check_eq(skills.cores(), 0, "spent")
+	check(not skills.buy("gale"), "only one")
+
+
+func test_an_older_save_keeps_its_power() -> void:
+	FileAccess.open(PATH, FileAccess.WRITE).store_string('{"core": "gale", "levels": {}}')
+	var skills := SaveGame.load_tree(PATH)
+	check_eq(skills.level("gale"), 1, "node owned")
+	check_eq(skills.cores(), 0, "no spare core")
 	DirAccess.remove_absolute(PATH)

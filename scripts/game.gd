@@ -21,6 +21,8 @@ var core_screen: CoreScreen
 var fullscreen_button: FullscreenButton
 var _summary := ""
 var _result_time := 0.0
+## Set when the guardian has just fallen.
+var _door_opening := false
 
 
 func _ready() -> void:
@@ -37,18 +39,18 @@ func _process(delta: float) -> void:
 	if _result_time > 0.0:
 		_result_time -= delta
 		if _result_time <= 0.0:
-			show_camp()
+			if _door_opening:
+				_show_core()
+			else:
+				show_camp()
 
 
 func show_camp() -> void:
 	_result_time = 0.0
 	_clear()
-	# A beaten guardian's core must be used before going anywhere else.
-	if skill_tree.guardian_beaten and skill_tree.core == "":
-		_show_core()
-		return
 	camp = Camp.new()
-	camp.forest = skill_tree.core != ""
+	camp.forest = skill_tree.guardian_beaten
+	camp.has_core = skill_tree.cores() > 0
 	camp.summary = _summary
 	camp.relics = skill_tree.essence
 	camp.move_speed = skill_tree.stats().speed
@@ -59,8 +61,8 @@ func show_camp() -> void:
 
 func start_fight() -> void:
 	_clear()
-	# There is no way back to the temple once the core is chosen.
-	arena = Arena.new() if skill_tree.core == "" else ForestArena.new()
+	# There is no way back to the temple once the guardian has fallen.
+	arena = ForestArena.new() if skill_tree.guardian_beaten else Arena.new()
 	arena.stats = skill_tree.stats()
 	arena.finished.connect(_on_fight_finished)
 	add_child(arena)
@@ -81,6 +83,7 @@ func close_tree() -> void:
 	screen.queue_free()
 	screen = null
 	camp.relics = skill_tree.essence
+	camp.has_core = skill_tree.cores() > 0
 	camp.move_speed = skill_tree.stats().speed
 	camp.visible = true
 	camp.process_mode = Node.PROCESS_MODE_INHERIT
@@ -91,8 +94,9 @@ func _on_fight_finished(damage_dealt: int) -> void:
 	var earned := skill_tree.reward(damage_dealt)
 	_summary = "You dealt %d damage: +%d relics" % [damage_dealt, earned]
 	if arena.boss_health.is_dead():
-		if skill_tree.core == "":
+		if not skill_tree.guardian_beaten:
 			skill_tree.guardian_beaten = true
+			_door_opening = true
 			_summary = ""
 		else:
 			_summary = "The Hollow Mother is at rest. +%d relics" % earned
@@ -101,10 +105,9 @@ func _on_fight_finished(damage_dealt: int) -> void:
 
 
 func _show_core() -> void:
+	_door_opening = false
+	_clear()
 	core_screen = CoreScreen.new()
-	core_screen.chosen.connect(func(core: String) -> void:
-		skill_tree.choose_core(core)
-		_save())
 	core_screen.entered.connect(show_camp)
 	add_child(core_screen)
 
