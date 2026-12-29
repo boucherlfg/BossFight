@@ -11,7 +11,7 @@ spend it in the skill tree and go back stronger.
 - Give up: R
 
 On a phone or tablet, hold the device sideways. Drag on the left half to move,
-hold the right half to attack, and tap the Dash and Give up buttons.
+hold the Attack button, and tap the Dash and Give up buttons.
 
 The boss always attacks in the same order, so learn it. Colored areas show
 where it is about to strike: yellow charge, red slam, purple meteor. Below half

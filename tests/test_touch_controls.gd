@@ -34,12 +34,23 @@ func test_left_stick_moves_and_release_stops() -> void:
 func test_both_sticks_work_at_once() -> void:
 	var controls := TouchControls.new()
 	_touch(controls, 0, Vector2(100, 400))
-	_touch(controls, 1, Vector2(800, 400))
+	_touch(controls, 1, TouchControls.ATTACK_CENTER)
 	_drag(controls, 0, Vector2(100, 330))
 	check_eq(controls.direction(), Vector2.UP, "moving")
 	check(controls.is_attacking(), "attacking")
 	_touch(controls, 0, Vector2(100, 330), false)
 	check(controls.is_attacking(), "other finger still down")
+	controls.free()
+
+
+func test_attack_only_while_the_button_is_held() -> void:
+	var controls := TouchControls.new()
+	_touch(controls, 0, Vector2(600, 200))
+	check(not controls.is_attacking(), "elsewhere on the right does nothing")
+	_touch(controls, 1, TouchControls.ATTACK_CENTER)
+	check(controls.is_attacking(), "held")
+	_touch(controls, 1, TouchControls.ATTACK_CENTER, false)
+	check(not controls.is_attacking(), "released")
 	controls.free()
 
 
@@ -54,7 +65,7 @@ func test_buttons_fire_once_and_dash_needs_the_skill() -> void:
 	controls.dash_unlocked = true
 	_touch(controls, 2, TouchControls.DASH_CENTER)
 	check(controls.take_dash(), "dash")
-	check(not controls.is_attacking(), "button is not the stick")
+	check(not controls.is_attacking(), "dash is not attack")
 	controls.free()
 
 
@@ -63,9 +74,9 @@ func test_touch_drives_the_fight() -> void:
 	tree.root.add_child(arena)
 	arena.set_process(false)
 	arena.player_position = arena.boss_position + Vector2(-60, 0)
-	_touch(arena.touch, 0, Vector2(800, 400))
+	_touch(arena.touch, 0, TouchControls.ATTACK_CENTER)
 	arena._process(0.01)
-	check_eq(arena.damage_dealt, 10, "attack stick hits")
+	check_eq(arena.damage_dealt, 10, "attack button hits")
 	var start_y := arena.player_position.y
 	_touch(arena.touch, 1, Vector2(100, 400))
 	_drag(arena.touch, 1, Vector2(100, 500))

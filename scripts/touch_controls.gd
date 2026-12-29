@@ -1,12 +1,13 @@
 extends Node2D
 ## On-screen controls, shown on touch devices. The left half of the screen is a
-## movement stick and the right half an attack stick; each one appears where the
-## finger lands. Dash and give up are buttons. Every finger is tracked on its own.
+## movement stick that appears where the finger lands. Attack (held), dash and
+## give up are buttons. Every finger is tracked on its own.
 
 const STICK_RADIUS := 70.0
 const DEAD_ZONE := 0.2
 const MOVE_HOME := Vector2(130, 410)
-const ATTACK_HOME := Vector2(830, 410)
+const ATTACK_CENTER := Vector2(840, 420)
+const ATTACK_RADIUS := 75.0
 const DASH_CENTER := Vector2(890, 270)
 const DASH_RADIUS := 48.0
 const GIVE_UP := Rect2(340, 12, 90, 40)
@@ -16,8 +17,6 @@ var move_finger := -1
 var attack_finger := -1
 var _move_origin := MOVE_HOME
 var _move_position := MOVE_HOME
-var _attack_origin := ATTACK_HOME
-var _attack_position := ATTACK_HOME
 var _dash_pressed := false
 var _give_up_pressed := false
 
@@ -39,8 +38,6 @@ func handle(event: InputEvent) -> void:
 	elif event is InputEventScreenDrag:
 		if event.index == move_finger:
 			_move_position = event.position
-		elif event.index == attack_finger:
-			_attack_position = event.position
 	queue_redraw()
 
 
@@ -76,15 +73,12 @@ func _press(finger: int, at: Vector2) -> void:
 		_give_up_pressed = true
 	elif dash_unlocked and at.distance_to(DASH_CENTER) <= DASH_RADIUS:
 		_dash_pressed = true
-	elif at.x < 480:
-		if move_finger == -1:
-			move_finger = finger
-			_move_origin = at
-			_move_position = at
-	elif attack_finger == -1:
+	elif at.distance_to(ATTACK_CENTER) <= ATTACK_RADIUS:
 		attack_finger = finger
-		_attack_origin = at
-		_attack_position = at
+	elif at.x < 480 and move_finger == -1:
+		move_finger = finger
+		_move_origin = at
+		_move_position = at
 
 
 func _release(finger: int) -> void:
@@ -94,14 +88,12 @@ func _release(finger: int) -> void:
 		_move_position = MOVE_HOME
 	elif finger == attack_finger:
 		attack_finger = -1
-		_attack_origin = ATTACK_HOME
-		_attack_position = ATTACK_HOME
 
 
 func _draw() -> void:
 	_draw_stick(_move_origin, _move_position, Color(0.3, 0.7, 1.0))
-	_draw_stick(_attack_origin, _attack_position, Color(1.0, 0.5, 0.3))
-	_draw_label("ATTACK", ATTACK_HOME + Vector2(0, -STICK_RADIUS - 8))
+	draw_circle(ATTACK_CENTER, ATTACK_RADIUS, Color(1.0, 0.5, 0.3, 0.55 if is_attacking() else 0.25))
+	_draw_label("ATTACK", ATTACK_CENTER + Vector2(0, 6))
 	if dash_unlocked:
 		draw_circle(DASH_CENTER, DASH_RADIUS, Color(1, 1, 1, 0.2))
 		_draw_label("DASH", DASH_CENTER + Vector2(0, 6))
