@@ -24,10 +24,16 @@ const LUNGE_DAMAGE := 80
 const TAIL_WIDTH := 70.0
 const TAIL_WINDUP := 1.1
 const TAIL_DAMAGE := 90
+## The fallen tail lies there, solid, for this long.
+const TAIL_STAY := 3.5
+## How near its middle line a player's center can get.
+const TAIL_SOLID := 36.0
 const WAVE_WINDUP := 1.0
 const WAVE_SPEED := 330.0
 const WAVE_GAP := 90.0
 const WAVE_DAMAGE := 70
+## How far ahead of the wave's middle it shoves whoever it caught.
+const WAVE_FRONT := 16.0
 const PULL_WINDUP := 0.8
 const PULL_TIME := 3.0
 const PULL_SPEED := 150.0
@@ -57,6 +63,8 @@ var to := Vector2.ZERO
 var wave_x := 0.0
 var wave_dir := 1.0
 var bite := 0.0
+## This wave has already hurt the player.
+var soaked := false
 
 
 func _init(start_spot: int) -> void:
@@ -109,6 +117,7 @@ func _wind_up(arena: Node2D) -> void:
 			to = arena.target() + along * 500.0
 		Strike.WAVE:
 			time = WAVE_WINDUP
+			soaked = false
 			var middle: Vector2 = arena.FLOOR_AT
 			var radii: Vector2 = arena.FLOOR_RADII * arena.dry
 			wave_dir = 1.0 if base.x <= middle.x else -1.0
@@ -120,6 +129,11 @@ func _wind_up(arena: Node2D) -> void:
 			time = PULL_WINDUP
 			bite = 0.0
 	_enter("windup", time / arena._haste())
+
+
+## A fallen tail is in the way.
+func is_solid() -> bool:
+	return attack == Strike.TAIL and state == "linger"
 
 
 ## Whether a lunge or tail slam would hit a body at this point.
@@ -196,7 +210,7 @@ func _land(arena: Node2D) -> void:
 				return
 			var struck := at if lunge else (at + to) / 2
 			arena._add_effect("slam", struck, struck)
-			_linger(LINGER, arena)
+			_linger(LINGER if lunge else TAIL_STAY, arena)
 
 
 func _sweep_wave(delta: float, arena: Node2D) -> void:
@@ -206,12 +220,25 @@ func _sweep_wave(delta: float, arena: Node2D) -> void:
 		return (x - before) * wave_dir > 0.0 and (wave_x - x) * wave_dir >= 0.0
 	var caught := func(point: Vector2) -> bool:
 		return passes.call(point.x) and absf(point.y - at.y) > WAVE_GAP / 2
-	if caught.call(arena.player_position):
-		arena.hurt_player(arena._strength(WAVE_DAMAGE))
+	_shove(WAVE_SPEED * arena._haste() * delta, arena)
 	if not arena.spirit.is_empty() and caught.call(arena.spirit.pos):
 		arena._hit_spirit()
 	if state != "dead" and (wave_x - arena.FLOOR_AT.x) * wave_dir > arena.FLOOR_RADII.x * arena.dry:
 		_linger(LINGER, arena)
+
+
+## Carries the player along, unless they are in the gap or rolling through.
+func _shove(travel: float, arena: Node2D) -> void:
+	var player: Vector2 = arena.player_position
+	var ahead := (player.x - wave_x) * wave_dir
+	if ahead > WAVE_FRONT or ahead < -WAVE_FRONT - travel \
+			or absf(player.y - at.y) <= WAVE_GAP / 2 or arena.dash_time > 0.0:
+		return
+	arena.player_position = arena._clamp_to_arena(
+		Vector2(wave_x + wave_dir * WAVE_FRONT, player.y), arena.PLAYER_RADIUS)
+	if not soaked:
+		soaked = true
+		arena.hurt_player(arena._strength(WAVE_DAMAGE))
 
 
 func _pull(delta: float, arena: Node2D) -> void:

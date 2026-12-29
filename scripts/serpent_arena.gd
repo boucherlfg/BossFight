@@ -81,6 +81,27 @@ func _clamp_to_arena(point: Vector2, radius: float) -> Vector2:
 	return point if reach <= 1.0 else FLOOR_AT + offset / reach
 
 
+func step(delta: float, direction: Vector2, attacking: bool, dashing: bool = false) -> void:
+	var before := player_position
+	super(delta, direction, attacking, dashing)
+	if not is_over():
+		_block_by_tails(before)
+
+
+## A fallen tail cannot be walked or rolled through: the player stays on the side
+## they were on.
+func _block_by_tails(before: Vector2) -> void:
+	for head in heads:
+		if not head.is_solid():
+			continue
+		var normal: Vector2 = (head.to - head.at).normalized().orthogonal()
+		var side := 1.0 if (before - head.at).dot(normal) >= 0.0 else -1.0
+		var off := (player_position - head.at).dot(normal) * side
+		if off < SerpentHead.TAIL_SOLID:
+			player_position = _clamp_to_arena(
+				player_position + normal * side * (SerpentHead.TAIL_SOLID - off), PLAYER_RADIUS)
+
+
 ## The closest head that can be hit, or -1.
 func nearest_head(point: Vector2) -> int:
 	var best := -1

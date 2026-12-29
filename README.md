@@ -17,8 +17,8 @@ on one power, for good: Ember, Gale or Spirit (use it with 1 or its button).
 
 The Mother drops a second core. Take it through the door to a drowned moon temple,
 where you choose a second power (2 or its button) and face a sea serpent with three
-heads of 40,000 health each. The heads take turns: a lunge, a tail slam, a tidal
-wave with one gap to slip through, and a maelstrom that drags you in. A head is up
+heads of 40,000 health each. The heads take turns: a lunge, a tail slam that stays as a wall, a tidal
+wave that carries you off unless you slip through its gap, and a maelstrom that drags you in. A head is up
 only while it attacks: it surfaces, strikes, and sinks to come up elsewhere. Every head you destroy brings the tide
 in, shrinking the floor for good, and makes the others faster and harder hitting.
 

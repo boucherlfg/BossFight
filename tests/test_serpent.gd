@@ -167,6 +167,31 @@ func test_a_tail_slam_covers_its_strip() -> void:
 	arena.free()
 
 
+func test_a_fallen_tail_stays_and_blocks_the_way() -> void:
+	var arena := _arena()
+	arena.kills = 2
+	var head := arena.heads[0]
+	head.attack = Strike.TAIL
+	head.state = "linger"
+	head.left = SerpentHead.TAIL_STAY / arena._haste()
+	head.span = head.left
+	head.at = Vector2(560, -100)
+	head.to = Vector2(560, 800)
+	check(head.left >= 2.0, "a couple of seconds, even at its fastest")
+	for i in 30:
+		arena.step(0.05, Vector2.RIGHT, false)
+	check_eq(arena.player_position.x, 560.0 - SerpentHead.TAIL_SOLID, "stopped by it")
+	arena.stats.dash = true
+	for i in 10:
+		arena.step(0.05, Vector2.RIGHT, false, i == 0)
+	check(arena.player_position.x < 560.0, "no rolling through either")
+	_wait(arena, 2.0)
+	for i in 20:
+		arena.step(0.05, Vector2.RIGHT, false)
+	check(arena.player_position.x > 560.0, "gone with its head")
+	arena.free()
+
+
 func test_a_wave_spares_only_those_in_its_gap() -> void:
 	var arena := _arena()
 	var head := arena.heads[0]
@@ -181,6 +206,7 @@ func test_a_wave_spares_only_those_in_its_gap() -> void:
 	arena.player_position = Vector2(480, head.at.y + (70.0 if head.at.y <= 354 else -70.0))
 	_wait(arena, 4.0)
 	check_eq(arena.player_health.points, 1000 - SerpentHead.WAVE_DAMAGE, "caught once")
+	check((arena.player_position.x - 480.0) * head.wave_dir > 200.0, "and carried away")
 	arena.free()
 
 
