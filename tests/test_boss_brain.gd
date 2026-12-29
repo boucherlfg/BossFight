@@ -73,9 +73,11 @@ func _next_strike(brain: BossBrain, boss: Vector2, player: Vector2, enraged: boo
 func test_three_meteors_fall_apart_from_each_other() -> void:
 	var brain := BossBrain.new()
 	brain.random.seed = 7
+	var player := Vector2(300, 200)
 	while brain.attack != BossBrain.Attack.METEOR:
-		_finish_phase(brain, Vector2.ZERO)
+		_finish_phase(brain, player)
 	check_eq(brain.meteors.size(), 3, "three")
+	check_eq(brain.meteors[0], player, "one on the player")
 	for i in 3:
 		check(brain.bounds.has_point(brain.meteors[i]), "inside the arena")
 		check(brain.hits(brain.meteors[i], 14.0), "each one hurts")
@@ -106,3 +108,12 @@ func test_enraged_meteors_fall_in_three_waves() -> void:
 		waves.append(brain.meteors.duplicate())
 	check_eq(waves.size(), 3, "three waves")
 	check(waves[0] != waves[1] and waves[1] != waves[2], "new places each time")
+
+
+func test_each_wave_aims_one_meteor_where_the_player_is_then() -> void:
+	var brain := BossBrain.new()
+	while _next_strike(brain, BOSS, Vector2.ZERO, true) != BossBrain.Attack.METEOR:
+		pass
+	for player: Vector2 in [Vector2(200, 150), Vector2(700, 400)]:
+		_next_strike(brain, BOSS, player, true)
+		check_eq(brain.meteors[0], player, "follows the player")

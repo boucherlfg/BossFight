@@ -106,11 +106,14 @@ func _aim(boss: Vector2, player: Vector2) -> void:
 		_scatter_meteors()
 
 
-## Random spots, kept apart where possible so that they cover more ground.
+## One on the player, the rest at random spots, kept apart where possible so that
+## they cover more ground.
 func _scatter_meteors() -> void:
 	meteors.clear()
 	var area := bounds.grow(-METEOR_RADIUS / 2)
-	for i in METEOR_COUNT:
+	# The first is aimed, as locked in at windup.
+	meteors.append(target)
+	for i in METEOR_COUNT - 1:
 		var spot := Vector2.ZERO
 		for attempt in 20:
 			spot = Vector2(random.randf_range(area.position.x, area.end.x),
