@@ -1,0 +1,112 @@
+extends "res://tests/test_case.gd"
+
+const Arena := preload("res://scripts/arena.gd")
+const SkillTree := preload("res://scripts/skill_tree.gd")
+
+
+func _arena(stats: Dictionary = SkillTree.new().stats()) -> Arena:
+	var arena := Arena.new()
+	arena.stats = stats
+	tree.root.add_child(arena)
+	arena.set_process(false)
+	return arena
+
+
+func _maxed_stats() -> Dictionary:
+	var skills := SkillTree.new()
+	for id: String in SkillTree.SKILLS:
+		skills.levels[id] = SkillTree.SKILLS[id].max
+	return skills.stats()
+
+
+## A player who never leaves the boss's side and cannot be hurt, except by rage.
+func _fight_perfectly(arena: Arena) -> void:
+	arena.safe_time = 1000.0
+	while not arena.is_over():
+		arena.player_position = arena.boss_position + Vector2(-60, 0)
+		arena.step(1.0 / 60.0, Vector2.ZERO, true)
+
+
+func test_boss_cannot_be_beaten_without_upgrades() -> void:
+	var arena := _arena()
+	_fight_perfectly(arena)
+	check(not arena.boss_health.is_dead(), "boss survives")
+	check(arena.player_health.is_dead(), "rage kills the player")
+	check(arena.damage_dealt > 0, "but damage was dealt")
+	arena.free()
+
+
+func test_boss_can_be_beaten_fully_upgraded() -> void:
+	var arena := _arena(_maxed_stats())
+	_fight_perfectly(arena)
+	check(arena.boss_health.is_dead(), "boss dies")
+	check_eq(arena.damage_dealt, Arena.BOSS_HEALTH, "no overkill counted")
+	arena.free()
+
+
+func test_player_moves_and_stays_in_arena() -> void:
+	var arena := _arena()
+	arena.step(100.0, Vector2.LEFT, false)
+	check_eq(arena.player_position.x, Arena.BOUNDS.position.x + Arena.PLAYER_RADIUS, "clamped")
+	arena.free()
+
+
+func test_attack_needs_range_and_cooldown() -> void:
+	var arena := _arena()
+	arena.step(0.01, Vector2.ZERO, true)
+	check_eq(arena.damage_dealt, 0, "too far to hit")
+	arena.player_position = arena.boss_position + Vector2(-60, 0)
+	arena.step(0.01, Vector2.ZERO, true)
+	arena.step(0.01, Vector2.ZERO, true)
+	check_eq(arena.damage_dealt, 10, "one hit per cooldown")
+	arena.free()
+
+
+func test_standing_still_is_punished() -> void:
+	var arena := _arena()
+	for i in 20:
+		arena.step(0.1, Vector2.ZERO, false)
+	check(arena.player_health.points < 100, "got hit")
+	arena.free()
+
+
+func test_armor_reduces_damage() -> void:
+	var arena := _arena(_maxed_stats())
+	arena.hurt_player(60)
+	check_eq(arena.player_health.points, 220 - 42, "30% less")
+	arena.free()
+
+
+func test_second_wind_saves_once() -> void:
+	var arena := _arena(_maxed_stats())
+	arena.hurt_player(9999)
+	check_eq(arena.player_health.points, 110, "revived at half")
+	arena.safe_time = 0.0
+	arena.hurt_player(9999)
+	check(arena.is_over(), "dead the second time")
+	arena.free()
+
+
+func test_dash_needs_the_skill_and_dodges() -> void:
+	var plain := _arena()
+	plain.step(0.01, Vector2.RIGHT, false, true)
+	check_eq(plain.dash_time, 0.0, "locked")
+	plain.free()
+	var arena := _arena(_maxed_stats())
+	arena.step(0.01, Vector2.RIGHT, false, true)
+	arena.hurt_player(50)
+	check_eq(arena.player_health.points, 220, "invulnerable while dashing")
+	arena.free()
+
+
+func test_finishing_reports_damage_once() -> void:
+	var arena := _arena()
+	var reports: Array = []
+	arena.finished.connect(func(damage: int) -> void: reports.append(damage))
+	arena.player_position = arena.boss_position + Vector2(-60, 0)
+	arena.step(0.01, Vector2.ZERO, true)
+	arena.give_up()
+	arena.give_up()
+	arena.step(0.1, Vector2.ZERO, true)
+	check_eq(reports, [10], "one report")
+	arena.free()

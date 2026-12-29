@@ -1,0 +1,32 @@
+extends RefCounted
+## Stores progression as JSON. On the web, user:// persists in the browser.
+
+const SkillTree := preload("res://scripts/skill_tree.gd")
+
+
+static func save_tree(tree: SkillTree, path: String) -> void:
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	if file == null:
+		push_warning("Cannot write save: %s" % path)
+		return
+	file.store_string(JSON.stringify({"essence": tree.essence, "levels": tree.levels}))
+
+
+## A missing or damaged save gives a fresh tree.
+static func load_tree(path: String) -> SkillTree:
+	var tree := SkillTree.new()
+	if not FileAccess.file_exists(path):
+		return tree
+	var json := JSON.new()
+	if json.parse(FileAccess.get_file_as_string(path)) != OK or not json.data is Dictionary:
+		return tree
+	var essence: Variant = json.data.get("essence")
+	if essence is float:
+		tree.essence = maxi(int(essence), 0)
+	var levels: Variant = json.data.get("levels")
+	if levels is Dictionary:
+		for id: String in SkillTree.SKILLS:
+			var value: Variant = levels.get(id)
+			if value is float:
+				tree.levels[id] = clampi(int(value), 0, SkillTree.SKILLS[id].max)
+	return tree
