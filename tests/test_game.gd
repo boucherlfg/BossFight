@@ -38,14 +38,14 @@ func test_enter_temple_die_return_and_buy() -> void:
 
 	game._process(Game.RESULT_TIME + 0.1)
 	check(game.camp != null and game.arena == null, "back at camp")
-	check_eq(game.camp.relics, 150, "relics shown")
+	check_eq(game.skill_tree.essence, 150, "relics banked")
 
 	game.show_tree()
 	game.screen.buttons["vitality"].pressed.emit()
 	check_eq(SaveGame.load_tree(PATH).level("vitality"), 1, "purchase saved")
 	game.screen.back_button.pressed.emit()
 	check(game.screen == null and game.camp.visible, "tree closed")
-	check_eq(game.camp.relics, 100, "relics spent")
+	check_eq(game.skill_tree.essence, 100, "relics spent")
 
 	game.start_fight()
 	check_eq(game.arena.player_health.max_points, 110, "upgrade applied")

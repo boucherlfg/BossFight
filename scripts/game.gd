@@ -56,7 +56,6 @@ func show_camp() -> void:
 	camp.forest = skill_tree.guardian_beaten
 	camp.has_core = skill_tree.cores() > 0
 	camp.summary = _summary
-	camp.relics = skill_tree.essence
 	camp.move_speed = skill_tree.stats().speed
 	camp.stats = skill_tree.stats()
 	camp.shop_requested.connect(show_tree)
@@ -88,7 +87,6 @@ func show_tree() -> void:
 func close_tree() -> void:
 	screen.queue_free()
 	screen = null
-	camp.relics = skill_tree.essence
 	camp.has_core = skill_tree.cores() > 0
 	camp.move_speed = skill_tree.stats().speed
 	camp.set_stats(skill_tree.stats())

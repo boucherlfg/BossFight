@@ -147,7 +147,6 @@ func test_rolling_works_at_camp() -> void:
 	camp.free()
 
 
-func test_the_corners_hold_the_relics_and_the_cooldowns() -> void:
-	check(Camp.RELICS_AT.x < 20 and Camp.RELICS_AT.y < 30, "relics top left")
+func test_the_cooldowns_sit_under_the_health_bar() -> void:
 	var icons := Practice.ABILITIES_AT
-	check(icons.x < 20 and icons.y > 470 and icons.y + 42 <= 540, "icons bottom left, on screen")
+	check(icons.x == 20 and icons.y >= 42 and icons.y < 60, "just below it")
