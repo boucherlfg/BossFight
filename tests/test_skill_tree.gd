@@ -5,10 +5,10 @@ const SkillTree := preload("res://scripts/skill_tree.gd")
 
 func test_buying_costs_essence_and_raises_the_price() -> void:
 	var skills := SkillTree.new()
-	skills.essence = 350
+	skills.essence = 175
 	check(skills.buy("blade"), "first level")
 	check(skills.buy("blade"), "second level")
-	check_eq(skills.essence, 50, "paid 100 then 200")
+	check_eq(skills.essence, 25, "paid 50 then 100")
 	check(not skills.buy("blade"), "cannot afford the third")
 	check_eq(skills.stats().damage, 26, "damage")
 
@@ -57,5 +57,5 @@ func test_every_step_down_the_tree_costs_more() -> void:
 		var parent: String = SkillTree.SKILLS[id].requires
 		if parent != "":
 			check(skills.cost(id) > skills.cost(parent), id)
-	check_eq(skills.cost("blade"), 100, "first step")
-	check_eq(skills.cost("frenzy"), 2000, "fifth step")
+	check_eq(skills.cost("blade"), 50, "first step")
+	check_eq(skills.cost("frenzy"), 1000, "fifth step")

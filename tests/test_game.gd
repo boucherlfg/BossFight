@@ -45,7 +45,7 @@ func test_enter_temple_die_return_and_buy() -> void:
 	check_eq(SaveGame.load_tree(PATH).level("vitality"), 1, "purchase saved")
 	game.screen.back_button.pressed.emit()
 	check(game.screen == null and game.camp.visible, "tree closed")
-	check_eq(game.camp.relics, 50, "relics spent")
+	check_eq(game.camp.relics, 100, "relics spent")
 
 	game.start_fight()
 	check_eq(game.arena.player_health.max_points, 110, "upgrade applied")
