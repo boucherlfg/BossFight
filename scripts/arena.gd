@@ -15,6 +15,8 @@ const Art := preload("res://scripts/art.gd")
 const BOUNDS := Rect2(20, 60, 920, 460)
 ## Both bars are 300 by 18. The boss bar leaves the corner to the two icons.
 const BOSS_BAR := Vector2(550, 24)
+## The cooldown icons, under the player's health.
+const ABILITIES_AT := Vector2(20, 50)
 const PLAYER_RADIUS := 14.0
 const BOSS_RADIUS := 40.0
 const BOSS_HEALTH := 3000
@@ -514,10 +516,7 @@ func _draw_player() -> void:
 func _draw_hud() -> void:
 	_draw_bar(Vector2(20, 24), player_health.ratio(), Color(0.45, 0.75, 0.3))
 	_draw_bar(BOSS_BAR, boss_health.ratio(), Color(0.85, 0.35, 0.2))
-	if stats.dash:
-		for i: int in stats.dash_charges:
-			draw_circle(Vector2(28 + i * 18, 51), 6,
-				Color(0.95, 0.8, 0.35) if i < dash_charges else Color(0.3, 0.3, 0.3))
+	Art.abilities(self, touch.abilities(), ABILITIES_AT)
 	_draw_text("Rage in %d" % ceili(maxf(rage_limit - elapsed, 0.0)), 40, 20)
 	var tally := "Damage: %d" % damage_dealt
 	if bonus_relics > 0:

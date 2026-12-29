@@ -68,6 +68,20 @@ func is_attacking() -> bool:
 	return attack_finger != -1
 
 
+## The abilities in hand and how recharged each is, for the icons in the corner.
+func abilities() -> Array[Dictionary]:
+	var list: Array[Dictionary] = [{"icon": "whip", "fraction": ready_fraction,
+		"ready": ready_fraction >= 0.98, "count": 0}]
+	if dash_unlocked:
+		list.append({"icon": "roll", "fraction": dash_fraction, "ready": dash_ready,
+			"count": dash_count})
+	if power_label != "":
+		var icons := {"BURST": "ember", "GUST": "gale", "SPIRIT": "spirit"}
+		list.append({"icon": icons[power_label], "fraction": power_fraction,
+			"ready": power_ready, "count": 0})
+	return list
+
+
 ## True once per tap on the dash button.
 func take_dash() -> bool:
 	var pressed := _dash_pressed

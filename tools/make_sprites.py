@@ -641,7 +641,59 @@ def dummy():
     return image
 
 
+def ability_icon(draw):
+    """An 11x11 symbol for the cooldown icons, saved at three times the size."""
+    image = Image.new("RGBA", (11, 11))
+    draw(ImageDraw.Draw(image))
+    return image.resize((33, 33), Image.NEAREST)
+
+
+def icon_whip():
+    def draw(d):
+        d.line([(1, 9), (3, 7)], fill=(122, 82, 44, 255), width=2)
+        d.line([(4, 6), (8, 2), (10, 3), (10, 6), (8, 8), (6, 7)], fill=(232, 190, 110, 255))
+    return ability_icon(draw)
+
+
+def icon_roll():
+    def draw(d):
+        white = (240, 232, 200, 255)
+        d.arc([2, 1, 10, 9], 200, 100, fill=white)
+        d.polygon([(2, 2), (2, 6), (5, 5)], fill=white)
+        for y in (8, 10):
+            d.line([(0, y), (4, y)], fill=white)
+    return ability_icon(draw)
+
+
+def icon_ember():
+    def draw(d):
+        d.polygon([(5, 0), (8, 4), (9, 7), (7, 10), (3, 10), (1, 7), (2, 4), (4, 5)],
+                  fill=(232, 98, 40, 255), outline=INK)
+        d.polygon([(5, 5), (7, 8), (5, 9), (3, 8)], fill=(255, 214, 90, 255))
+    return ability_icon(draw)
+
+
+def icon_gale():
+    def draw(d):
+        air = (190, 250, 240, 255)
+        d.line([(0, 3), (7, 3), (8, 2), (7, 1), (6, 1)], fill=air)
+        d.line([(0, 5), (9, 5), (10, 6), (9, 7), (8, 7)], fill=air)
+        d.line([(0, 8), (5, 8), (6, 9), (5, 10), (4, 10)], fill=air)
+    return ability_icon(draw)
+
+
+def icon_spirit():
+    def draw(d):
+        d.polygon([(3, 1), (7, 1), (9, 4), (9, 10), (7, 8), (5, 10), (3, 8), (1, 10), (1, 4)],
+                  fill=(200, 236, 255, 255), outline=INK)
+        for x in (4, 6):
+            d.line([(x, 4), (x, 5)], fill=INK)
+    return ability_icon(draw)
+
+
 SPRITES = {
+    "icon_whip": icon_whip, "icon_roll": icon_roll, "icon_ember": icon_ember,
+    "icon_gale": icon_gale, "icon_spirit": icon_spirit,
     "dummy": dummy,
     "menu": menu_icon,
     "door": door,

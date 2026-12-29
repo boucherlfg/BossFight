@@ -26,6 +26,12 @@ const THORNS := preload("res://assets/thorns.png")
 const CORE := preload("res://assets/core.png")
 const DOOR := preload("res://assets/door.png")
 const DUMMY := preload("res://assets/dummy.png")
+const ICONS := {
+	"whip": preload("res://assets/icon_whip.png"), "roll": preload("res://assets/icon_roll.png"),
+	"ember": preload("res://assets/icon_ember.png"), "gale": preload("res://assets/icon_gale.png"),
+	"spirit": preload("res://assets/icon_spirit.png"),
+}
+const ICON_SIZE := 42.0
 const FOREST_ARENA := preload("res://assets/forest_arena.png")
 const FOREST_CAMP := preload("res://assets/forest_camp.png")
 
@@ -90,6 +96,30 @@ static func door(canvas: CanvasItem, at: Vector2) -> void:
 static func dummy(canvas: CanvasItem, at: Vector2, shake: float) -> void:
 	_shadow(canvas, at + Vector2(0, 30), 16)
 	_sprite(canvas, DUMMY, 1, 0, at + Vector2(shake, 0))
+
+
+## A row of icons, each filling from the bottom as its ability recharges. See
+## TouchControls.abilities() for the list.
+static func abilities(canvas: CanvasItem, list: Array[Dictionary], at: Vector2) -> void:
+	for i in list.size():
+		var ability := list[i]
+		var box := Rect2(at + Vector2(i * (ICON_SIZE + 6), 0), Vector2(ICON_SIZE, ICON_SIZE))
+		canvas.draw_rect(box, Color(0, 0, 0, 0.65))
+		var height: float = ICON_SIZE * clampf(ability.fraction, 0.0, 1.0)
+		canvas.draw_rect(Rect2(box.position + Vector2(0, ICON_SIZE - height),
+			Vector2(ICON_SIZE, height)),
+			Color(0.75, 0.55, 0.2, 0.85) if ability.ready else Color(0.45, 0.4, 0.35, 0.7))
+		var icon: Texture2D = ICONS[ability.icon]
+		canvas.draw_texture(icon, box.get_center() - icon.get_size() / 2,
+			Color.WHITE if ability.ready else Color(0.65, 0.65, 0.65))
+		canvas.draw_rect(box, Color(1.0, 0.85, 0.45) if ability.ready
+			else Color(0.4, 0.35, 0.3), false, 2.0)
+		if ability.count > 1:
+			var corner := box.end - Vector2(12, 3)
+			canvas.draw_string_outline(ThemeDB.fallback_font, corner, str(ability.count),
+				HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 4, Color.BLACK)
+			canvas.draw_string(ThemeDB.fallback_font, corner, str(ability.count),
+				HORIZONTAL_ALIGNMENT_LEFT, -1, 15)
 
 
 static func old_man(canvas: CanvasItem, at: Vector2, time: float) -> void:

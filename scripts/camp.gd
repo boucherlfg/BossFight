@@ -198,6 +198,7 @@ func _draw() -> void:
 	_draw_practice()
 
 	_draw_text("Relics: %d" % relics, Vector2(160, 30), 20)
+	Art.abilities(self, touch.abilities(), Practice.ABILITIES_AT)
 	if summary != "":
 		_draw_text(summary, Vector2(400, 525), 18)
 	if is_near_old_man():

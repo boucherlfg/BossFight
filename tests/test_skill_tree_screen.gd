@@ -154,3 +154,13 @@ func test_every_powers_subtree_is_tidy() -> void:
 				for node: Button in nodes:
 					check(not Rect2(node.position, node.size).grow(-3).intersects(segment), id)
 		screen.free()
+
+
+func test_the_tree_is_centred() -> void:
+	for levels: Dictionary in [{}, WIDE, _everything()]:
+		var screen := _screen(levels)
+		var content := screen.content_rect()
+		var right := SkillTreeScreen.VIEW.size.x - content.end.x
+		check(absf(content.position.x - right) <= 1.0, "same margin on both sides")
+		check(screen.trunk_x > 0.0, "trunk on screen")
+		screen.free()

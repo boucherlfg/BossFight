@@ -48,9 +48,8 @@ const SPACING := Vector2(235, 110)
 ## The part of the screen that shows the tree, between the title and BACK.
 const VIEW := Rect2(0, 68, 960, 402)
 const MARGIN := 20.0
-## The first column leaves room on its left for the trunk.
-const LEFT := 35.0
-const TRUNK_X := 17.0
+## The trunk runs this far to the left of the leftmost skill.
+const TRUNK_GAP := 18.0
 ## A press that moves further than this is a drag, not a purchase.
 const DRAG_THRESHOLD := 10.0
 const KEY_PAN := 80.0
@@ -63,6 +62,8 @@ var root_button: Button
 var back_button: Button
 ## Holds the buttons and links; panning moves it.
 var canvas: Control
+## Where the trunk runs; it moves as the tree is centred.
+var trunk_x := 0.0
 var _essence_label: Label
 var _pressing := false
 var _dragged := false
@@ -119,15 +120,26 @@ func _arrange() -> void:
 			# Row 0 of the canvas belongs to the explorer.
 			var cell := Vector2i(LAYOUT[id].x, rows.find(LAYOUT[id].y) + 1)
 			buttons[id].position = cell_position(cell)
+	_center()
 	# A control is only drawn while its own rectangle is on screen, so the canvas
 	# must cover the whole tree for the links to stay visible while scrolling.
 	canvas.size = Vector2(VIEW.size.x, content_rect().end.y + MARGIN)
 	canvas.queue_redraw()
 
 
-## Where a cell sits on the canvas, before any scrolling.
+## Slides what is visible to the middle of the screen, however wide it is.
+func _center() -> void:
+	var content := content_rect()
+	var shift := Vector2(roundf((VIEW.size.x - content.size.x) / 2 - content.position.x), 0)
+	root_button.position += shift
+	for button: Button in buttons.values():
+		button.position += shift
+	trunk_x = content.position.x + shift.x - TRUNK_GAP
+
+
+## Where a cell sits on the canvas, before centring and scrolling.
 static func cell_position(cell: Vector2i) -> Vector2:
-	return Vector2(LEFT, MARGIN) + Vector2(cell) * SPACING
+	return Vector2(0, MARGIN) + Vector2(cell) * SPACING
 
 
 ## The smallest rectangle around every visible button, on the canvas.
@@ -210,7 +222,7 @@ func link_points(id: String) -> PackedVector2Array:
 	if parent == "" and buttons[id].position.y > root_button.position.y + SPACING.y:
 		var side := root_button.position + Vector2(0, BUTTON_SIZE.y / 2)
 		return PackedVector2Array(
-			[side, Vector2(TRUNK_X, side.y), Vector2(TRUNK_X, middle), Vector2(to.x, middle), to])
+			[side, Vector2(trunk_x, side.y), Vector2(trunk_x, middle), Vector2(to.x, middle), to])
 	var above: Button = root_button if parent == "" else buttons[parent]
 	var from := above.position + Vector2(BUTTON_SIZE.x / 2, BUTTON_SIZE.y)
 	return PackedVector2Array([from, Vector2(from.x, middle), Vector2(to.x, middle), to])

@@ -106,3 +106,20 @@ func test_roll_button_fills_as_the_roll_recharges() -> void:
 	arena.step(arena.stats.dash_cooldown, Vector2.ZERO, false)
 	check_eq(arena.touch.dash_fraction, 1.0, "full again")
 	arena.free()
+
+
+func test_cooldown_icons_follow_the_abilities() -> void:
+	var arena := Arena.new()
+	arena.stats.dash = true
+	tree.root.add_child(arena)
+	arena.set_process(false)
+	arena.step(0.01, Vector2.ZERO, false)
+	var list := arena.touch.abilities()
+	check_eq(list.map(func(a: Dictionary) -> String: return a.icon), ["whip", "roll"], "owned only")
+	check(list[1].ready, "roll ready")
+	arena.step(0.01, Vector2.RIGHT, false, true)
+	list = arena.touch.abilities()
+	check(not list[1].ready and list[1].fraction < 0.01, "roll used")
+	arena.touch.power_label = "GUST"
+	check_eq(arena.touch.abilities()[2].icon, "gale", "the power too")
+	arena.free()
