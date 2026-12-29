@@ -10,14 +10,26 @@ const SkillTree := preload("res://scripts/skill_tree.gd")
 
 ## Grid cell (column, row) of every skill. Requirements are drawn as links.
 const LAYOUT := {
-	"blade": Vector2i(0, 0), "haste": Vector2i(0, 1), "greed": Vector2i(0, 2),
-	"razor": Vector2i(0, 3), "frenzy": Vector2i(0, 4),
-	"vitality": Vector2i(1, 0), "armor": Vector2i(1, 1), "revive": Vector2i(1, 2),
-	"speed": Vector2i(2, 0), "dash": Vector2i(2, 1), "reach": Vector2i(2, 2),
-	"dash_cooldown": Vector2i(3, 1), "dash_charges": Vector2i(3, 2), "dash_damage": Vector2i(3, 3),
-	"ember_burn": Vector2i(4, 0), "ember_trail": Vector2i(4, 1), "ember_burst": Vector2i(4, 2),
-	"gale_stun": Vector2i(4, 0), "gale_multi": Vector2i(4, 1), "gale_focus": Vector2i(4, 2),
-	"spirit_uses": Vector2i(4, 0), "spirit_hp": Vector2i(4, 1), "spirit_damage": Vector2i(4, 2),
+	# Offense.
+	"crit_chance": Vector2i(0, 1), "crit_power": Vector2i(0, 2),
+	"blade": Vector2i(1, 0), "haste": Vector2i(1, 1), "greed": Vector2i(1, 2),
+	"razor": Vector2i(1, 3), "frenzy": Vector2i(1, 4),
+	"combo_power": Vector2i(2, 2), "combo_max": Vector2i(2, 3), "combo_time": Vector2i(2, 4),
+	# Survival.
+	"stand_health": Vector2i(3, 1), "stand_damage": Vector2i(3, 2), "stand_resist": Vector2i(3, 3),
+	"vitality": Vector2i(4, 0), "armor": Vector2i(4, 1), "revive": Vector2i(4, 2),
+	"hourglass": Vector2i(4, 3),
+	"bandage_hits": Vector2i(5, 1), "bandage_heal": Vector2i(5, 2),
+	"ward_block": Vector2i(5, 3), "ward_chance": Vector2i(5, 4),
+	# Movement.
+	"perfect_damage": Vector2i(6, 2), "perfect_window": Vector2i(6, 3),
+	"speed": Vector2i(7, 0), "dash": Vector2i(7, 1), "reach": Vector2i(7, 2),
+	"weak_damage": Vector2i(7, 3), "weak_time": Vector2i(7, 4),
+	"dash_cooldown": Vector2i(8, 1), "dash_charges": Vector2i(8, 2), "dash_damage": Vector2i(8, 3),
+	# The core's power.
+	"ember_burn": Vector2i(9, 0), "ember_trail": Vector2i(9, 1), "ember_burst": Vector2i(9, 2),
+	"gale_stun": Vector2i(9, 0), "gale_multi": Vector2i(9, 1), "gale_focus": Vector2i(9, 2),
+	"spirit_uses": Vector2i(9, 0), "spirit_hp": Vector2i(9, 1), "spirit_damage": Vector2i(9, 2),
 }
 const BUTTON_SIZE := Vector2(215, 84)
 const SPACING := Vector2(235, 110)
@@ -68,6 +80,8 @@ func _ready() -> void:
 	back_button.pressed.connect(func() -> void: close_requested.emit())
 	add_child(back_button)
 	refresh()
+	# Open on the middle of the tree: health, with a branch on each side.
+	pan(Vector2(VIEW.size.x / 2 - (buttons.vitality.position.x + BUTTON_SIZE.x / 2), 0))
 
 
 ## Where a cell sits on the canvas, before any panning.

@@ -20,6 +20,10 @@ const RAGE_TIME := 60.0
 const DASH_TIME := 0.15
 const DASH_SPEED_FACTOR := 4.0
 const REVIVE_SAFE_TIME := 1.5
+## A perfect roll: the next hit is stronger, and an impact is left behind.
+const PERFECT_BOOST := 1.5
+const IMPACT_DELAY := 0.25
+const IMPACT_RADIUS := 150.0
 ## How long each animation lasts, in seconds.
 const EFFECT_TIME := {"whip": 0.2, "strike": 0.2, "slam": 0.45, "charge": 0.22, "boulder": 0.45, "hurt": 0.3}
 
@@ -42,6 +46,20 @@ var touch: TouchControls
 var boss_max_health := BOSS_HEALTH
 var rage_time := RAGE_TIME
 var boss_radius := BOSS_RADIUS
+## Rage time of this run, with the hourglass.
+var rage_limit: float
+## Replaceable so that tests can pick the outcome of chances.
+var rng := RandomNumberGenerator.new()
+var combo: int
+var combo_left: float
+var bandage_count: int
+var weak_left: float
+var boosted: bool
+## {pos, left}, or empty: the impact a perfect roll leaves behind.
+var impact := {}
+var _roll_from: Vector2
+var _roll_age: float
+var _roll_rewarded: bool
 var player_position: Vector2
 var boss_position: Vector2
 var player_health: Health
@@ -92,6 +110,16 @@ func reset() -> void:
 	safe_time = 0.0
 	touch.ready_fraction = 1.0
 	_reported = false
+	rage_limit = rage_time + stats.extra_time
+	combo = 0
+	combo_left = 0.0
+	bandage_count = 0
+	weak_left = 0.0
+	boosted = false
+	impact = {}
+	_roll_from = Vector2.ZERO
+	_roll_age = 100.0
+	_roll_rewarded = true
 	effects.clear()
 	anim_time = 0.0
 	facing = 1.0
@@ -130,6 +158,11 @@ func step(delta: float, direction: Vector2, attacking: bool, dashing: bool = fal
 	elapsed += delta
 	attack_cooldown = maxf(attack_cooldown - delta, 0.0)
 	_recharge_dash(delta)
+	_roll_age += delta
+	weak_left = maxf(weak_left - delta, 0.0)
+	combo_left = maxf(combo_left - delta, 0.0)
+	if combo_left == 0.0:
+		combo = 0
 	safe_time = maxf(safe_time - delta, 0.0)
 
 	_move_player(delta, direction, dashing)
@@ -140,7 +173,9 @@ func step(delta: float, direction: Vector2, attacking: bool, dashing: bool = fal
 	touch.queue_redraw()
 	if not boss_health.is_dead():
 		_update_boss(delta)
-	if elapsed >= rage_time and not boss_health.is_dead():
+	if not boss_health.is_dead():
+		_update_impact(delta)
+	if elapsed >= rage_limit and not boss_health.is_dead():
 		# The rage ignores armor, dashes and revives.
 		player_health.damage(player_health.points)
 
@@ -152,8 +187,16 @@ func step(delta: float, direction: Vector2, attacking: bool, dashing: bool = fal
 func hurt_player(amount: int) -> void:
 	if dash_time > 0.0 or safe_time > 0.0:
 		return
+	var taken: float = amount * (1.0 - stats.armor)
+	if in_last_stand():
+		taken *= 1.0 - stats.stand_resist
+	if rng.randf() < stats.ward_chance:
+		taken *= 1.0 - stats.ward_block
+		_add_effect("strike", player_position, player_position)
+	if roundi(taken) == 0:
+		return
 	_add_effect("hurt", player_position, player_position)
-	player_health.damage(roundi(amount * (1.0 - stats.armor)))
+	player_health.damage(roundi(taken))
 	if player_health.is_dead() and revives_left > 0:
 		revives_left -= 1
 		player_health.points = player_health.max_points / 2
@@ -188,6 +231,9 @@ func _move_player(delta: float, direction: Vector2, dashing: bool) -> void:
 		dash_charges -= 1
 		dash_time = DASH_TIME
 		_dash_has_hit = false
+		_roll_from = player_position
+		_roll_age = 0.0
+		_roll_rewarded = false
 		_dash_direction = direction.normalized()
 
 	var velocity: Vector2 = direction.limit_length(1.0) * stats.speed
@@ -208,14 +254,71 @@ func _attack() -> void:
 	var gap := player_position.distance_to(boss_position) - BOSS_RADIUS - PLAYER_RADIUS
 	if attack_cooldown > 0.0 or gap > stats.range:
 		return
-	_damage_boss(stats.damage)
+	_hit_boss(stats.damage)
 	attack_cooldown = stats.cooldown
 	facing = 1.0 if boss_position.x >= player_position.x else -1.0
 	var contact := boss_position + boss_position.direction_to(player_position) * BOSS_RADIUS * 0.6
 	_add_effect("whip", player_position, contact)
 
 
+func in_last_stand() -> bool:
+	return stats.stand_health > 0.0 and player_health.ratio() <= stats.stand_health + 0.001
+
+
+## A whip hit, with everything that raises it and everything it triggers.
+func _hit_boss(base: float) -> void:
+	var damage: float = base * (1.0 + stats.combo_step * combo)
+	if in_last_stand():
+		damage *= stats.stand_damage
+	if rng.randf() < stats.crit_chance:
+		damage *= stats.crit_multiplier
+	if boosted:
+		damage *= PERFECT_BOOST
+		boosted = false
+	_damage_boss(roundi(damage))
+	combo = mini(combo + 1, stats.combo_max)
+	combo_left = stats.combo_window
+	if stats.bandage_every > 0:
+		bandage_count += 1
+		if bandage_count >= stats.bandage_every:
+			bandage_count = 0
+			player_health.points = mini(
+				player_health.points + stats.bandage_heal, player_health.max_points)
+
+
+## The boss is exposed for a moment after each of its attacks.
+func _open_weak_point() -> void:
+	if stats.weak_bonus > 0.0:
+		weak_left = stats.weak_time
+
+
+## Call when an attack lands. covered_start: it would have hit where the roll began.
+func _check_perfect_roll(covered_start: bool, covered_now: bool) -> void:
+	var was_hit := covered_now and dash_time == 0.0 and safe_time == 0.0
+	if stats.perfect_damage == 0 or _roll_rewarded or not covered_start or was_hit \
+			or _roll_age > stats.perfect_window:
+		return
+	_roll_rewarded = true
+	boosted = true
+	dash_charges = mini(dash_charges + 1, stats.dash_charges)
+	impact = {"pos": _roll_from, "left": IMPACT_DELAY}
+
+
+func _update_impact(delta: float) -> void:
+	if impact.is_empty():
+		return
+	impact.left -= delta
+	if impact.left > 0.0:
+		return
+	_add_effect("slam", impact.pos, impact.pos)
+	if boss_position.distance_to(impact.pos) <= IMPACT_RADIUS + boss_radius:
+		_damage_boss(stats.perfect_damage)
+	impact = {}
+
+
 func _damage_boss(amount: int) -> void:
+	if weak_left > 0.0:
+		amount = roundi(amount * (1.0 + stats.weak_bonus))
 	var before := boss_health.points
 	boss_health.damage(amount)
 	damage_dealt += before - boss_health.points
@@ -249,8 +352,11 @@ func _update_boss(delta: float) -> void:
 			_add_effect("charge", boss_position, _clamp_to_arena(boss_brain.target, BOSS_RADIUS))
 		BossBrain.Attack.METEOR:
 			_add_effect("boulder", boss_brain.target, boss_brain.target)
+	_check_perfect_roll(boss_brain.hits(_roll_from, PLAYER_RADIUS),
+		boss_brain.hits(player_position, PLAYER_RADIUS))
 	if boss_brain.hits(player_position, PLAYER_RADIUS):
 		hurt_player(BossBrain.DAMAGE[landed])
+	_open_weak_point()
 	if landed == BossBrain.Attack.CHARGE:
 		boss_position = _clamp_to_arena(boss_brain.target, BOSS_RADIUS)
 
@@ -353,8 +459,18 @@ func _draw_hud() -> void:
 		for i: int in stats.dash_charges:
 			draw_circle(Vector2(28 + i * 18, 51), 6,
 				Color(0.95, 0.8, 0.35) if i < dash_charges else Color(0.3, 0.3, 0.3))
-	_draw_text("Rage in %d" % ceili(maxf(rage_time - elapsed, 0.0)), 40, 20)
+	_draw_text("Rage in %d" % ceili(maxf(rage_limit - elapsed, 0.0)), 40, 20)
 	_draw_text("Damage: %d" % damage_dealt, 80, 18)
+	var notes: Array[String] = []
+	if stats.combo_step > 0.0 and combo > 0:
+		notes.append("Combo x%d" % combo)
+	if weak_left > 0.0:
+		notes.append("WEAK POINT")
+	if in_last_stand():
+		notes.append("LAST STAND")
+	if boosted:
+		notes.append("PERFECT!")
+	_draw_text("   ".join(notes), 495, 18)
 	if is_over():
 		_draw_text("YOU WIN!" if boss_health.is_dead() else "You died", 270, 40)
 

@@ -29,9 +29,10 @@ func _move(screen: SkillTreeScreen, to: Vector2) -> void:
 
 func test_dragging_pans_and_does_not_buy() -> void:
 	var screen := _screen()
+	var start := screen.canvas.position.x
 	_mouse(screen, Vector2(600, 200), true)
 	_move(screen, Vector2(500, 200))
-	check_eq(screen.canvas.position.x, -100.0, "moved with the finger")
+	check_eq(screen.canvas.position.x, start - 100.0, "moved with the finger")
 	screen.buttons["blade"].pressed.emit()
 	check_eq(screen.skill_tree.level("blade"), 0, "not bought")
 	_mouse(screen, Vector2(500, 200), false)

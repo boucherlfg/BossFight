@@ -17,6 +17,23 @@ const SKILLS := {
 	"dash_cooldown": {"name": "Second Breath", "text": "roll cooldown -30%", "max": 3, "cost": 200, "requires": "dash"},
 	"dash_charges": {"name": "Tumbler", "text": "+1 roll charge", "max": 2, "cost": 400, "requires": "dash_cooldown"},
 	"dash_damage": {"name": "Battering Roll", "text": "+8 damage rolling into it", "max": 3, "cost": 300, "requires": "dash_charges"},
+	"crit_chance": {"name": "Lucky Strike", "text": "+10% critical chance", "max": 3, "cost": 300, "requires": "blade"},
+	"crit_power": {"name": "Critical Crack", "text": "critical x2, then +0.5", "max": 3, "cost": 400, "requires": "crit_chance"},
+	"combo_power": {"name": "Combo", "text": "+4% damage per combo", "max": 3, "cost": 300, "requires": "haste"},
+	"combo_max": {"name": "Long Chain", "text": "+3 max combo", "max": 3, "cost": 400, "requires": "combo_power"},
+	"combo_time": {"name": "Steady Rhythm", "text": "+0.5s before reset", "max": 3, "cost": 300, "requires": "combo_max"},
+	"stand_health": {"name": "Last Stand", "text": "starts 10% health higher", "max": 5, "cost": 200, "requires": "vitality"},
+	"stand_damage": {"name": "Desperation", "text": "+25% damage in last stand", "max": 3, "cost": 300, "requires": "stand_health"},
+	"stand_resist": {"name": "Iron Will", "text": "+15% resist in last stand", "max": 3, "cost": 300, "requires": "stand_damage"},
+	"bandage_hits": {"name": "Bandage", "text": "heal more often", "max": 3, "cost": 200, "requires": "vitality"},
+	"bandage_heal": {"name": "Clean Dressing", "text": "+3 health per bandage", "max": 3, "cost": 300, "requires": "bandage_hits"},
+	"ward_block": {"name": "Sacred Ward", "text": "blocks 50 / 75 / 100%", "max": 3, "cost": 400, "requires": "revive"},
+	"ward_chance": {"name": "Devotion", "text": "+10% ward chance", "max": 3, "cost": 300, "requires": "ward_block"},
+	"hourglass": {"name": "Old Man's Hourglass", "text": "+10s before rage", "max": 1, "cost": 1000, "requires": "revive"},
+	"perfect_damage": {"name": "Perfect Roll", "text": "+25 impact damage", "max": 3, "cost": 400, "requires": "dash"},
+	"perfect_window": {"name": "Keen Timing", "text": "+0.07s perfect window", "max": 3, "cost": 300, "requires": "perfect_damage"},
+	"weak_damage": {"name": "Weak Point", "text": "+25% after its attacks", "max": 3, "cost": 400, "requires": "reach"},
+	"weak_time": {"name": "Patient Eye", "text": "+0.4s weak point", "max": 3, "cost": 300, "requires": "weak_damage"},
 	"ember_burn": {"name": "Hotter Flame", "text": "+1 burn damage per stack", "max": 3, "cost": 200, "requires": "", "core": "ember"},
 	"ember_trail": {"name": "Fire Trail", "text": "rolls leave fire", "max": 3, "cost": 300, "requires": "ember_burn", "core": "ember"},
 	"ember_burst": {"name": "Inferno", "text": "+8 burst per stack", "max": 3, "cost": 300, "requires": "ember_trail", "core": "ember"},
@@ -91,6 +108,11 @@ func reward(damage_dealt: int) -> int:
 	return earned
 
 
+## Chance for the Sacred Ward to trigger: none until it is bought.
+func _ward_chance() -> float:
+	return 0.15 + 0.1 * level("ward_chance") if level("ward_block") > 0 else 0.0
+
+
 ## Player stats with every bought upgrade applied.
 func stats() -> Dictionary:
 	return {
@@ -105,6 +127,23 @@ func stats() -> Dictionary:
 		"dash_charges": 1 + level("dash_charges"),
 		"dash_damage": 8 * level("dash_damage"),
 		"range": 40.0 + 25.0 * level("reach"),
+		"crit_chance": 0.1 * level("crit_chance"),
+		"crit_multiplier": 2.0 + 0.5 * level("crit_power"),
+		"combo_step": 0.04 * level("combo_power"),
+		"combo_max": 3 + 3 * level("combo_max"),
+		"combo_window": 1.5 + 0.5 * level("combo_time"),
+		"stand_health": 0.1 * level("stand_health"),
+		"stand_damage": 1.25 + 0.25 * level("stand_damage"),
+		"stand_resist": 0.1 + 0.15 * level("stand_resist"),
+		"bandage_every": 14 - 2 * level("bandage_hits") if level("bandage_hits") > 0 else 0,
+		"bandage_heal": 3 + 3 * level("bandage_heal"),
+		"ward_chance": _ward_chance(),
+		"ward_block": [0.0, 0.5, 0.75, 1.0][level("ward_block")],
+		"extra_time": 10.0 * level("hourglass"),
+		"perfect_damage": 25 * level("perfect_damage"),
+		"perfect_window": 0.2 + 0.07 * level("perfect_window"),
+		"weak_bonus": 0.25 * level("weak_damage"),
+		"weak_time": 0.8 + 0.4 * level("weak_time"),
 		"core": core,
 		"burn_dps": 1 + level("ember_burn"),
 		"trail_dps": 6 * level("ember_trail"),

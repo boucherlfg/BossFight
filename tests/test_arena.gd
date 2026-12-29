@@ -16,7 +16,10 @@ func _maxed_stats() -> Dictionary:
 	var skills := SkillTree.new()
 	for id: String in SkillTree.SKILLS:
 		skills.levels[id] = SkillTree.SKILLS[id].max
-	return skills.stats()
+	var stats := skills.stats()
+	# No chance of blocking, so that damage can be checked exactly.
+	stats.ward_chance = 0.0
+	return stats
 
 
 ## A player who never leaves the boss's side and cannot be hurt, except by rage.

@@ -189,7 +189,7 @@ func _attack() -> void:
 		damage *= 1.0 + 0.25 * stats.multi
 		if idle_time >= 1.5:
 			damage *= 1.0 + 0.5 * stats.focus
-	_damage_boss(roundi(damage))
+	_hit_boss(damage)
 	if stats.core == "ember":
 		stacks = mini(stacks + 1, MAX_STACKS)
 		stack_time = STACK_TIME
@@ -284,6 +284,8 @@ func _update_hazards(delta: float) -> void:
 	var landed := hazards.filter(func(h: Dictionary) -> bool: return h.left <= 0.0)
 	hazards = hazards.filter(func(h: Dictionary) -> bool: return h.left > 0.0)
 	for hazard: Dictionary in landed:
+		_check_perfect_roll(_hazard_covers(hazard, _roll_from),
+			_hazard_covers(hazard, player_position))
 		if _hazard_covers(hazard, player_position):
 			hurt_player(hazard.damage)
 		if not spirit.is_empty() and _hazard_covers(hazard, spirit.pos):
@@ -301,6 +303,8 @@ func _update_hazards(delta: float) -> void:
 				_add_effect("slam", hazard.pos, hazard.pos)
 			_:
 				_add_effect("slam", hazard.pos, hazard.pos)
+	if not landed.is_empty() and hazards.is_empty():
+		_open_weak_point()
 
 
 func _update_thorns(delta: float) -> void:
