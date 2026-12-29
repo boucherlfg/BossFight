@@ -38,9 +38,16 @@ func test_faster_recharge() -> void:
 	var arena := _arena({"dash": 1, "dash_cooldown": 3})
 	_roll(arena)
 	check_eq(arena.dash_charges, 0, "used")
-	arena.step(0.3, Vector2.ZERO, false)
-	check_eq(arena.dash_charges, 1, "back in under half a second")
+	arena.step(0.9, Vector2.ZERO, false)
+	check_eq(arena.dash_charges, 1, "back after about a second")
 	arena.free()
+
+
+func test_cooldown_starts_at_three_seconds_and_drops_30_percent_a_level() -> void:
+	var skills := SkillTree.new()
+	for expected: float in [3.0, 2.1, 1.47, 1.029]:
+		check(is_equal_approx(skills.stats().dash_cooldown, expected), "%.3f s" % expected)
+		skills.levels["dash_cooldown"] = skills.level("dash_cooldown") + 1
 
 
 func test_charges_accumulate_and_return_one_at_a_time() -> void:
@@ -48,11 +55,11 @@ func test_charges_accumulate_and_return_one_at_a_time() -> void:
 	for i in 3:
 		_roll(arena)
 	check_eq(arena.dash_charges, 0, "three rolls in a row")
-	arena.step(1.0, Vector2.ZERO, false)
+	arena.step(2.5, Vector2.ZERO, false)
 	check_eq(arena.dash_charges, 1, "one back")
-	arena.step(1.2, Vector2.ZERO, false)
-	arena.step(1.2, Vector2.ZERO, false)
-	arena.step(1.2, Vector2.ZERO, false)
+	arena.step(3.0, Vector2.ZERO, false)
+	arena.step(3.0, Vector2.ZERO, false)
+	arena.step(3.0, Vector2.ZERO, false)
 	check_eq(arena.dash_charges, 3, "full, no more")
 	arena.free()
 
