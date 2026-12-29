@@ -1,5 +1,7 @@
 extends Control
-## The old man's skill tree: spend relics, then go back to camp.
+## The old man's skill tree: spend relics, then go back to camp. The tree can be
+## larger than the screen: drag it, use the wheel or the movement keys. The title
+## and the back button stay in place.
 
 signal close_requested
 signal purchased
@@ -16,17 +18,41 @@ const LAYOUT := {
 	"gale_stun": Vector2i(4, 0), "gale_multi": Vector2i(4, 1), "gale_focus": Vector2i(4, 2),
 	"spirit_uses": Vector2i(4, 0), "spirit_hp": Vector2i(4, 1), "spirit_damage": Vector2i(4, 2),
 }
-const BUTTON_SIZE := Vector2(180, 84)
+const BUTTON_SIZE := Vector2(215, 84)
+const SPACING := Vector2(235, 110)
+## The part of the screen that shows the tree, between the title and BACK.
+const VIEW := Rect2(0, 68, 960, 402)
+const MARGIN := 20.0
+## A press that moves further than this is a drag, not a purchase.
+const DRAG_THRESHOLD := 10.0
+const KEY_PAN := 80.0
 
 var skill_tree: SkillTree
 var buttons := {}
 var back_button: Button
+## Holds the buttons and links; panning moves it.
+var canvas: Control
 var _essence_label: Label
+var _pressing := false
+var _dragged := false
+var _press_at := Vector2.ZERO
+var _last_at := Vector2.ZERO
 
 
 func _ready() -> void:
 	size = Vector2(960, 540)
-	_add_label("\"What will you learn, child?\"", 12)
+	var view := Control.new()
+	view.position = VIEW.position
+	view.size = VIEW.size
+	view.clip_contents = true
+	view.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(view)
+	canvas = Control.new()
+	canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	canvas.draw.connect(_draw_links)
+	view.add_child(canvas)
+
+	_add_label("\"What will you learn, child?\"  (drag to look around)", 12)
 	_essence_label = _add_label("", 40)
 
 	for id: String in SkillTree.SKILLS:
@@ -43,23 +69,70 @@ func _ready() -> void:
 	refresh()
 
 
+## Where a cell sits on the canvas, before any panning.
 static func cell_position(cell: Vector2i) -> Vector2:
-	return Vector2(10 + cell.x * 190, 72 + cell.y * 101)
+	return Vector2(MARGIN, 4) + Vector2(cell) * SPACING
 
 
-func _draw() -> void:
-	draw_rect(Rect2(0, 0, 960, 540), Color.BLACK)
-	for id: String in SkillTree.SKILLS:
-		var parent: String = SkillTree.SKILLS[id].requires
-		if parent != "" and skill_tree.is_available(id):
-			var from := cell_position(LAYOUT[parent]) + BUTTON_SIZE / 2
-			var to := cell_position(LAYOUT[id]) + BUTTON_SIZE / 2
-			draw_line(from, to, Color(0.6, 0.5, 0.25), 3)
+## The smallest rectangle around every button, on the canvas.
+func content_rect() -> Rect2:
+	var content := Rect2()
+	for button: Button in buttons.values():
+		var area := Rect2(button.position, BUTTON_SIZE)
+		content = area if content.size == Vector2.ZERO else content.merge(area)
+	return content
+
+
+## Moves the tree, never further than what is needed to see its edges.
+func pan(by: Vector2) -> void:
+	var content := content_rect()
+	var lowest := (VIEW.size - content.end - Vector2(MARGIN, MARGIN)).min(Vector2.ZERO)
+	var highest := (Vector2(MARGIN, MARGIN) - content.position).max(Vector2.ZERO)
+	canvas.position = (canvas.position + by).clamp(lowest, highest)
+
+
+func _input(event: InputEvent) -> void:
+	# Touches arrive as mouse events too. This runs before the buttons see them.
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		_pressing = event.pressed and VIEW.has_point(event.position)
+		if event.pressed:
+			_dragged = false
+			_press_at = event.position
+			_last_at = event.position
+	elif event is InputEventMouseMotion and _pressing:
+		if not _dragged and event.position.distance_to(_press_at) > DRAG_THRESHOLD:
+			_dragged = true
+		if _dragged:
+			pan(event.position - _last_at)
+			_last_at = event.position
+	elif event is InputEventMouseButton and event.pressed:
+		var wheel := {
+			MOUSE_BUTTON_WHEEL_UP: Vector2.DOWN, MOUSE_BUTTON_WHEEL_DOWN: Vector2.UP,
+			MOUSE_BUTTON_WHEEL_LEFT: Vector2.RIGHT, MOUSE_BUTTON_WHEEL_RIGHT: Vector2.LEFT,
+		}
+		var step: Vector2 = wheel.get(event.button_index, Vector2.ZERO)
+		if event.shift_pressed:
+			step = Vector2(step.y, step.x)
+		pan(step * KEY_PAN / 2)
+	elif event is InputEventPanGesture:
+		pan(-event.delta * 20.0)
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if event.pressed and not event.echo and event.physical_keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_ESCAPE]:
-		close_requested.emit()
+	if not event.pressed:
+		return
+	match event.physical_keycode:
+		KEY_ENTER, KEY_KP_ENTER, KEY_ESCAPE:
+			if not event.echo:
+				close_requested.emit()
+		KEY_LEFT, KEY_A:
+			pan(Vector2(KEY_PAN, 0))
+		KEY_RIGHT, KEY_D:
+			pan(Vector2(-KEY_PAN, 0))
+		KEY_UP, KEY_W:
+			pan(Vector2(0, KEY_PAN))
+		KEY_DOWN, KEY_S:
+			pan(Vector2(0, -KEY_PAN))
 
 
 func refresh() -> void:
@@ -72,6 +145,19 @@ func refresh() -> void:
 		buttons[id].text = "%s %d/%d\n%s\n%s" % [
 			skill.name, skill_tree.level(id), skill.max, skill.text, price]
 		buttons[id].disabled = not skill_tree.can_buy(id)
+
+
+func _draw() -> void:
+	draw_rect(Rect2(0, 0, 960, 540), Color.BLACK)
+
+
+func _draw_links() -> void:
+	for id: String in buttons:
+		var parent: String = SkillTree.SKILLS[id].requires
+		if parent != "":
+			var from := cell_position(LAYOUT[parent]) + BUTTON_SIZE / 2
+			var to := cell_position(LAYOUT[id]) + BUTTON_SIZE / 2
+			canvas.draw_line(from, to, Color(0.6, 0.5, 0.25), 3)
 
 
 func _add_label(text: String, y: float) -> Label:
@@ -89,13 +175,13 @@ func _add_skill_button(id: String, at: Vector2) -> void:
 	button.focus_mode = Control.FOCUS_NONE
 	button.position = at
 	button.size = BUTTON_SIZE
-	button.add_theme_font_size_override("font_size", 13)
+	button.add_theme_font_size_override("font_size", 14)
 	button.pressed.connect(_buy.bind(id))
-	add_child(button)
+	canvas.add_child(button)
 	buttons[id] = button
 
 
 func _buy(id: String) -> void:
-	if skill_tree.buy(id):
+	if not _dragged and skill_tree.buy(id):
 		refresh()
 		purchased.emit()
