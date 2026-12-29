@@ -58,4 +58,4 @@ func test_every_step_down_the_tree_costs_more() -> void:
 		if parent != "":
 			check(skills.cost(id) > skills.cost(parent), id)
 	check_eq(skills.cost("blade"), 50, "first step")
-	check_eq(skills.cost("frenzy"), 1000, "fifth step")
+	check_eq(skills.cost("frenzy"), 2500, "fifth step")

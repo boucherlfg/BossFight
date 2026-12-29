@@ -50,7 +50,7 @@ const SKILLS := {
 }
 
 ## Price of a first level, by the number of skills that come before it.
-const DEPTH_PRICES: Array[int] = [50, 125, 250, 500, 1000]
+const DEPTH_PRICES: Array[int] = [50, 150, 400, 1000, 2500]
 ## A power's upgrades come after the guardian, so they are priced further down.
 const CORE_DEPTH := 1
 
