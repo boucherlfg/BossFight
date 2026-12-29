@@ -72,6 +72,7 @@ func test_reset_needs_two_presses_and_starts_over() -> void:
 func test_menu_icon_is_clear_of_the_boss_bar() -> void:
 	var menu := Menu.new()
 	var area := Rect2(menu.open_button.position, menu.open_button.size)
+	check(area.end.x > 940 and area.position.y < 20, "in the corner")
 	check(not area.intersects(Rect2(Arena.BOSS_BAR, Vector2(300, 18))), "no overlap")
 	menu.free()
 

@@ -64,8 +64,8 @@ func _init() -> void:
 	back_button = _add_button(keys_page, "Back", Rect2(360, 455, 240, 54))
 	back_button.pressed.connect(show_main)
 
-	# Left of the full screen button.
-	open_button = _add_button(self, "", Rect2(858, 8, 44, 44))
+	# Top right corner of the 960 wide screen.
+	open_button = _add_button(self, "", Rect2(908, 8, 44, 44))
 	open_button.icon = ICON
 	open_button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	open_button.tooltip_text = "Menu"
