@@ -93,3 +93,43 @@ func test_hidden_columns_leave_no_gap() -> void:
 	check_eq(gap, SkillTreeScreen.SPACING.x, "roots side by side")
 	check(screen.content_rect().size.x < SkillTreeScreen.VIEW.size.x, "all on screen")
 	screen.free()
+
+
+func _everything() -> Dictionary:
+	var levels := {}
+	for id: String in SkillTree.SKILLS:
+		levels[id] = 1
+	return levels
+
+
+func test_every_branch_is_connected_to_the_explorer() -> void:
+	var screen := _screen(_everything())
+	for id: String in screen.buttons:
+		var parent: String = SkillTree.SKILLS[id].requires
+		var above: Button = screen.root_button if parent == "" else screen.buttons[parent]
+		var start := screen.link_points(id)[0]
+		check(Rect2(above.position, above.size).grow(1).has_point(start), id)
+		check_eq(screen.buttons[id].position.y - above.position.y, SkillTreeScreen.SPACING.y, id)
+	screen.free()
+
+
+func test_links_never_pass_behind_a_skill() -> void:
+	var screen := _screen(_everything())
+	var nodes: Array = screen.buttons.values() + [screen.root_button]
+	for id: String in screen.buttons:
+		var points := screen.link_points(id)
+		for i in points.size() - 1:
+			var segment := Rect2(points[i], Vector2.ZERO).expand(points[i + 1]).grow(1)
+			for node: Button in nodes:
+				var inside := Rect2(node.position, node.size).grow(-3)
+				check(not inside.intersects(segment), id)
+	screen.free()
+
+
+func test_links_stay_drawn_and_nodes_stay_opaque() -> void:
+	var screen := _screen(_everything())
+	check(Rect2(Vector2.ZERO, screen.canvas.size).encloses(screen.content_rect()), "canvas covers")
+	for state: String in ["normal", "hover", "pressed", "disabled"]:
+		var box: StyleBoxFlat = screen.buttons.blade.get_theme_stylebox(state)
+		check_eq(box.bg_color.a, 1.0, state)
+	screen.free()

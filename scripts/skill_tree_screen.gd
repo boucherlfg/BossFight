@@ -1,6 +1,7 @@
 extends Control
 ## The old man's skill tree: spend relics, then go back to camp. A skill appears
-## once the one before it is bought. The tree can be larger than the screen: drag it, use the wheel or the movement keys. The title
+## once the one before it is bought, and every branch grows from the explorer at
+## the top. The tree can be larger than the screen: drag it, use the wheel or the movement keys. The title
 ## and the back button stay in place.
 
 signal close_requested
@@ -9,7 +10,8 @@ signal purchased
 const SkillTree := preload("res://scripts/skill_tree.gd")
 
 ## Grid cell (column, row) of every skill. Requirements are drawn as links.
-## Columns with nothing to show yet are closed up.
+## Columns with nothing to show yet are closed up. A skill is always one row
+## below the one it requires; row 0 here is just under the explorer.
 const LAYOUT := {
 	# Offense.
 	"crit_chance": Vector2i(0, 1), "crit_power": Vector2i(0, 2),
@@ -26,7 +28,7 @@ const LAYOUT := {
 	"perfect_damage": Vector2i(6, 2), "perfect_window": Vector2i(6, 3),
 	"speed": Vector2i(7, 0), "dash": Vector2i(7, 1), "reach": Vector2i(7, 2),
 	"weak_damage": Vector2i(7, 3), "weak_time": Vector2i(7, 4),
-	"dash_cooldown": Vector2i(8, 1), "dash_charges": Vector2i(8, 2), "dash_damage": Vector2i(8, 3),
+	"dash_cooldown": Vector2i(8, 2), "dash_charges": Vector2i(8, 3), "dash_damage": Vector2i(8, 4),
 	# The core's power.
 	"ember_burn": Vector2i(9, 0), "ember_trail": Vector2i(9, 1), "ember_burst": Vector2i(9, 2),
 	"gale_stun": Vector2i(9, 0), "gale_multi": Vector2i(9, 1), "gale_focus": Vector2i(9, 2),
@@ -40,9 +42,12 @@ const MARGIN := 20.0
 ## A press that moves further than this is a drag, not a purchase.
 const DRAG_THRESHOLD := 10.0
 const KEY_PAN := 80.0
+const GOLD := Color(0.6, 0.5, 0.25)
 
 var skill_tree: SkillTree
 var buttons := {}
+## The starting point of every branch. It is not a skill.
+var root_button: Button
 var back_button: Button
 ## Holds the buttons and links; panning moves it.
 var canvas: Control
@@ -69,6 +74,12 @@ func _ready() -> void:
 	_add_label("\"What will you learn, child?\"  (drag to look around)", 12)
 	_essence_label = _add_label("", 40)
 
+	root_button = _new_button()
+	root_button.text = "The Explorer"
+	root_button.disabled = true
+	root_button.add_theme_stylebox_override("disabled", _box(Color(0.3, 0.2, 0.08), GOLD))
+	root_button.add_theme_color_override("font_disabled_color", Color.WHITE)
+	canvas.add_child(root_button)
 	for id: String in SkillTree.SKILLS:
 		if skill_tree.is_available(id):
 			_add_skill_button(id)
@@ -81,8 +92,8 @@ func _ready() -> void:
 	back_button.pressed.connect(func() -> void: close_requested.emit())
 	add_child(back_button)
 	refresh()
-	# Open on the middle of the tree: health, with a branch on each side.
-	pan(Vector2(VIEW.size.x / 2 - (buttons.vitality.position.x + BUTTON_SIZE.x / 2), 0))
+	# Open on the top of the tree.
+	pan(Vector2(VIEW.size.x / 2 - (root_button.position.x + BUTTON_SIZE.x / 2), 0))
 
 
 ## Places the skills that can be seen, skipping empty columns.
@@ -93,9 +104,18 @@ func _arrange() -> void:
 		if buttons[id].visible and not columns.has(LAYOUT[id].x):
 			columns.append(LAYOUT[id].x)
 	columns.sort()
+	var roots: Array[float] = []
 	for id: String in buttons:
 		if buttons[id].visible:
-			buttons[id].position = cell_position(Vector2i(columns.find(LAYOUT[id].x), LAYOUT[id].y))
+			var cell := Vector2i(columns.find(LAYOUT[id].x), LAYOUT[id].y + 1)
+			buttons[id].position = cell_position(cell)
+			if SkillTree.SKILLS[id].requires == "":
+				roots.append(buttons[id].position.x)
+	roots.sort()
+	root_button.position = Vector2((roots[0] + roots[-1]) / 2, MARGIN)
+	# A control is only drawn while its own rectangle is on screen, so the canvas
+	# must cover the whole tree for the links to stay visible while panning.
+	canvas.size = content_rect().end + Vector2(MARGIN, MARGIN)
 	canvas.queue_redraw()
 
 
@@ -106,12 +126,12 @@ static func cell_position(cell: Vector2i) -> Vector2:
 
 ## The smallest rectangle around every visible button, on the canvas.
 func content_rect() -> Rect2:
-	var content := Rect2()
+	var content := Rect2(root_button.position, BUTTON_SIZE)
 	for button: Button in buttons.values():
 		if not button.visible:
 			continue
 		var area := Rect2(button.position, BUTTON_SIZE)
-		content = area if content.size == Vector2.ZERO else content.merge(area)
+		content = content.merge(area)
 	return content
 
 
@@ -186,13 +206,21 @@ func _draw() -> void:
 	draw_rect(Rect2(0, 0, 960, 540), Color.BLACK)
 
 
+## The path from a skill's parent down to it: it only runs between the rows, so
+## it never goes behind another skill.
+func link_points(id: String) -> PackedVector2Array:
+	var parent: String = SkillTree.SKILLS[id].requires
+	var above: Button = root_button if parent == "" else buttons[parent]
+	var from := above.position + Vector2(BUTTON_SIZE.x / 2, BUTTON_SIZE.y)
+	var to: Vector2 = buttons[id].position + Vector2(BUTTON_SIZE.x / 2, 0)
+	var middle := to.y - (SPACING.y - BUTTON_SIZE.y) / 2
+	return PackedVector2Array([from, Vector2(from.x, middle), Vector2(to.x, middle), to])
+
+
 func _draw_links() -> void:
 	for id: String in buttons:
-		var parent: String = SkillTree.SKILLS[id].requires
-		if parent != "" and buttons[id].visible:
-			var from: Vector2 = buttons[parent].position + BUTTON_SIZE / 2
-			var to: Vector2 = buttons[id].position + BUTTON_SIZE / 2
-			canvas.draw_line(from, to, Color(0.6, 0.5, 0.25), 3)
+		if buttons[id].visible:
+			canvas.draw_polyline(link_points(id), GOLD, 3)
 
 
 func _add_label(text: String, y: float) -> Label:
@@ -206,13 +234,32 @@ func _add_label(text: String, y: float) -> Label:
 
 
 func _add_skill_button(id: String) -> void:
+	var button := _new_button()
+	button.pressed.connect(_buy.bind(id))
+	canvas.add_child(button)
+	buttons[id] = button
+
+
+## Buttons are opaque in every state, unlike the default ones.
+func _new_button() -> Button:
 	var button := Button.new()
 	button.focus_mode = Control.FOCUS_NONE
 	button.size = BUTTON_SIZE
 	button.add_theme_font_size_override("font_size", 14)
-	button.pressed.connect(_buy.bind(id))
-	canvas.add_child(button)
-	buttons[id] = button
+	button.add_theme_stylebox_override("normal", _box(Color(0.18, 0.17, 0.22), GOLD))
+	button.add_theme_stylebox_override("hover", _box(Color(0.27, 0.25, 0.32), Color.WHITE))
+	button.add_theme_stylebox_override("pressed", _box(Color(0.36, 0.3, 0.18), Color.WHITE))
+	button.add_theme_stylebox_override("disabled", _box(Color(0.1, 0.1, 0.12), Color(0.35, 0.33, 0.28)))
+	return button
+
+
+static func _box(fill: Color, border: Color) -> StyleBoxFlat:
+	var box := StyleBoxFlat.new()
+	box.bg_color = fill
+	box.border_color = border
+	box.set_border_width_all(2)
+	box.set_corner_radius_all(6)
+	return box
 
 
 func _buy(id: String) -> void:
