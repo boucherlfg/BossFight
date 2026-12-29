@@ -195,6 +195,19 @@ func test_a_maelstrom_drags_the_player_into_its_jaws() -> void:
 	arena.free()
 
 
+func test_the_maelstrom_pulls_hard_but_can_be_outrun() -> void:
+	var arena := _arena()
+	var head := arena.heads[0]
+	head.start(Strike.MAELSTROM, arena)
+	_wait(arena, SerpentHead.RISE_TIME + SerpentHead.PULL_WINDUP + 0.05)
+	var from := arena.player_position.x
+	for i in 20:
+		arena.step(0.05, Vector2.RIGHT, false)
+	check(arena.player_position.x > from, "still gains ground against it")
+	check(arena.player_position.x - from < 60.0, "but only just")
+	arena.free()
+
+
 func test_the_heads_take_turns() -> void:
 	var arena := _arena()
 	arena.turn_left = 0.0
