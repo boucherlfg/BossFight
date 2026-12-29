@@ -1,44 +1,47 @@
 extends Control
 ## The old man's skill tree: spend relics, then go back to camp. A skill appears
 ## once the one before it is bought, and every branch grows from the explorer at
-## the top. The tree can be larger than the screen: drag it, use the wheel or the movement keys. The title
-## and the back button stay in place.
+## the top. The tree fits the screen's width and scrolls downwards: drag it, use
+## the wheel or the movement keys. The title and the back button stay in place.
 
 signal close_requested
 signal purchased
 
 const SkillTree := preload("res://scripts/skill_tree.gd")
 
-## Grid cell (column, row) of every skill. Requirements are drawn as links.
-## Columns with nothing to show yet are closed up. A skill is always one row
-## below the one it requires; row 0 here is just under the explorer.
+## Grid cell (column, row) of every skill, row 0 being just under the explorer.
+## A skill is always one row below the one it requires. Rows with nothing to show
+## yet are closed up.
 const LAYOUT := {
 	# Offense.
 	"crit_chance": Vector2i(0, 1), "crit_power": Vector2i(0, 2),
 	"blade": Vector2i(1, 0), "haste": Vector2i(1, 1), "greed": Vector2i(1, 2),
 	"razor": Vector2i(1, 3), "frenzy": Vector2i(1, 4),
 	"combo_power": Vector2i(2, 2), "combo_max": Vector2i(2, 3), "combo_time": Vector2i(2, 4),
+	# The core's power, beside offense.
+	"ember_burn": Vector2i(3, 0), "ember_trail": Vector2i(3, 1), "ember_burst": Vector2i(3, 2),
+	"gale_stun": Vector2i(3, 0), "gale_multi": Vector2i(3, 1), "gale_focus": Vector2i(3, 2),
+	"spirit_uses": Vector2i(3, 0), "spirit_hp": Vector2i(3, 1), "spirit_damage": Vector2i(3, 2),
 	# Survival.
-	"stand_health": Vector2i(3, 1), "stand_damage": Vector2i(3, 2), "stand_resist": Vector2i(3, 3),
-	"vitality": Vector2i(4, 0), "armor": Vector2i(4, 1), "revive": Vector2i(4, 2),
-	"hourglass": Vector2i(4, 3),
-	"bandage_hits": Vector2i(5, 1), "bandage_heal": Vector2i(5, 2),
-	"ward_block": Vector2i(5, 3), "ward_chance": Vector2i(5, 4),
+	"stand_health": Vector2i(0, 6), "stand_damage": Vector2i(0, 7), "stand_resist": Vector2i(0, 8),
+	"vitality": Vector2i(1, 5), "armor": Vector2i(1, 6), "revive": Vector2i(1, 7),
+	"hourglass": Vector2i(1, 8),
+	"bandage_hits": Vector2i(2, 6), "bandage_heal": Vector2i(2, 7),
+	"ward_block": Vector2i(2, 8), "ward_chance": Vector2i(2, 9),
 	# Movement.
-	"perfect_damage": Vector2i(6, 2), "perfect_window": Vector2i(6, 3),
-	"speed": Vector2i(7, 0), "dash": Vector2i(7, 1), "reach": Vector2i(7, 2),
-	"weak_damage": Vector2i(7, 3), "weak_time": Vector2i(7, 4),
-	"dash_cooldown": Vector2i(8, 2), "dash_charges": Vector2i(8, 3), "dash_damage": Vector2i(8, 4),
-	# The core's power.
-	"ember_burn": Vector2i(9, 0), "ember_trail": Vector2i(9, 1), "ember_burst": Vector2i(9, 2),
-	"gale_stun": Vector2i(9, 0), "gale_multi": Vector2i(9, 1), "gale_focus": Vector2i(9, 2),
-	"spirit_uses": Vector2i(9, 0), "spirit_hp": Vector2i(9, 1), "spirit_damage": Vector2i(9, 2),
+	"speed": Vector2i(1, 10), "dash": Vector2i(1, 11), "reach": Vector2i(1, 12),
+	"weak_damage": Vector2i(1, 13), "weak_time": Vector2i(1, 14),
+	"perfect_damage": Vector2i(0, 12), "perfect_window": Vector2i(0, 13),
+	"dash_cooldown": Vector2i(2, 12), "dash_charges": Vector2i(2, 13), "dash_damage": Vector2i(2, 14),
 }
 const BUTTON_SIZE := Vector2(215, 84)
 const SPACING := Vector2(235, 110)
 ## The part of the screen that shows the tree, between the title and BACK.
 const VIEW := Rect2(0, 68, 960, 402)
 const MARGIN := 20.0
+## The first column leaves room on its left for the trunk.
+const LEFT := 35.0
+const TRUNK_X := 17.0
 ## A press that moves further than this is a drag, not a purchase.
 const DRAG_THRESHOLD := 10.0
 const KEY_PAN := 80.0
@@ -71,7 +74,7 @@ func _ready() -> void:
 	canvas.draw.connect(_draw_links)
 	view.add_child(canvas)
 
-	_add_label("\"What will you learn, child?\"  (drag to look around)", 12)
+	_add_label("\"What will you learn, child?\"  (drag to scroll)", 12)
 	_essence_label = _add_label("", 40)
 
 	root_button = _new_button()
@@ -92,36 +95,31 @@ func _ready() -> void:
 	back_button.pressed.connect(func() -> void: close_requested.emit())
 	add_child(back_button)
 	refresh()
-	# Open on the top of the tree.
-	pan(Vector2(VIEW.size.x / 2 - (root_button.position.x + BUTTON_SIZE.x / 2), 0))
 
 
-## Places the skills that can be seen, skipping empty columns.
+## Places the skills that can be seen, skipping empty rows.
 func _arrange() -> void:
-	var columns: Array[int] = []
+	var rows: Array[int] = []
 	for id: String in buttons:
 		buttons[id].visible = skill_tree.is_unlocked(id)
-		if buttons[id].visible and not columns.has(LAYOUT[id].x):
-			columns.append(LAYOUT[id].x)
-	columns.sort()
-	var roots: Array[float] = []
+		if buttons[id].visible and not rows.has(LAYOUT[id].y):
+			rows.append(LAYOUT[id].y)
+	rows.sort()
+	root_button.position = cell_position(Vector2i(1, 0))
 	for id: String in buttons:
 		if buttons[id].visible:
-			var cell := Vector2i(columns.find(LAYOUT[id].x), LAYOUT[id].y + 1)
+			# Row 0 of the canvas belongs to the explorer.
+			var cell := Vector2i(LAYOUT[id].x, rows.find(LAYOUT[id].y) + 1)
 			buttons[id].position = cell_position(cell)
-			if SkillTree.SKILLS[id].requires == "":
-				roots.append(buttons[id].position.x)
-	roots.sort()
-	root_button.position = Vector2((roots[0] + roots[-1]) / 2, MARGIN)
 	# A control is only drawn while its own rectangle is on screen, so the canvas
-	# must cover the whole tree for the links to stay visible while panning.
-	canvas.size = content_rect().end + Vector2(MARGIN, MARGIN)
+	# must cover the whole tree for the links to stay visible while scrolling.
+	canvas.size = Vector2(VIEW.size.x, content_rect().end.y + MARGIN)
 	canvas.queue_redraw()
 
 
-## Where a cell sits on the canvas, before any panning.
+## Where a cell sits on the canvas, before any scrolling.
 static func cell_position(cell: Vector2i) -> Vector2:
-	return Vector2(MARGIN, MARGIN) + Vector2(cell) * SPACING
+	return Vector2(LEFT, MARGIN) + Vector2(cell) * SPACING
 
 
 ## The smallest rectangle around every visible button, on the canvas.
@@ -135,16 +133,10 @@ func content_rect() -> Rect2:
 	return content
 
 
-## Moves the tree, never further than what is needed to see its edges.
-func pan(by: Vector2) -> void:
-	var content := content_rect()
-	var lowest := (VIEW.size - content.end - Vector2(MARGIN, MARGIN)).min(Vector2.ZERO)
-	var highest := (Vector2(MARGIN, MARGIN) - content.position).max(Vector2.ZERO)
-	var moved := (canvas.position + by).clamp(lowest, highest)
-	# A tree narrower than the screen stays in the middle.
-	if content.size.x <= VIEW.size.x - MARGIN * 2:
-		moved.x = (VIEW.size.x - content.size.x) / 2 - content.position.x
-	canvas.position = moved
+## Scrolls the tree, never further than what is needed to see its ends.
+func scroll(by: float) -> void:
+	var lowest := minf(VIEW.size.y - content_rect().end.y - MARGIN, 0.0)
+	canvas.position.y = clampf(canvas.position.y + by, lowest, 0.0)
 
 
 func _input(event: InputEvent) -> void:
@@ -159,19 +151,15 @@ func _input(event: InputEvent) -> void:
 		if not _dragged and event.position.distance_to(_press_at) > DRAG_THRESHOLD:
 			_dragged = true
 		if _dragged:
-			pan(event.position - _last_at)
+			scroll(event.position.y - _last_at.y)
 			_last_at = event.position
 	elif event is InputEventMouseButton and event.pressed:
-		var wheel := {
-			MOUSE_BUTTON_WHEEL_UP: Vector2.DOWN, MOUSE_BUTTON_WHEEL_DOWN: Vector2.UP,
-			MOUSE_BUTTON_WHEEL_LEFT: Vector2.RIGHT, MOUSE_BUTTON_WHEEL_RIGHT: Vector2.LEFT,
-		}
-		var step: Vector2 = wheel.get(event.button_index, Vector2.ZERO)
-		if event.shift_pressed:
-			step = Vector2(step.y, step.x)
-		pan(step * KEY_PAN / 2)
+		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
+			scroll(KEY_PAN / 2)
+		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			scroll(-KEY_PAN / 2)
 	elif event is InputEventPanGesture:
-		pan(-event.delta * 20.0)
+		scroll(-event.delta.y * 20.0)
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -181,14 +169,10 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		KEY_ENTER, KEY_KP_ENTER, KEY_ESCAPE:
 			if not event.echo:
 				close_requested.emit()
-		KEY_LEFT, KEY_A:
-			pan(Vector2(KEY_PAN, 0))
-		KEY_RIGHT, KEY_D:
-			pan(Vector2(-KEY_PAN, 0))
 		KEY_UP, KEY_W:
-			pan(Vector2(0, KEY_PAN))
+			scroll(KEY_PAN)
 		KEY_DOWN, KEY_S:
-			pan(Vector2(0, -KEY_PAN))
+			scroll(-KEY_PAN)
 
 
 func refresh() -> void:
@@ -206,14 +190,19 @@ func _draw() -> void:
 	draw_rect(Rect2(0, 0, 960, 540), Color.BLACK)
 
 
-## The path from a skill's parent down to it: it only runs between the rows, so
-## it never goes behind another skill.
+## The path from a skill's parent down to it. It only runs between rows and along
+## the trunk on the left, so it never goes behind another skill.
 func link_points(id: String) -> PackedVector2Array:
 	var parent: String = SkillTree.SKILLS[id].requires
-	var above: Button = root_button if parent == "" else buttons[parent]
-	var from := above.position + Vector2(BUTTON_SIZE.x / 2, BUTTON_SIZE.y)
 	var to: Vector2 = buttons[id].position + Vector2(BUTTON_SIZE.x / 2, 0)
 	var middle := to.y - (SPACING.y - BUTTON_SIZE.y) / 2
+	# A branch that starts further down is reached along the trunk.
+	if parent == "" and buttons[id].position.y > root_button.position.y + SPACING.y:
+		var side := root_button.position + Vector2(0, BUTTON_SIZE.y / 2)
+		return PackedVector2Array(
+			[side, Vector2(TRUNK_X, side.y), Vector2(TRUNK_X, middle), Vector2(to.x, middle), to])
+	var above: Button = root_button if parent == "" else buttons[parent]
+	var from := above.position + Vector2(BUTTON_SIZE.x / 2, BUTTON_SIZE.y)
 	return PackedVector2Array([from, Vector2(from.x, middle), Vector2(to.x, middle), to])
 
 
@@ -264,8 +253,8 @@ static func _box(fill: Color, border: Color) -> StyleBoxFlat:
 
 func _buy(id: String) -> void:
 	if not _dragged and skill_tree.buy(id):
-		var before: Vector2 = buttons[id].position
+		var before: float = buttons[id].position.y
 		refresh()
-		# Keep the bought skill under the pointer when columns open up.
-		pan(before - buttons[id].position)
+		# Keep the bought skill under the pointer when rows open up above it.
+		scroll(before - buttons[id].position.y)
 		purchased.emit()
