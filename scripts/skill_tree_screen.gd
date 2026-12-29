@@ -1,6 +1,6 @@
 extends Control
-## The old man's skill tree: spend relics, then go back to camp. The tree can be
-## larger than the screen: drag it, use the wheel or the movement keys. The title
+## The old man's skill tree: spend relics, then go back to camp. A skill appears
+## once the one before it is bought. The tree can be larger than the screen: drag it, use the wheel or the movement keys. The title
 ## and the back button stay in place.
 
 signal close_requested
@@ -9,6 +9,7 @@ signal purchased
 const SkillTree := preload("res://scripts/skill_tree.gd")
 
 ## Grid cell (column, row) of every skill. Requirements are drawn as links.
+## Columns with nothing to show yet are closed up.
 const LAYOUT := {
 	# Offense.
 	"crit_chance": Vector2i(0, 1), "crit_power": Vector2i(0, 2),
@@ -70,7 +71,7 @@ func _ready() -> void:
 
 	for id: String in SkillTree.SKILLS:
 		if skill_tree.is_available(id):
-			_add_skill_button(id, cell_position(LAYOUT[id]))
+			_add_skill_button(id)
 
 	back_button = Button.new()
 	back_button.text = "BACK"
@@ -84,15 +85,31 @@ func _ready() -> void:
 	pan(Vector2(VIEW.size.x / 2 - (buttons.vitality.position.x + BUTTON_SIZE.x / 2), 0))
 
 
+## Places the skills that can be seen, skipping empty columns.
+func _arrange() -> void:
+	var columns: Array[int] = []
+	for id: String in buttons:
+		buttons[id].visible = skill_tree.is_unlocked(id)
+		if buttons[id].visible and not columns.has(LAYOUT[id].x):
+			columns.append(LAYOUT[id].x)
+	columns.sort()
+	for id: String in buttons:
+		if buttons[id].visible:
+			buttons[id].position = cell_position(Vector2i(columns.find(LAYOUT[id].x), LAYOUT[id].y))
+	canvas.queue_redraw()
+
+
 ## Where a cell sits on the canvas, before any panning.
 static func cell_position(cell: Vector2i) -> Vector2:
 	return Vector2(MARGIN, MARGIN) + Vector2(cell) * SPACING
 
 
-## The smallest rectangle around every button, on the canvas.
+## The smallest rectangle around every visible button, on the canvas.
 func content_rect() -> Rect2:
 	var content := Rect2()
 	for button: Button in buttons.values():
+		if not button.visible:
+			continue
 		var area := Rect2(button.position, BUTTON_SIZE)
 		content = area if content.size == Vector2.ZERO else content.merge(area)
 	return content
@@ -103,7 +120,11 @@ func pan(by: Vector2) -> void:
 	var content := content_rect()
 	var lowest := (VIEW.size - content.end - Vector2(MARGIN, MARGIN)).min(Vector2.ZERO)
 	var highest := (Vector2(MARGIN, MARGIN) - content.position).max(Vector2.ZERO)
-	canvas.position = (canvas.position + by).clamp(lowest, highest)
+	var moved := (canvas.position + by).clamp(lowest, highest)
+	# A tree narrower than the screen stays in the middle.
+	if content.size.x <= VIEW.size.x - MARGIN * 2:
+		moved.x = (VIEW.size.x - content.size.x) / 2 - content.position.x
+	canvas.position = moved
 
 
 func _input(event: InputEvent) -> void:
@@ -155,11 +176,10 @@ func refresh() -> void:
 	for id: String in buttons:
 		var skill: Dictionary = SkillTree.SKILLS[id]
 		var price := "Maxed" if skill_tree.is_maxed(id) else "Cost: %d" % skill_tree.cost(id)
-		if not skill_tree.is_unlocked(id):
-			price = "Locked"
 		buttons[id].text = "%s %d/%d\n%s\n%s" % [
 			skill.name, skill_tree.level(id), skill.max, skill.text, price]
 		buttons[id].disabled = not skill_tree.can_buy(id)
+	_arrange()
 
 
 func _draw() -> void:
@@ -169,9 +189,9 @@ func _draw() -> void:
 func _draw_links() -> void:
 	for id: String in buttons:
 		var parent: String = SkillTree.SKILLS[id].requires
-		if parent != "":
-			var from := cell_position(LAYOUT[parent]) + BUTTON_SIZE / 2
-			var to := cell_position(LAYOUT[id]) + BUTTON_SIZE / 2
+		if parent != "" and buttons[id].visible:
+			var from: Vector2 = buttons[parent].position + BUTTON_SIZE / 2
+			var to: Vector2 = buttons[id].position + BUTTON_SIZE / 2
 			canvas.draw_line(from, to, Color(0.6, 0.5, 0.25), 3)
 
 
@@ -185,10 +205,9 @@ func _add_label(text: String, y: float) -> Label:
 	return label
 
 
-func _add_skill_button(id: String, at: Vector2) -> void:
+func _add_skill_button(id: String) -> void:
 	var button := Button.new()
 	button.focus_mode = Control.FOCUS_NONE
-	button.position = at
 	button.size = BUTTON_SIZE
 	button.add_theme_font_size_override("font_size", 14)
 	button.pressed.connect(_buy.bind(id))
@@ -198,5 +217,8 @@ func _add_skill_button(id: String, at: Vector2) -> void:
 
 func _buy(id: String) -> void:
 	if not _dragged and skill_tree.buy(id):
+		var before: Vector2 = buttons[id].position
 		refresh()
+		# Keep the bought skill under the pointer when columns open up.
+		pan(before - buttons[id].position)
 		purchased.emit()
