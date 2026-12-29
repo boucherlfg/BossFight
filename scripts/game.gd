@@ -6,6 +6,7 @@ const SaveGame := preload("res://scripts/save_game.gd")
 const SkillTree := preload("res://scripts/skill_tree.gd")
 const Camp := preload("res://scripts/camp.gd")
 const SkillTreeScreen := preload("res://scripts/skill_tree_screen.gd")
+const FullscreenButton := preload("res://scripts/fullscreen_button.gd")
 
 const RESULT_TIME := 1.5
 
@@ -14,12 +15,18 @@ var skill_tree: SkillTree
 var camp: Camp
 var arena: Arena
 var screen: SkillTreeScreen
+var fullscreen_button: FullscreenButton
 var _summary := ""
 var _result_time := 0.0
 
 
 func _ready() -> void:
 	skill_tree = SaveGame.load_tree(save_path)
+	# On its own layer, so it stays on top of every screen.
+	var overlay := CanvasLayer.new()
+	add_child(overlay)
+	fullscreen_button = FullscreenButton.new()
+	overlay.add_child(fullscreen_button)
 	show_camp()
 
 

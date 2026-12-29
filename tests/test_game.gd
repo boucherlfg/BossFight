@@ -50,3 +50,14 @@ func test_enter_temple_die_return_and_buy() -> void:
 	game.start_fight()
 	check_eq(game.arena.player_health.max_points, 140, "upgrade applied")
 	_done(game)
+
+
+func test_full_screen_button_stays_on_every_screen() -> void:
+	var game := _game()
+	var button := game.fullscreen_button
+	game.start_fight()
+	check(button.is_inside_tree(), "in a fight")
+	game.show_camp()
+	game.show_tree()
+	check(button.is_inside_tree(), "in the skill tree")
+	_done(game)

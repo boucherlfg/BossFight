@@ -1,0 +1,35 @@
+extends Button
+## Toggles full screen, by click, tap or the F key. Browsers only allow it from
+## inside an input event, so never call toggle() from _process().
+
+## Replaceable so that tests can run without a real window.
+var get_mode := func() -> int: return DisplayServer.window_get_mode()
+var set_mode := func(mode: int) -> void: DisplayServer.window_set_mode(mode)
+
+
+func _init() -> void:
+	text = "Full screen"
+	focus_mode = Control.FOCUS_NONE
+	position = Vector2(540, 12)
+	size = Vector2(90, 40)
+	add_theme_font_size_override("font_size", 14)
+	pressed.connect(toggle)
+
+
+func _ready() -> void:
+	# iPhone browsers have no full screen for pages: hide a button that cannot work.
+	if OS.has_feature("web"):
+		visible = bool(JavaScriptBridge.eval("!!document.fullscreenEnabled"))
+
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo \
+			and event.physical_keycode == KEY_F:
+		toggle()
+
+
+func toggle() -> void:
+	var is_full: bool = get_mode.call() in [
+		DisplayServer.WINDOW_MODE_FULLSCREEN, DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN]
+	set_mode.call(DisplayServer.WINDOW_MODE_WINDOWED if is_full
+		else DisplayServer.WINDOW_MODE_FULLSCREEN)
