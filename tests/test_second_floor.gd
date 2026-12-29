@@ -39,14 +39,15 @@ func test_patterns_are_fixed_and_the_dark_holds_them() -> void:
 		check_eq(brain.next(false, false), attack, "tree order")
 	check_eq(brain.next(true, false), Attack.GRAB, "ghost starts over")
 	check_eq(brain.next(true, true), Attack.GRAB, "grabs in the dark")
+	check_eq(brain.next(true, true), Attack.POSSESS, "sends the wisp in the dark")
 	check_eq(brain.next(true, false), Attack.POSSESS, "then carries on")
 
 
-func test_she_tears_free_at_half_health() -> void:
+func test_the_ghost_rises_when_the_tree_falls() -> void:
 	var arena := _arena("ember")
 	arena.step(0.05, Vector2.ZERO, false)
 	check(not arena.ghost_phase, "rooted")
-	arena.boss_health.damage(ForestArena.MOTHER_HEALTH / 2)
+	arena.boss_health.damage(ForestArena.TREE_HEALTH)
 	arena.step(0.05, Vector2.ZERO, false)
 	check(arena.ghost_phase, "ghost")
 	arena.free()
@@ -76,7 +77,7 @@ func test_seeds_leave_thorns() -> void:
 
 func test_grab_hides_her_then_she_lands_there() -> void:
 	var arena := _arena("ember")
-	arena.boss_health.damage(5000)
+	arena.boss_health.damage(ForestArena.TREE_HEALTH)
 	arena.step(0.05, Vector2.ZERO, false)
 	arena.player_position = Vector2(200, 200)
 	arena.cast(Attack.GRAB)
@@ -107,11 +108,10 @@ func test_lantern_darkens_until_broken_and_burns_if_left() -> void:
 	check_eq(arena.player_health.points, 70, "grace")
 	_wait(arena, 1.0)
 	check(arena.player_health.points < 70, "then damage")
-	arena.player_position = arena.lantern.pos
-	for i in ForestArena.LANTERN_HITS:
-		arena.attack_cooldown = 0.0
-		arena.step(0.01, Vector2.ZERO, true)
-	check(not arena.is_dark(), "broken")
+	for lamp in ForestArena.LANTERNS:
+		check(arena.is_dark(), "still dark")
+		_break_lantern(arena)
+	check(not arena.is_dark(), "all broken")
 	arena.free()
 
 
@@ -396,7 +396,8 @@ func test_nothing_the_mother_made_outlives_her() -> void:
 	arena.cast(Attack.POSSESS)
 	arena.cast(Attack.LANTERN)
 	arena.possessed_time = 2.0
-	arena.boss_health.damage(ForestArena.MOTHER_HEALTH)
+	arena.boss_health.damage(ForestArena.TREE_HEALTH)
+	arena.boss_health.damage(ForestArena.GHOST_HEALTH)
 	arena.step(0.05, Vector2.ZERO, false)
 	check(arena.hazards.is_empty() and arena.thorns.is_empty(), "no warnings or thorns")
 	check(arena.wisp.is_empty() and not arena.is_dark(), "no wisp or darkness")
@@ -409,10 +410,78 @@ func test_a_killing_burst_ends_the_fight() -> void:
 	var endings: Array = []
 	arena.boss_died.connect(func() -> void: endings.append(arena.damage_dealt))
 	arena.cast(Attack.ROOTS)
-	arena.boss_health.damage(ForestArena.MOTHER_HEALTH - 1)
+	arena.boss_health.damage(ForestArena.TREE_HEALTH)
+	arena.cast(Attack.ROOTS)
+	arena.boss_health.damage(ForestArena.GHOST_HEALTH - 1)
 	arena.stacks = 5
 	arena.use_power()
 	_wait(arena, 0.2)
 	check_eq(endings, [1], "reported once")
 	check(arena.hazards.is_empty(), "warnings gone")
+	arena.free()
+
+
+func _break_lantern(arena: ForestArena) -> void:
+	arena.player_position = arena.lantern.pos
+	for i in ForestArena.LANTERN_HITS:
+		arena.attack_cooldown = 0.0
+		arena.step(0.01, Vector2.ZERO, true)
+
+
+func test_three_lanterns_follow_one_another() -> void:
+	var arena := _arena("ember")
+	arena.player_health.points = 100000
+	arena.cast(Attack.LANTERN)
+	var places: Array = []
+	while arena.is_dark() and places.size() < 10:
+		places.append(arena.lantern.pos)
+		_break_lantern(arena)
+	check_eq(places.size(), 3, "three of them")
+	check(places[0] != places[1] and places[1] != places[2], "each somewhere new")
+	arena.free()
+
+
+func test_each_form_has_its_own_health_and_only_the_last_ends_the_fight() -> void:
+	var arena := _arena("ember")
+	var deaths: Array = []
+	arena.boss_died.connect(func() -> void: deaths.append(true))
+	check_eq(arena.boss_health.max_points, 25000, "tree")
+	arena._damage_boss(30000)
+	check(arena.ghost_phase and not arena.is_over(), "the fight goes on")
+	check_eq(arena.boss_health.points, 50000, "a full ghost, no overkill carried")
+	check_eq(arena.damage_dealt, 25000, "paid for the tree alone")
+	arena._damage_boss(50000)
+	check_eq(deaths.size(), 1, "one death")
+	check(arena.is_over(), "won")
+	arena.free()
+
+
+func test_below_half_health_both_forms_are_faster_and_hit_harder() -> void:
+	var arena := _arena("ember")
+	for ghost: bool in [false, true]:
+		arena.hazards.clear()
+		arena.cast(Attack.ROOTS)
+		var calm: Dictionary = arena.hazards[0]
+		arena.hazards.clear()
+		arena.boss_health.points = arena.boss_health.max_points / 2
+		arena.cast(Attack.ROOTS)
+		var furious: Dictionary = arena.hazards[0]
+		check(furious.windup < calm.windup, "faster")
+		check(furious.damage > calm.damage, "harder")
+		if not ghost:
+			arena.boss_health.damage(arena.boss_health.points)
+	arena.free()
+
+
+func test_the_wisp_hunts_in_the_dark() -> void:
+	var arena := _arena("ember")
+	arena.boss_health.damage(ForestArena.TREE_HEALTH)
+	arena.player_health.points = 100000
+	arena.cast(Attack.LANTERN)
+	arena.pause_time = 0.0
+	var seen := false
+	for i in 200:
+		arena.step(0.05, Vector2.ZERO, false)
+		seen = seen or (arena.is_dark() and not arena.wisp.is_empty())
+	check(seen, "a wisp in the dark")
 	arena.free()

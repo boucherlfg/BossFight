@@ -3,7 +3,11 @@ extends "res://scripts/arena.gd"
 
 const ForestBrain := preload("res://scripts/forest_brain.gd")
 
-const MOTHER_HEALTH := 8000
+const TREE_HEALTH := 25000
+const GHOST_HEALTH := 50000
+## Below half health, either form attacks faster and hits harder.
+const FURY_HASTE := 1.35
+const FURY_DAMAGE := 1.4
 const MOTHER_RAGE_TIME := 120.0
 const TREE_AT := Vector2(600, 290)
 const TREE_RADIUS := 48.0
@@ -11,13 +15,20 @@ const GHOST_RADIUS := 30.0
 const GHOST_SPEED := 70.0
 const PAUSE := 1.0
 const THORN_RADIUS := 30.0
-const THORN_DAMAGE := 10
+const THORN_DAMAGE := 15
 const MAX_THORNS := 10
 const WISP_SPEED := 120.0
 const WISP_TIME := 6.0
 const POSSESSED_TIME := 3.0
 const LANTERN_HITS := 3
 const LANTERN_GRACE := 5.0
+## One lantern follows another, with less time for each that follows.
+const LANTERNS := 3
+const NEXT_LANTERN_GRACE := 3.0
+const LANTERN_DAMAGE := 9
+## How little of the lantern and the explorer shows in the dark.
+const DARK_LANTERN := Color(0.4, 0.34, 0.5)
+const DARK_PLAYER := Color(0.13, 0.13, 0.18)
 const LANTERN_CORNERS: Array[Vector2] = [
 	Vector2(120, 120), Vector2(840, 120), Vector2(120, 460), Vector2(840, 460),
 ]
@@ -35,7 +46,7 @@ var hazards: Array[Dictionary] = []
 var thorns: Array[Vector2] = []
 ## {pos, left}, or empty.
 var wisp := {}
-## {pos, hits, age, tick}, or empty. The arena is dark while it is lit.
+## {pos, hits, age, tick, more}, or empty. The arena is dark while one is lit.
 var lantern := {}
 var possessed_time: float
 var pause_time: float
@@ -59,7 +70,7 @@ var _power_was_pressed: bool
 
 
 func _init() -> void:
-	boss_max_health = MOTHER_HEALTH
+	boss_max_health = TREE_HEALTH
 	drops_core = false
 	rage_time = MOTHER_RAGE_TIME
 
@@ -71,6 +82,9 @@ func _ready() -> void:
 
 func reset() -> void:
 	super()
+	# Emptying the tree's health frees the ghost instead of ending the fight.
+	boss_health = Health.new(boss_max_health)
+	boss_health.died.connect(_tear_free)
 	pattern = ForestBrain.new()
 	ghost_phase = false
 	boss_position = TREE_AT
@@ -112,6 +126,19 @@ func is_vanished() -> bool:
 
 func is_dark() -> bool:
 	return not lantern.is_empty()
+
+
+func is_furious() -> bool:
+	return boss_health.ratio() <= 0.5
+
+
+func _haste() -> float:
+	return FURY_HASTE if is_furious() else 1.0
+
+
+## An attack's damage, raised by her fury.
+func _strength(amount: int) -> int:
+	return roundi(amount * FURY_DAMAGE) if is_furious() else amount
 
 
 ## What the boss aims at: the spirit draws its attention.
@@ -199,7 +226,7 @@ func _attack() -> void:
 			_start_cooldown(lantern.pos)
 			lantern.hits -= 1
 			if lantern.hits <= 0:
-				lantern = {}
+				_next_lantern()
 			return
 	var gap := player_position.distance_to(boss_position) - boss_radius - PLAYER_RADIUS
 	if is_vanished() or (gap > stats.range and not gale):
@@ -229,10 +256,11 @@ func _damage_boss(amount: int) -> void:
 	var stunned := stun_time > 0.0
 	if stunned:
 		amount = roundi(amount * (1.0 + stats.exposed))
-	var before := boss_health.points
+	# Read from the tally: a blow that frees the ghost brings a new health bar.
+	var before := damage_dealt
 	super(amount)
 	if stunned:
-		_heal_player((before - boss_health.points) * stats.storm_heal)
+		_heal_player((damage_dealt - before) * stats.storm_heal)
 
 
 func _heal_player(amount: float) -> void:
@@ -257,27 +285,29 @@ func _update_boss(delta: float) -> void:
 	_update_lantern(delta)
 	if is_over():
 		return
-	if not ghost_phase and boss_health.ratio() <= 0.5:
-		_tear_free()
 	if stun_time > 0.0:
 		# A stun pauses her pattern without skipping any of it.
 		stun_time -= delta
 		return
 	if ghost_phase and not is_vanished():
 		boss_position = _clamp_to_arena(
-			boss_position.move_toward(target(), GHOST_SPEED * delta), boss_radius)
+			boss_position.move_toward(target(), GHOST_SPEED * _haste() * delta), boss_radius)
 	_update_wisp(delta)
 	_update_thorns(delta)
 	_update_hazards(delta)
 	if hazards.is_empty() and wisp.is_empty():
 		pause_time -= delta
 		if pause_time <= 0.0:
-			pause_time = PAUSE
+			pause_time = PAUSE / _haste()
 			cast(pattern.next(ghost_phase, is_dark()))
 
 
+## The tree has fallen: the ghost rises with health of its own.
 func _tear_free() -> void:
 	ghost_phase = true
+	boss_health = Health.new(GHOST_HEALTH)
+	boss_health.died.connect(boss_died.emit)
+	wisp = {}
 	boss_radius = GHOST_RADIUS
 	hazards.clear()
 	thorns.clear()
@@ -292,29 +322,45 @@ func cast(attack: ForestBrain.Attack) -> void:
 		ForestBrain.Attack.ROOTS:
 			var toward := boss_position.direction_to(aim)
 			for i in 6:
-				_add_hazard(attack, boss_position + toward * (90.0 + i * 85.0), 45.0, 0.7 + i * 0.12, 45)
+				_add_hazard(attack, boss_position + toward * (90.0 + i * 85.0), 45.0, 0.7 + i * 0.12, 68)
 		ForestBrain.Attack.SWEEP:
-			_add_hazard(attack, boss_position, 190.0, 0.9, 70, boss_position.direction_to(aim))
+			_add_hazard(attack, boss_position, 190.0, 0.9, 105, boss_position.direction_to(aim))
 		ForestBrain.Attack.SEEDS:
 			for offset: Vector2 in [Vector2.ZERO, Vector2(110, 60), Vector2(-110, 60),
 					Vector2(60, -110), Vector2(-60, -110)]:
-				_add_hazard(attack, _clamp_to_arena(aim + offset, 38.0), 38.0, 1.1, 35)
+				_add_hazard(attack, _clamp_to_arena(aim + offset, 38.0), 38.0, 1.1, 53)
 		ForestBrain.Attack.GRAB:
-			_add_hazard(attack, aim, 80.0, 0.9, 65)
+			_add_hazard(attack, aim, 80.0, 0.9, 98)
 		ForestBrain.Attack.POSSESS:
 			wisp = {"pos": boss_position, "left": WISP_TIME}
 		ForestBrain.Attack.LANTERN:
-			var far := LANTERN_CORNERS[0]
-			for corner in LANTERN_CORNERS:
-				if corner.distance_to(player_position) > far.distance_to(player_position):
-					far = corner
-			lantern = {"pos": far, "hits": LANTERN_HITS, "age": 0.0, "tick": 0.0}
+			_light_lantern(LANTERNS - 1, 0.0)
+
+
+## Lights a lantern in the corner farthest from the player, never where the last
+## one hung.
+func _light_lantern(more: int, age: float) -> void:
+	var last: Vector2 = lantern.get("pos", Vector2.ZERO)
+	var far := Vector2.ZERO
+	for corner in LANTERN_CORNERS:
+		if corner != last and (far == Vector2.ZERO
+				or corner.distance_to(player_position) > far.distance_to(player_position)):
+			far = corner
+	lantern = {"pos": far, "hits": LANTERN_HITS, "age": age, "tick": 0.0, "more": more}
+
+
+func _next_lantern() -> void:
+	if lantern.more > 0:
+		_light_lantern(lantern.more - 1, LANTERN_GRACE - NEXT_LANTERN_GRACE)
+	else:
+		lantern = {}
 
 
 func _add_hazard(kind: ForestBrain.Attack, at: Vector2, radius: float, windup: float,
 		damage: int, direction := Vector2.ZERO) -> void:
+	windup /= _haste()
 	hazards.append({"kind": kind, "pos": at, "radius": radius, "left": windup,
-		"windup": windup, "damage": damage, "dir": direction})
+		"windup": windup, "damage": _strength(damage), "dir": direction})
 
 
 func _hazard_covers(hazard: Dictionary, point: Vector2) -> bool:
@@ -329,6 +375,7 @@ func _update_hazards(delta: float) -> void:
 		hazard.left -= delta
 	var landed := hazards.filter(func(h: Dictionary) -> bool: return h.left <= 0.0)
 	hazards = hazards.filter(func(h: Dictionary) -> bool: return h.left > 0.0)
+	var form := ghost_phase
 	for hazard: Dictionary in landed:
 		if is_over():
 			return
@@ -338,8 +385,8 @@ func _update_hazards(delta: float) -> void:
 			hurt_player(hazard.damage)
 		if not spirit.is_empty() and _hazard_covers(hazard, spirit.pos):
 			_hit_spirit()
-		# A parting gift can finish the boss in the middle of its own attack.
-		if is_over():
+		# A parting gift can finish a form in the middle of its own attack.
+		if is_over() or ghost_phase != form:
 			return
 		match hazard.kind:
 			ForestBrain.Attack.SEEDS:
@@ -364,7 +411,7 @@ func _update_thorns(delta: float) -> void:
 		return
 	for thorn in thorns:
 		if thorn.distance_to(player_position) <= THORN_RADIUS + PLAYER_RADIUS:
-			hurt_player(THORN_DAMAGE)
+			hurt_player(_strength(THORN_DAMAGE))
 			_thorn_wait = 0.8
 			return
 
@@ -372,7 +419,7 @@ func _update_thorns(delta: float) -> void:
 func _update_wisp(delta: float) -> void:
 	if wisp.is_empty():
 		return
-	wisp.pos = wisp.pos.move_toward(target(), WISP_SPEED * delta)
+	wisp.pos = wisp.pos.move_toward(target(), WISP_SPEED * _haste() * delta)
 	wisp.left -= delta
 	if not spirit.is_empty() and wisp.pos.distance_to(spirit.pos) <= 24.0:
 		_hit_spirit()
@@ -393,7 +440,7 @@ func _update_lantern(delta: float) -> void:
 	lantern.tick -= delta
 	if lantern.tick <= 0.0:
 		lantern.tick = 0.5
-		hurt_player(6)
+		hurt_player(_strength(LANTERN_DAMAGE))
 
 
 func _update_fire(delta: float) -> void:
@@ -435,9 +482,9 @@ func _update_spirit(delta: float) -> void:
 
 ## Damage dealt by the spirit, which can heal its summoner.
 func _spirit_strike(amount: int) -> void:
-	var before := boss_health.points
+	var before := damage_dealt
 	_damage_boss(amount)
-	_heal_player((before - boss_health.points) * stats.siphon)
+	_heal_player((damage_dealt - before) * stats.siphon)
 
 
 func _hit_spirit() -> void:
@@ -474,12 +521,12 @@ func _draw() -> void:
 	if is_dark():
 		# Everything is black but the lantern's glow and a dim explorer.
 		draw_rect(BOUNDS, Color.BLACK)
-		draw_circle(lantern.pos, 46, Color(0.7, 0.4, 1.0, 0.25))
-		Art.lantern(self, lantern.pos)
+		draw_circle(lantern.pos, 30, Color(0.7, 0.4, 1.0, 0.09))
+		Art.lantern(self, lantern.pos, DARK_LANTERN)
 		if fall_progress() >= 0.0:
-			Art.fallen(self, player_position, facing, fall_progress(), Color(0.35, 0.35, 0.45))
+			Art.fallen(self, player_position, facing, fall_progress(), DARK_PLAYER)
 		else:
-			Art.explorer(self, player_position, facing, stride, Color(0.35, 0.35, 0.45))
+			Art.explorer(self, player_position, facing, stride, DARK_PLAYER)
 		_draw_text("Break the lantern! %d" % lantern.hits, 110, 20)
 	# Warning zones are drawn last so that they glow even in the dark.
 	_draw_hazards()
@@ -498,7 +545,9 @@ func _draw() -> void:
 
 func _draw_mother() -> void:
 	var hit := maxf(effect_progress("whip"), effect_progress("strike"))
-	var tint := Color(1.6, 1.6, 1.6) if hit >= 0.0 and hit < 0.5 else Color.WHITE
+	var tint := Color(1.4, 0.65, 0.65) if is_furious() else Color.WHITE
+	if hit >= 0.0 and hit < 0.5:
+		tint = Color(1.6, 1.6, 1.6)
 	if not ghost_phase:
 		Art.hollow_tree(self, boss_position, tint)
 	elif not is_vanished():

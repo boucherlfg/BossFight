@@ -117,7 +117,8 @@ func _play_forest(frame: int) -> void:
 		_forest.draw.connect(func() -> void: _forest_draws += 1)
 		_forest.touch.visible = true
 	if local == FOREST_FRAMES / 2:
-		_forest.boss_health.damage(_forest.boss_health.points - 3000)
+		# The tree falls, and the ghost rises.
+		_forest.boss_health.damage(_forest.boss_health.points)
 	if local % 60 == 30:
 		var attacks: Array = ForestBrain.GHOST_PATTERN if _forest.ghost_phase \
 			else ForestBrain.TREE_PATTERN

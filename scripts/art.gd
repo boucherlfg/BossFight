@@ -76,8 +76,8 @@ static func ghost(canvas: CanvasItem, at: Vector2, time: float, tint: Color) -> 
 	_sprite(canvas, GHOST, 2, int(time * 4.0) % 2, at + bob, tint)
 
 
-static func lantern(canvas: CanvasItem, at: Vector2) -> void:
-	_sprite(canvas, LANTERN, 1, 0, at)
+static func lantern(canvas: CanvasItem, at: Vector2, tint := Color.WHITE) -> void:
+	_sprite(canvas, LANTERN, 1, 0, at, tint)
 
 
 static func thorns(canvas: CanvasItem, at: Vector2) -> void:

@@ -1,24 +1,32 @@
 extends RefCounted
-## The order of the Hollow Mother's attacks. One fixed pattern per phase.
+## The order of the Hollow Mother's attacks. One fixed pattern per form, and one
+## for the dark.
 
 enum Attack { ROOTS, SWEEP, SEEDS, GRAB, POSSESS, LANTERN }
 
-## First phase: she is the rooted tree.
+## First form: she is the rooted tree.
 const TREE_PATTERN: Array[Attack] = [Attack.ROOTS, Attack.SWEEP, Attack.SEEDS]
-## Second phase: the ghost tears free.
+## Second form: the ghost tears free.
 const GHOST_PATTERN: Array[Attack] = [Attack.GRAB, Attack.POSSESS, Attack.GRAB, Attack.LANTERN]
 
+## While her lantern is lit she grabs and sends her wisp.
+const DARK_PATTERN: Array[Attack] = [Attack.GRAB, Attack.POSSESS]
+
 var _index := 0
+var _dark_index := 0
 var _ghost := false
 
 
-## The next attack. While her lantern is lit she only grabs, and her pattern waits.
+## The next attack. In the dark her usual pattern waits.
 func next(ghost: bool, dark: bool) -> Attack:
 	if ghost != _ghost:
 		_ghost = ghost
 		_index = 0
 	if dark:
-		return Attack.GRAB
+		var hidden := DARK_PATTERN[_dark_index % DARK_PATTERN.size()]
+		_dark_index += 1
+		return hidden
+	_dark_index = 0
 	var pattern := GHOST_PATTERN if _ghost else TREE_PATTERN
 	var attack := pattern[_index % pattern.size()]
 	_index += 1
