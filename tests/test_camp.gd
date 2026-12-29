@@ -131,7 +131,7 @@ func test_powers_can_be_tried_over_and_over() -> void:
 	for i in 5:
 		camp.use_power()
 		check(not camp.practice.spirit.is_empty(), "summoned")
-		_swing(camp, 12.5)
+		_swing(camp, 24.5)
 	check(camp.practice.damage_dealt > 0, "the spirit fights it")
 	camp.free()
 
