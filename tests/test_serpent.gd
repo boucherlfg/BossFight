@@ -248,6 +248,9 @@ func test_two_powers_each_with_its_own_cooldown() -> void:
 	var arena := _arena()
 	arena.stacks = 1
 	arena.use_power(0)
+	check_eq(arena.cooldowns.get("ember", 0.0), 0.0, "no burst with every head under")
+	arena.heads[0].start(Strike.TAIL, arena)
+	arena.use_power(0)
 	check_eq(arena.cooldowns.ember, 12.0, "burst")
 	check_eq(arena.cooldowns.get("gale", 0.0), 0.0, "gust untouched")
 	arena.use_power(1)
