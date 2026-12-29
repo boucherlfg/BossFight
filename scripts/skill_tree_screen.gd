@@ -71,7 +71,7 @@ func _ready() -> void:
 
 ## Where a cell sits on the canvas, before any panning.
 static func cell_position(cell: Vector2i) -> Vector2:
-	return Vector2(MARGIN, 4) + Vector2(cell) * SPACING
+	return Vector2(MARGIN, MARGIN) + Vector2(cell) * SPACING
 
 
 ## The smallest rectangle around every button, on the canvas.
