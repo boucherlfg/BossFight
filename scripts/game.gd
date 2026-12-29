@@ -34,6 +34,11 @@ func _ready() -> void:
 	add_child(overlay)
 	menu = Menu.new()
 	menu.can_give_up = func() -> bool: return arena != null and not arena.is_over()
+	menu.go_back = func() -> bool:
+		if screen == null:
+			return false
+		close_tree()
+		return true
 	menu.opened.connect(_pause)
 	menu.closed.connect(_resume)
 	menu.give_up_requested.connect(func() -> void: arena.give_up())

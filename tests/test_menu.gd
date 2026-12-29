@@ -118,3 +118,16 @@ func test_escape_closes_the_menu_opened_over_the_skill_tree() -> void:
 	check(not game.menu.is_open(), "menu closed first")
 	check(game.screen != null, "tree still open")
 	_done(game)
+
+
+func test_the_menu_button_leaves_the_skill_tree_like_escape() -> void:
+	var game := _game()
+	game.show_tree()
+	game.menu.open_button.pressed.emit()
+	check(game.screen == null and game.camp.visible, "tree closed")
+	check(not game.menu.is_open(), "menu stays shut")
+	game.menu.open_button.pressed.emit()
+	check(game.menu.is_open(), "opens from the camp")
+	game.menu.open_button.pressed.emit()
+	check(not game.menu.is_open(), "and closes")
+	_done(game)

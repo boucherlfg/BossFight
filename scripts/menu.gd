@@ -12,6 +12,9 @@ const ICON := preload("res://assets/menu.png")
 const RESET_TEXT := "Reset progression"
 const CONFIRM_TEXT := "Erase everything? Tap again"
 
+## Closes whatever screen the menu button should leave first, and says whether
+## there was one. Set by the game.
+var go_back := func() -> bool: return false
 ## Says whether there is a fight to give up. Set by the game.
 var can_give_up := func() -> bool: return false
 
@@ -69,7 +72,7 @@ func _init() -> void:
 	open_button.icon = ICON
 	open_button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	open_button.tooltip_text = "Menu"
-	open_button.pressed.connect(toggle)
+	open_button.pressed.connect(_on_button_pressed)
 
 
 func is_open() -> bool:
@@ -122,6 +125,13 @@ func _add_page() -> Control:
 	page.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.add_child(page)
 	return page
+
+
+## Like Escape: closes the menu, else leaves the screen on top, else opens.
+func _on_button_pressed() -> void:
+	if not is_open() and go_back.call():
+		return
+	toggle()
 
 
 ## Erasing takes two presses.
