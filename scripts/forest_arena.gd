@@ -535,12 +535,19 @@ func _draw() -> void:
 		draw_circle(wisp.pos, 7, Color(0.85, 1.0, 0.8))
 
 	_draw_hud()
-	if stats.core == "ember":
-		_draw_text("Burn x%d" % stacks, 100, 16)
-	elif stats.core == "spirit":
+	if stats.core == "spirit":
 		_draw_text("Spirits: %d" % spirit_uses, 100, 16)
 	if possessed_time > 0.0:
 		_draw_text("POSSESSED - controls reversed", 130, 22)
+
+
+func boss_effects() -> Array[Dictionary]:
+	var list := super()
+	if stacks > 0:
+		list.append({"icon": "burn", "fraction": stack_time / STACK_TIME, "count": stacks})
+	if stun_time > 0.0:
+		list.append({"icon": "stun", "fraction": stun_time / stats.stun_time, "count": 0})
+	return list
 
 
 func _draw_mother() -> void:

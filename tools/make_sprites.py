@@ -758,7 +758,38 @@ def icon_spirit():
     return ability_icon(draw)
 
 
+def icon_weak():
+    def draw(d):
+        red, white = (232, 72, 56, 255), (240, 232, 200, 255)
+        d.ellipse([1, 1, 9, 9], outline=red)
+        d.ellipse([3, 3, 7, 7], outline=white)
+        d.point([(5, 5)], fill=red)
+        for line in ([(5, 0), (5, 2)], [(5, 8), (5, 10)], [(0, 5), (2, 5)], [(8, 5), (10, 5)]):
+            d.line(line, fill=red)
+    return ability_icon(draw)
+
+
+def icon_stun():
+    def draw(d):
+        gold, white = (255, 214, 90, 255), (255, 252, 224, 255)
+        for x, y in ((3, 2), (8, 5), (3, 8)):
+            d.line([(x - 2, y), (x + 2, y)], fill=gold)
+            d.line([(x, y - 2), (x, y + 2)], fill=gold)
+            d.point([(x, y)], fill=white)
+    return ability_icon(draw)
+
+
+def icon_combo():
+    """Three blows, each higher than the last."""
+    def draw(d):
+        for x, top, color in ((1, 7, (232, 150, 60, 255)), (4, 4, (255, 196, 70, 255)),
+                              (7, 1, (255, 232, 140, 255))):
+            d.rectangle([x, top, x + 2, 10], fill=color, outline=INK)
+    return ability_icon(draw)
+
+
 SPRITES = {
+    "icon_weak": icon_weak, "icon_stun": icon_stun, "icon_combo": icon_combo,
     "relic": relic, "core_icon": core_icon,
     "crit": crit,
     "fallen": fallen,

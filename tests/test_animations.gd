@@ -83,3 +83,18 @@ func test_critical_hits_have_their_own_effect() -> void:
 	check(arena.effect_progress("crit") >= 0.0, "critical")
 	check_eq(arena.crits, 1, "counted")
 	arena.free()
+
+
+func test_effects_on_the_boss_are_listed() -> void:
+	var arena := _arena()
+	check(arena.boss_effects().is_empty(), "nothing yet")
+	arena.stats.combo_step = 0.04
+	arena.stats.weak_time = 2.0
+	arena.combo = 3
+	arena.combo_left = arena.stats.combo_window
+	arena.weak_left = 1.0
+	var list := arena.boss_effects()
+	check_eq(list.map(func(e: Dictionary) -> String: return e.icon), ["combo", "weak"], "both")
+	check_eq(list[0].count, 3, "combo number")
+	check_eq(list[1].fraction, 0.5, "time left")
+	arena.free()

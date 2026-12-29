@@ -231,8 +231,9 @@ func _draw_practice() -> void:
 		_draw_text(str(number.amount),
 			Practice.DUMMY_AT + Vector2(0, -40 - 40 * number.age / NUMBER_TIME),
 			28 if number.crit else 20)
-	if stats.core == "ember" and practice.stacks > 0:
-		_draw_text("Burn x%d" % practice.stacks, Practice.DUMMY_AT + Vector2(0, 52), 14)
+	# The dummy wears its effects under its feet.
+	var worn := practice.boss_effects()
+	Art.boss_effects(self, worn, Practice.DUMMY_AT + Vector2(worn.size() * 24 - 3, 38))
 
 
 func _draw_bubble() -> void:

@@ -485,3 +485,16 @@ func test_the_wisp_hunts_in_the_dark() -> void:
 		seen = seen or (arena.is_dark() and not arena.wisp.is_empty())
 	check(seen, "a wisp in the dark")
 	arena.free()
+
+
+func test_burn_and_stun_show_on_the_boss() -> void:
+	var ember := _arena("ember")
+	_strike(ember)
+	_strike(ember)
+	var burn: Dictionary = ember.boss_effects()[-1]
+	check_eq([burn.icon, burn.count], ["burn", 2], "a flame with its stacks")
+	ember.free()
+	var gale := _arena("gale")
+	gale.use_power()
+	check_eq(gale.boss_effects()[-1].icon, "stun", "stunned")
+	gale.free()

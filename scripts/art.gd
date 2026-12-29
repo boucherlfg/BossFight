@@ -33,6 +33,8 @@ const ICONS := {
 	"whip": preload("res://assets/icon_whip.png"), "roll": preload("res://assets/icon_roll.png"),
 	"ember": preload("res://assets/icon_ember.png"), "gale": preload("res://assets/icon_gale.png"),
 	"spirit": preload("res://assets/icon_spirit.png"),
+	"burn": preload("res://assets/icon_ember.png"), "stun": preload("res://assets/icon_stun.png"),
+	"weak": preload("res://assets/icon_weak.png"), "combo": preload("res://assets/icon_combo.png"),
 }
 const ICON_SIZE := 42.0
 const FOREST_ARENA := preload("res://assets/forest_arena.png")
@@ -123,6 +125,28 @@ static func abilities(canvas: CanvasItem, list: Array[Dictionary], at: Vector2) 
 				HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 4, Color.BLACK)
 			canvas.draw_string(ThemeDB.fallback_font, corner, str(ability.count),
 				HORIZONTAL_ALIGNMENT_LEFT, -1, 15)
+
+
+## What is working on the boss, in a row that ends at the given right edge. Each
+## box drains as its time runs out. See Arena.boss_effects() for the list.
+static func boss_effects(canvas: CanvasItem, list: Array[Dictionary], top_right: Vector2) -> void:
+	for i in list.size():
+		var effect := list[i]
+		var at := top_right - Vector2((list.size() - i) * (ICON_SIZE + 6) - 6, 0)
+		var box := Rect2(at, Vector2(ICON_SIZE, ICON_SIZE))
+		canvas.draw_rect(box, Color(0, 0, 0, 0.65))
+		var height: float = ICON_SIZE * clampf(effect.fraction, 0.0, 1.0)
+		canvas.draw_rect(Rect2(box.position + Vector2(0, ICON_SIZE - height),
+			Vector2(ICON_SIZE, height)), Color(0.55, 0.25, 0.2, 0.8))
+		var icon: Texture2D = ICONS[effect.icon]
+		canvas.draw_texture(icon, box.get_center() - icon.get_size() / 2)
+		canvas.draw_rect(box, Color(0.9, 0.5, 0.35), false, 2.0)
+		if effect.count > 0:
+			var corner := Vector2(box.position.x, box.end.y - 3)
+			canvas.draw_string_outline(ThemeDB.fallback_font, corner, str(effect.count),
+				HORIZONTAL_ALIGNMENT_RIGHT, ICON_SIZE - 3, 16, 5, Color.BLACK)
+			canvas.draw_string(ThemeDB.fallback_font, corner, str(effect.count),
+				HORIZONTAL_ALIGNMENT_RIGHT, ICON_SIZE - 3, 16)
 
 
 static func old_man(canvas: CanvasItem, at: Vector2, time: float) -> void:

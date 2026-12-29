@@ -17,6 +17,8 @@ const Art := preload("res://scripts/art.gd")
 const BOUNDS := Rect2(20, 60, 920, 460)
 ## Both bars are 300 by 18. The boss bar leaves the corner to the two icons.
 const BOSS_BAR := Vector2(550, 24)
+## The boss's effects end under the right end of its health bar.
+const EFFECTS_END := Vector2(850, 50)
 ## The cooldown icons, under the player's health.
 const ABILITIES_AT := Vector2(20, 50)
 const PLAYER_RADIUS := 14.0
@@ -555,23 +557,29 @@ func _draw_player() -> void:
 			Art.crit(self, effect.from, effect.age / EFFECT_TIME.crit)
 
 
+## What is working on the boss: {icon, fraction of its time left, count}.
+func boss_effects() -> Array[Dictionary]:
+	var list: Array[Dictionary] = []
+	if stats.combo_step > 0.0 and combo > 0:
+		list.append({"icon": "combo", "fraction": combo_left / stats.combo_window, "count": combo})
+	if weak_left > 0.0:
+		list.append({"icon": "weak", "fraction": weak_left / stats.weak_time, "count": 0})
+	return list
+
+
 func _draw_hud() -> void:
 	_draw_bar(Vector2(20, 24), player_health.ratio(), Color(0.45, 0.75, 0.3))
 	_draw_bar(BOSS_BAR, boss_health.ratio(), Color(0.85, 0.35, 0.2))
 	Art.abilities(self, touch.abilities(), ABILITIES_AT)
 	_draw_text("Rage in %d" % ceili(maxf(rage_limit - elapsed, 0.0)), 40, 20)
-	var tally := "Damage: %d" % damage_dealt
 	if bonus_relics > 0:
-		tally += "   Bonus: +%d" % bonus_relics
+		var tally := "Bonus: +%d" % bonus_relics
 		# The relic icon follows the centred line.
 		var width := ThemeDB.fallback_font.get_string_size(tally, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
 		draw_texture(Art.RELIC, Vector2(480 + width / 2 + 4, 64))
-	_draw_text(tally, 80, 18)
+		_draw_text(tally, 80, 18)
+	Art.boss_effects(self, boss_effects(), EFFECTS_END)
 	var notes: Array[String] = []
-	if stats.combo_step > 0.0 and combo > 0:
-		notes.append("Combo x%d" % combo)
-	if weak_left > 0.0:
-		notes.append("WEAK POINT")
 	if in_last_stand():
 		notes.append("LAST STAND")
 	if boosted:
