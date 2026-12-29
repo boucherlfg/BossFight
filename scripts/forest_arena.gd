@@ -26,14 +26,6 @@ const STACK_TIME := 5.0
 const GALE_LANTERN_REACH := 250.0
 const SPIRIT_TIME := 6.0
 const POWER_NAMES := {"ember": "BURST", "gale": "GUST", "spirit": "SPIRIT"}
-const NAMES := {
-	ForestBrain.Attack.ROOTS: "ROOT LINE",
-	ForestBrain.Attack.SWEEP: "BRANCH SWEEP",
-	ForestBrain.Attack.SEEDS: "FALLING SEEDS",
-	ForestBrain.Attack.GRAB: "VANISH AND GRAB",
-	ForestBrain.Attack.POSSESS: "POSSESSION",
-	ForestBrain.Attack.LANTERN: "DARK LANTERN",
-}
 
 var pattern: ForestBrain
 var ghost_phase: bool
@@ -46,7 +38,6 @@ var wisp := {}
 var lantern := {}
 var possessed_time: float
 var pause_time: float
-var attack_name := ""
 # Powers.
 var power_cooldown: float
 var stacks: int
@@ -88,7 +79,6 @@ func reset() -> void:
 	spirit = {}
 	possessed_time = 0.0
 	pause_time = PAUSE
-	attack_name = ""
 	power_cooldown = 0.0
 	stacks = 0
 	stack_time = 0.0
@@ -234,13 +224,11 @@ func _tear_free() -> void:
 	hazards.clear()
 	thorns.clear()
 	pause_time = 1.5
-	attack_name = ""
 	_add_effect("slam", TREE_AT, TREE_AT)
 
 
 ## Starts one attack. Its warning zones show until each strike lands.
 func cast(attack: ForestBrain.Attack) -> void:
-	attack_name = NAMES[attack]
 	var aim := target()
 	match attack:
 		ForestBrain.Attack.ROOTS:
@@ -420,8 +408,6 @@ func _draw() -> void:
 		_draw_text("Spirits: %d" % spirit_uses, 100, 16)
 	if possessed_time > 0.0:
 		_draw_text("POSSESSED - controls reversed", 130, 22)
-	if attack_name != "" and (not hazards.is_empty() or not wisp.is_empty()):
-		_draw_text(attack_name, 520, 22)
 
 
 func _draw_mother() -> void:

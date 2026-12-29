@@ -27,11 +27,6 @@ const IMPACT_RADIUS := 150.0
 ## How long each animation lasts, in seconds.
 const EFFECT_TIME := {"whip": 0.2, "strike": 0.2, "slam": 0.45, "charge": 0.22, "boulder": 0.45, "hurt": 0.3}
 
-const ATTACK_NAMES := {
-	BossBrain.Attack.SLAM: "STONE SLAM",
-	BossBrain.Attack.CHARGE: "CHARGE",
-	BossBrain.Attack.METEOR: "BOULDER",
-}
 const ATTACK_COLORS := {
 	BossBrain.Attack.SLAM: Color(1.0, 0.2, 0.2, 0.3),
 	BossBrain.Attack.CHARGE: Color(1.0, 0.8, 0.2, 0.3),
@@ -502,7 +497,6 @@ func _draw_ground_effects() -> void:
 
 func _draw_telegraph() -> void:
 	var color: Color = ATTACK_COLORS[boss_brain.attack]
-	_draw_text(ATTACK_NAMES[boss_brain.attack], 520, 22)
 	match boss_brain.attack:
 		BossBrain.Attack.SLAM:
 			draw_circle(boss_brain.origin, BossBrain.SLAM_RADIUS, color)
