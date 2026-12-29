@@ -9,11 +9,11 @@ const WIDE := {"vitality": 1, "armor": 1, "revive": 1, "stand_health": 1, "banda
 	"ward_block": 1, "speed": 1, "dash": 1, "reach": 1, "perfect_damage": 1, "dash_cooldown": 1}
 
 
-func _screen(levels: Dictionary = WIDE) -> SkillTreeScreen:
+func _screen(levels: Dictionary = WIDE, core := "ember") -> SkillTreeScreen:
 	var screen := SkillTreeScreen.new()
 	screen.skill_tree = SkillTree.new()
 	screen.skill_tree.levels = levels.duplicate()
-	screen.skill_tree.choose_core("ember")
+	screen.skill_tree.choose_core(core)
 	screen.skill_tree.essence = 1000
 	tree.root.add_child(screen)
 	return screen
@@ -83,7 +83,8 @@ func test_skills_stay_hidden_until_the_one_before_is_bought() -> void:
 
 
 func test_hidden_rows_leave_no_gap() -> void:
-	var screen := _screen({})
+	# A new game: no core, so the rows of the powers are closed up too.
+	var screen := _screen({}, "")
 	var gap: float = screen.buttons.speed.position.y - screen.buttons.vitality.position.y
 	check_eq(gap, SkillTreeScreen.SPACING.y, "branches stacked closely")
 	var rows := 3 * SkillTreeScreen.SPACING.y + SkillTreeScreen.BUTTON_SIZE.y
