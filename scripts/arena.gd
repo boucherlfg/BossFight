@@ -482,7 +482,6 @@ func _draw_aftermath() -> void:
 		Art.core(self, core_position + Vector2(0, sin(anim_time * 4.0) * 6.0))
 	_draw_player()
 	_draw_bar(Vector2(20, 24), player_health.ratio(), Color(0.45, 0.75, 0.3))
-	_draw_text("Go through the door" if core_taken else "Pick up the core", 500, 22)
 
 
 func _draw_player() -> void:
