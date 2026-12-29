@@ -11,6 +11,7 @@ func _arena(levels: Dictionary) -> Arena:
 	var arena := Arena.new()
 	arena.stats = skills.stats()
 	tree.root.add_child(arena)
+	referee(arena)
 	arena.set_process(false)
 	return arena
 

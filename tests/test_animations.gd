@@ -7,6 +7,7 @@ const BossBrain := preload("res://scripts/boss_brain.gd")
 func _arena() -> Arena:
 	var arena := Arena.new()
 	tree.root.add_child(arena)
+	referee(arena)
 	arena.set_process(false)
 	return arena
 

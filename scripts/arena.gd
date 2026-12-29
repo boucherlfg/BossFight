@@ -1,7 +1,9 @@
 extends Node2D
-## One fight: owns its state and draws it.
+## One fight: owns its state and draws it. It announces deaths and leaves the
+## game to decide what they mean: the fight goes on until end_fight() is called.
 
-signal finished(damage_dealt: int)
+signal boss_died
+signal player_died
 ## The player walked through the door that opens once the core is picked up.
 signal exited
 const KeyBindings := preload("res://scripts/key_bindings.gd")
@@ -95,7 +97,8 @@ var anim_time: float
 var facing := 1.0
 var stride: float
 var _dash_direction: Vector2
-var _reported: bool
+var _over: bool
+var _won: bool
 
 
 func _ready() -> void:
@@ -110,6 +113,8 @@ func reset() -> void:
 	boss_position = Vector2(700, 290)
 	player_health = Health.new(stats.health)
 	boss_health = Health.new(boss_max_health)
+	player_health.died.connect(player_died.emit)
+	boss_health.died.connect(boss_died.emit)
 	boss_brain = BossBrain.new()
 	damage_dealt = 0
 	revives_left = stats.revives
@@ -124,7 +129,8 @@ func reset() -> void:
 	touch.ready_fraction = 1.0
 	touch.dash_fraction = 1.0
 	touch.power_fraction = 1.0
-	_reported = false
+	_over = false
+	_won = false
 	rage_limit = rage_time + stats.extra_time
 	bonus_relics = 0
 	core_position = Vector2.ZERO
@@ -148,13 +154,26 @@ func reset() -> void:
 
 
 func is_over() -> bool:
-	return player_health.is_dead() or boss_health.is_dead()
+	return _over
+
+
+## Stops the fight. Only the first call counts.
+func end_fight(won: bool) -> void:
+	if _over:
+		return
+	_over = true
+	_won = won
+	if won:
+		_clear_boss_things()
+		if drops_core:
+			core_position = boss_position
+			_add_effect("boulder", boss_position, boss_position)
+	queue_redraw()
 
 
 func give_up() -> void:
 	if not is_over():
 		player_health.damage(player_health.points)
-		_report()
 
 
 func _process(delta: float) -> void:
@@ -171,9 +190,7 @@ func _process(delta: float) -> void:
 func step(delta: float, direction: Vector2, attacking: bool, dashing: bool = false) -> void:
 	_animate(delta)
 	if is_over():
-		# A power can end the fight between two steps.
-		_report()
-		if boss_health.is_dead() and drops_core:
+		if _won and drops_core:
 			_walk_after_victory(delta, direction, dashing)
 		queue_redraw()
 		return
@@ -189,24 +206,22 @@ func step(delta: float, direction: Vector2, attacking: bool, dashing: bool = fal
 	safe_time = maxf(safe_time - delta, 0.0)
 
 	_move_player(delta, direction, dashing)
-	if attacking:
+	if attacking and not is_over():
 		_attack()
 	_update_touch()
-	if not boss_health.is_dead():
+	if not is_over():
 		_update_boss(delta)
-	if not boss_health.is_dead():
+	if not is_over():
 		_update_impact(delta)
-	if elapsed >= rage_limit and not boss_health.is_dead():
+	if elapsed >= rage_limit and not is_over():
 		# The rage ignores armor, dashes and revives.
 		player_health.damage(player_health.points)
 
 	queue_redraw()
-	if is_over():
-		_report()
 
 
 func hurt_player(amount: int) -> void:
-	if dash_time > 0.0 or safe_time > 0.0:
+	if is_over() or dash_time > 0.0 or safe_time > 0.0:
 		return
 	var taken: float = amount * (1.0 - stats.armor)
 	if in_last_stand():
@@ -217,11 +232,13 @@ func hurt_player(amount: int) -> void:
 	if roundi(taken) == 0:
 		return
 	_add_effect("hurt", player_position, player_position)
-	player_health.damage(roundi(taken))
-	if player_health.is_dead() and revives_left > 0:
+	# A revive steps in before the blow lands, so no death is announced.
+	if roundi(taken) >= player_health.points and revives_left > 0:
 		revives_left -= 1
 		player_health.points = player_health.max_points / 2
 		safe_time = REVIVE_SAFE_TIME
+		return
+	player_health.damage(roundi(taken))
 
 
 ## With the guardian gone, walk over its core, then through the door.
@@ -236,29 +253,6 @@ func _walk_after_victory(delta: float, direction: Vector2, dashing: bool) -> voi
 	elif not _left and DOORWAY.has_point(player_position):
 		_left = true
 		exited.emit()
-
-
-func _report() -> void:
-	if not _reported:
-		if boss_health.is_dead():
-			_clear_boss_things()
-		if boss_health.is_dead() and drops_core:
-			core_position = boss_position
-			_add_effect("boulder", boss_position, boss_position)
-		_reported = true
-		queue_redraw()
-		finished.emit(damage_dealt)
-
-
-## Tells the on-screen buttons how recharged they are.
-func _update_touch() -> void:
-	touch.ready_fraction = 1.0 - clampf(attack_cooldown / stats.cooldown, 0.0, 1.0)
-	touch.dash_ready = dash_charges > 0
-	touch.dash_count = dash_charges
-	# The fill follows the next charge, even while others are still in hand.
-	touch.dash_fraction = 1.0 if dash_charges >= stats.dash_charges \
-		else 1.0 - clampf(dash_recharge / stats.dash_cooldown, 0.0, 1.0)
-	touch.queue_redraw()
 
 
 ## Nothing the boss made outlives it: warnings, summons and curses.
@@ -333,11 +327,11 @@ func _hit_boss(base: float) -> void:
 	if boosted:
 		damage *= PERFECT_BOOST
 		boosted = false
-	_damage_boss(roundi(damage))
 	combo = mini(combo + 1, stats.combo_max)
 	combo_left = stats.combo_window
 	# One relic at combo 3, two at combo 4 and so on, per level.
 	bonus_relics += stats.combo_relics * maxi(combo - 2, 0)
+	_damage_boss(roundi(damage))
 	if stats.bandage_every > 0:
 		bandage_count += 1
 		if bandage_count >= stats.bandage_every:
@@ -379,14 +373,16 @@ func _update_impact(delta: float) -> void:
 func _damage_boss(amount: int) -> void:
 	if weak_left > 0.0:
 		amount = roundi(amount * (1.0 + stats.weak_bonus))
-	var before := boss_health.points
+	if is_over():
+		return
+	# Counted first: the killing blow is paid for as soon as it lands.
+	damage_dealt += mini(amount, boss_health.points)
 	boss_health.damage(amount)
-	damage_dealt += before - boss_health.points
 
 
 ## Each roll hurts the boss at most once, anywhere along the way.
 func _roll_into_boss(start: Vector2) -> void:
-	if _dash_has_hit or stats.dash_damage == 0:
+	if is_over() or _dash_has_hit or stats.dash_damage == 0:
 		return
 	var closest := Geometry2D.get_closest_point_to_segment(boss_position, start, player_position)
 	if closest.distance_to(boss_position) <= boss_radius + PLAYER_RADIUS:
@@ -474,7 +470,7 @@ func _draw() -> void:
 		_draw_telegraph()
 	_draw_ground_effects()
 
-	if boss_health.is_dead() and drops_core:
+	if _won and drops_core:
 		_draw_aftermath()
 		return
 
@@ -543,7 +539,7 @@ func _draw_hud() -> void:
 		notes.append("PERFECT!")
 	_draw_text("   ".join(notes), 495, 18)
 	# A death has a screen of its own.
-	if boss_health.is_dead():
+	if _won:
 		_draw_text("YOU WIN!", 270, 40)
 
 

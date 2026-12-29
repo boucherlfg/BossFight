@@ -17,6 +17,7 @@ func _arena(core: String, levels: Dictionary = {}) -> ForestArena:
 	var arena := ForestArena.new()
 	arena.stats = skills.stats()
 	tree.root.add_child(arena)
+	referee(arena)
 	arena.set_process(false)
 	# Attacks are only cast by the test unless it says otherwise.
 	arena.pause_time = 1000.0
@@ -178,7 +179,6 @@ func test_beating_the_guardian_leads_to_the_forest() -> void:
 	game.start_fight()
 	var fight := game.arena
 	fight.boss_health.damage(Game.Arena.BOSS_HEALTH)
-	fight._report()
 	check(SaveGame.load_tree(PATH).guardian_beaten, "saved at once")
 	game._process(Game.RESULT_TIME + 0.1)
 	check(game.arena == fight and game.camp == null, "still in the temple")
@@ -223,12 +223,12 @@ func test_an_older_save_keeps_its_power() -> void:
 func test_core_must_be_walked_over_before_the_door_opens() -> void:
 	var arena := Game.Arena.new()
 	tree.root.add_child(arena)
+	referee(arena)
 	arena.set_process(false)
 	var exits: Array = []
 	arena.exited.connect(func() -> void: exits.append(true))
 	arena.player_position = Vector2(100, 400)
 	arena.boss_health.damage(Game.Arena.BOSS_HEALTH)
-	arena._report()
 	var core := arena.core_position
 	arena.player_position = Game.Arena.DOORWAY.get_center()
 	arena.step(1.0, Vector2.ZERO, false)
@@ -407,7 +407,7 @@ func test_nothing_the_mother_made_outlives_her() -> void:
 func test_a_killing_burst_ends_the_fight() -> void:
 	var arena := _arena("ember")
 	var endings: Array = []
-	arena.finished.connect(func(dealt: int) -> void: endings.append(dealt))
+	arena.boss_died.connect(func() -> void: endings.append(arena.damage_dealt))
 	arena.cast(Attack.ROOTS)
 	arena.boss_health.damage(ForestArena.MOTHER_HEALTH - 1)
 	arena.stacks = 5

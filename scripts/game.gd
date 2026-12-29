@@ -70,7 +70,8 @@ func start_fight() -> void:
 	# There is no way back to the temple once the guardian has fallen.
 	arena = ForestArena.new() if skill_tree.guardian_beaten else Arena.new()
 	arena.stats = skill_tree.stats()
-	arena.finished.connect(_on_fight_finished)
+	arena.boss_died.connect(_end_fight.bind(true))
+	arena.player_died.connect(_end_fight.bind(false))
 	arena.exited.connect(show_camp)
 	add_child(arena)
 
@@ -97,10 +98,15 @@ func close_tree() -> void:
 	camp.resume()
 
 
-func _on_fight_finished(damage_dealt: int) -> void:
+## The one place that decides a fight is over, and what comes of it.
+func _end_fight(won: bool) -> void:
+	if arena.is_over():
+		return
+	arena.end_fight(won)
+	var damage_dealt := arena.damage_dealt
 	var earned := skill_tree.reward(damage_dealt, arena.bonus_relics)
 	_summary = "You dealt %d damage: +%d relics" % [damage_dealt, earned]
-	if arena.boss_health.is_dead():
+	if won:
 		if not skill_tree.guardian_beaten:
 			# No countdown: the player takes the core and walks out.
 			skill_tree.guardian_beaten = true
@@ -108,10 +114,10 @@ func _on_fight_finished(damage_dealt: int) -> void:
 		else:
 			_summary = "The Hollow Mother is at rest. +%d relics" % earned
 	_save()
-	if not arena.boss_health.is_dead():
+	if not won:
 		_show_death(damage_dealt, earned)
 		return
-	_result_time = 0.0 if arena.boss_health.is_dead() and arena.drops_core else RESULT_TIME
+	_result_time = 0.0 if arena.drops_core else RESULT_TIME
 
 
 ## A death waits for the player; a victory moves on by itself.

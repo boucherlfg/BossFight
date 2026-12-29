@@ -255,7 +255,7 @@ func _update_boss(delta: float) -> void:
 	_update_fire(delta)
 	_update_spirit(delta)
 	_update_lantern(delta)
-	if boss_health.is_dead():
+	if is_over():
 		return
 	if not ghost_phase and boss_health.ratio() <= 0.5:
 		_tear_free()
@@ -330,12 +330,17 @@ func _update_hazards(delta: float) -> void:
 	var landed := hazards.filter(func(h: Dictionary) -> bool: return h.left <= 0.0)
 	hazards = hazards.filter(func(h: Dictionary) -> bool: return h.left > 0.0)
 	for hazard: Dictionary in landed:
+		if is_over():
+			return
 		_check_perfect_roll(_hazard_covers(hazard, _roll_from),
 			_hazard_covers(hazard, player_position))
 		if _hazard_covers(hazard, player_position):
 			hurt_player(hazard.damage)
 		if not spirit.is_empty() and _hazard_covers(hazard, spirit.pos):
 			_hit_spirit()
+		# A parting gift can finish the boss in the middle of its own attack.
+		if is_over():
+			return
 		match hazard.kind:
 			ForestBrain.Attack.SEEDS:
 				thorns.append(hazard.pos)

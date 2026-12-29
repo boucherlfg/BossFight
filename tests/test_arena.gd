@@ -8,6 +8,7 @@ func _arena(stats: Dictionary = SkillTree.new().stats()) -> Arena:
 	var arena := Arena.new()
 	arena.stats = stats
 	tree.root.add_child(arena)
+	referee(arena)
 	arena.set_process(false)
 	return arena
 
@@ -102,16 +103,30 @@ func test_dash_needs_the_skill_and_dodges() -> void:
 	arena.free()
 
 
-func test_finishing_reports_damage_once() -> void:
+func test_a_death_is_announced_once() -> void:
 	var arena := _arena()
-	var reports: Array = []
-	arena.finished.connect(func(damage: int) -> void: reports.append(damage))
+	var deaths: Array = []
+	arena.player_died.connect(func() -> void: deaths.append(arena.damage_dealt))
 	arena.player_position = arena.boss_position + Vector2(-60, 0)
 	arena.step(0.01, Vector2.ZERO, true)
 	arena.give_up()
 	arena.give_up()
 	arena.step(0.1, Vector2.ZERO, true)
-	check_eq(reports, [6], "one report")
+	check_eq(deaths, [6], "one announcement")
+	arena.free()
+
+
+func test_a_fight_only_ends_when_told_to() -> void:
+	var arena := Arena.new()
+	tree.root.add_child(arena)
+	arena.set_process(false)
+	var deaths: Array = []
+	arena.boss_died.connect(func() -> void: deaths.append(true))
+	arena.boss_health.damage(Arena.BOSS_HEALTH)
+	check_eq(deaths.size(), 1, "announced")
+	check(not arena.is_over(), "the arena does not decide")
+	arena.end_fight(true)
+	check(arena.is_over(), "ended from outside")
 	arena.free()
 
 
@@ -138,6 +153,7 @@ func test_attack_button_refills_during_the_cooldown() -> void:
 func test_the_guardians_warning_disappears_with_it() -> void:
 	var arena := Arena.new()
 	tree.root.add_child(arena)
+	referee(arena)
 	arena.set_process(false)
 	for i in 200:
 		if arena.boss_brain.state == Arena.BossBrain.State.WINDUP:

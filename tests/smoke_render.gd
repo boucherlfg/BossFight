@@ -32,6 +32,7 @@ func _process(_delta: float) -> bool:
 		_arena.stats = skills.stats()
 		_arena.stats.damage = 6
 		root.add_child(_arena)
+		_referee(_arena)
 		_arena.set_process(false)
 		_arena.draw.connect(func() -> void: _draws += 1)
 		_arena.touch.visible = true
@@ -74,6 +75,7 @@ func _process(_delta: float) -> bool:
 		# The guardian falls: its core on the floor, then the open door.
 		_victory = Arena.new()
 		root.add_child(_victory)
+		_referee(_victory)
 		_victory.set_process(false)
 		_victory.draw.connect(func() -> void: _victory_draws += 1)
 		_victory.boss_health.damage(Arena.BOSS_HEALTH)
@@ -106,6 +108,7 @@ func _play_forest(frame: int) -> void:
 		_forest = ForestArena.new()
 		_forest.stats = skills.stats()
 		root.add_child(_forest)
+		_referee(_forest)
 		_forest.set_process(false)
 		_forest.draw.connect(func() -> void: _forest_draws += 1)
 		_forest.touch.visible = true
@@ -120,3 +123,8 @@ func _play_forest(frame: int) -> void:
 	_forest.use_power()
 	var rolling := local % 90 < 10
 	_forest.step(1.0 / 30.0, Vector2.RIGHT if rolling else Vector2.ZERO, true, rolling)
+
+
+func _referee(arena: Arena) -> void:
+	arena.boss_died.connect(arena.end_fight.bind(true))
+	arena.player_died.connect(arena.end_fight.bind(false))

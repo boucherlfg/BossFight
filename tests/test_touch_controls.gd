@@ -69,6 +69,7 @@ func test_buttons_fire_once_and_dash_needs_the_skill() -> void:
 func test_touch_drives_the_fight() -> void:
 	var arena := Arena.new()
 	tree.root.add_child(arena)
+	referee(arena)
 	arena.set_process(false)
 	arena.player_position = arena.boss_position + Vector2(-60, 0)
 	_touch(arena.touch, 0, TouchControls.ATTACK_CENTER)
@@ -96,6 +97,7 @@ func test_roll_button_fills_as_the_roll_recharges() -> void:
 	var arena := Arena.new()
 	arena.stats.dash = true
 	tree.root.add_child(arena)
+	referee(arena)
 	arena.set_process(false)
 	arena.step(0.01, Vector2.ZERO, false)
 	check_eq(arena.touch.dash_fraction, 1.0, "ready")
@@ -112,6 +114,7 @@ func test_cooldown_icons_follow_the_abilities() -> void:
 	var arena := Arena.new()
 	arena.stats.dash = true
 	tree.root.add_child(arena)
+	referee(arena)
 	arena.set_process(false)
 	arena.step(0.01, Vector2.ZERO, false)
 	var list := arena.touch.abilities()

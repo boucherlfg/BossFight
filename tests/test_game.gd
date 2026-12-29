@@ -66,3 +66,17 @@ func test_full_screen_button_stays_on_every_screen() -> void:
 	game.show_tree()
 	check(button.is_inside_tree(), "in the skill tree")
 	_done(game)
+
+
+func test_the_killing_blow_is_paid_in_full() -> void:
+	var game := _game()
+	game.start_fight()
+	var fight := game.arena
+	fight.boss_health.points = 1
+	fight.damage_dealt = 99
+	fight.player_position = fight.boss_position + Vector2(-60, 0)
+	fight.step(0.01, Vector2.ZERO, true)
+	check(fight.is_over(), "over at once")
+	check(game.skill_tree.guardian_beaten, "the guardian fell")
+	check_eq(game.skill_tree.essence, 100, "every point of damage")
+	_done(game)

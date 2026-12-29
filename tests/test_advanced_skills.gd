@@ -12,6 +12,7 @@ func _arena(levels: Dictionary) -> Arena:
 	var arena := Arena.new()
 	arena.stats = skills.stats()
 	tree.root.add_child(arena)
+	referee(arena)
 	arena.set_process(false)
 	arena.boss_brain.time_left = 1000.0
 	arena.boss_position = Vector2(500, 290)
