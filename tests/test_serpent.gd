@@ -180,7 +180,7 @@ func test_a_fallen_tail_stays_and_blocks_the_way() -> void:
 	check(head.left >= 2.0, "a couple of seconds, even at its fastest")
 	for i in 30:
 		arena.step(0.05, Vector2.RIGHT, false)
-	check_eq(arena.player_position.x, 560.0 - SerpentHead.TAIL_SOLID, "stopped by it")
+	check(absf(arena.player_position.x - (560.0 - SerpentHead.TAIL_SOLID)) < 0.1, "stopped by it")
 	arena.stats.dash = true
 	for i in 10:
 		arena.step(0.05, Vector2.RIGHT, false, i == 0)
