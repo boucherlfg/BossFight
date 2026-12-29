@@ -17,7 +17,7 @@ on one power, for good: Ember, Gale or Spirit (use it with E or its button).
 
 - Skill tree: drag, scroll or use the movement keys to go down it
 - Move: WASD / ZQSD (physical keys) or arrows
-- Attack: hold Space near the boss to crack your whip
+- Attack: press Space near the boss to crack your whip, once per press
 - Dodge roll: Shift (once unlocked)
 - Menu: the icon in the top right, Esc or P. It holds Give up (also R), Key bindings
   and Reset progression. Key bindings lists every key
@@ -25,7 +25,7 @@ on one power, for good: Ember, Gale or Spirit (use it with E or its button).
   "Add to Home Screen")
 
 On a phone or tablet, hold the device sideways. Drag on the left half to move,
-hold the Attack button, and tap the Roll and Power buttons.
+and tap the Attack, Roll and Power buttons.
 
 The boss always attacks in the same order, so learn it. Colored areas show
 where it is about to strike: yellow charge, red slam, purple boulder. Below half
