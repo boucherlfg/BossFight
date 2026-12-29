@@ -15,8 +15,8 @@ func _init() -> void:
 	icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	tooltip_text = "Full screen"
 	focus_mode = Control.FOCUS_NONE
-	# Top right corner of the 960 wide screen.
-	position = Vector2(908, 8)
+	# Bottom right corner of the 960 by 540 screen.
+	position = Vector2(908, 488)
 	size = Vector2(44, 44)
 	pressed.connect(toggle)
 
