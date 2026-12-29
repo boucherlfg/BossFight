@@ -162,14 +162,23 @@ func test_rolling_too_early_is_not_perfect() -> void:
 	arena.free()
 
 
-func test_criticals_and_full_combos_earn_bonus_relics() -> void:
-	var arena := _arena({"crit_chance": 1, "crit_relics": 2, "combo_power": 1, "combo_relics": 3})
+func test_criticals_earn_bonus_relics() -> void:
+	var arena := _arena({"crit_chance": 1, "crit_relics": 2})
 	arena.stats.crit_chance = 1.0
 	for i in 3:
 		_hit(arena)
-	check_eq(arena.bonus_relics, 18, "criticals only, the combo is still building")
-	_hit(arena)
-	check_eq(arena.bonus_relics, 30, "critical and full combo")
+	check_eq(arena.bonus_relics, 18, "six per critical")
+	arena.free()
+
+
+func test_each_combo_from_three_earns_one_more_relic() -> void:
+	var arena := _arena({"combo_power": 1, "combo_max": 1, "combo_relics": 1})
+	var earned: Array = []
+	for i in 8:
+		var before := arena.bonus_relics
+		_hit(arena)
+		earned.append(arena.bonus_relics - before)
+	check_eq(earned, [0, 0, 1, 2, 3, 4, 4, 4], "grows up to the max combo of 6")
 	arena.free()
 
 

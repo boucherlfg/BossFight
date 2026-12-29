@@ -271,14 +271,14 @@ func _hit_boss(base: float) -> void:
 	if rng.randf() < stats.crit_chance:
 		damage *= stats.crit_multiplier
 		bonus_relics += stats.crit_relics
-	if stats.combo_step > 0.0 and combo >= stats.combo_max:
-		bonus_relics += stats.combo_relics
 	if boosted:
 		damage *= PERFECT_BOOST
 		boosted = false
 	_damage_boss(roundi(damage))
 	combo = mini(combo + 1, stats.combo_max)
 	combo_left = stats.combo_window
+	# One relic at combo 3, two at combo 4 and so on, per level.
+	bonus_relics += stats.combo_relics * maxi(combo - 2, 0)
 	if stats.bandage_every > 0:
 		bandage_count += 1
 		if bandage_count >= stats.bandage_every:
