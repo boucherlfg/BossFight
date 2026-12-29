@@ -1,6 +1,7 @@
 extends "res://tests/test_case.gd"
 
 const FullscreenButton := preload("res://scripts/fullscreen_button.gd")
+const Arena := preload("res://scripts/arena.gd")
 
 
 ## A button over a pretend window; modes[-1] is its current mode.
@@ -31,4 +32,13 @@ func test_f_key_toggles_once_per_press() -> void:
 	key.echo = true
 	button._input(key)
 	check_eq(modes.size(), 2, "key repeat is ignored")
+	button.free()
+
+
+func test_is_an_icon_in_the_top_right_corner() -> void:
+	var button := FullscreenButton.new()
+	var area := Rect2(button.position, button.size)
+	check(button.icon != null and button.text == "", "icon only")
+	check(area.end.x > 940 and area.position.y < 20, "in the corner")
+	check(not area.intersects(Rect2(Arena.BOSS_BAR, Vector2(300, 18))), "clear of the boss bar")
 	button.free()

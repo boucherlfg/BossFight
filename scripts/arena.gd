@@ -10,6 +10,8 @@ const TouchControls := preload("res://scripts/touch_controls.gd")
 const Art := preload("res://scripts/art.gd")
 
 const BOUNDS := Rect2(20, 60, 920, 460)
+## Both bars are 300 by 18. The boss bar leaves the corner to the full screen button.
+const BOSS_BAR := Vector2(590, 24)
 const PLAYER_RADIUS := 14.0
 const BOSS_RADIUS := 40.0
 const BOSS_HEALTH := 3000
@@ -282,7 +284,7 @@ func _draw() -> void:
 		Art.boulder(self, boss_brain.target - Vector2(0, height), anim_time)
 
 	_draw_bar(Vector2(20, 24), player_health.ratio(), Color(0.45, 0.75, 0.3))
-	_draw_bar(Vector2(640, 24), boss_health.ratio(), Color(0.85, 0.35, 0.2))
+	_draw_bar(BOSS_BAR, boss_health.ratio(), Color(0.85, 0.35, 0.2))
 	_draw_text("Rage in %d" % ceili(maxf(RAGE_TIME - elapsed, 0.0)), 40, 20)
 	_draw_text("Damage: %d" % damage_dealt, 80, 18)
 

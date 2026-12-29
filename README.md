@@ -13,7 +13,7 @@ spend your relics, and walk into the temple doorway to face the guardian.
 - Attack: hold Space near the boss to crack your whip
 - Dodge roll: Shift (once unlocked)
 - Give up: R
-- Full screen: F or the button at the top (on iPhone, use Share, then
+- Full screen: F or the icon in the top right corner (on iPhone, use Share, then
   "Add to Home Screen")
 
 On a phone or tablet, hold the device sideways. Drag on the left half to move,

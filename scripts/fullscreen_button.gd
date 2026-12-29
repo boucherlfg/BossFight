@@ -2,17 +2,21 @@ extends Button
 ## Toggles full screen, by click, tap or the F key. Browsers only allow it from
 ## inside an input event, so never call toggle() from _process().
 
+const ICON := preload("res://assets/fullscreen.png")
+
 ## Replaceable so that tests can run without a real window.
 var get_mode := func() -> int: return DisplayServer.window_get_mode()
 var set_mode := func(mode: int) -> void: DisplayServer.window_set_mode(mode)
 
 
 func _init() -> void:
-	text = "Full screen"
+	icon = ICON
+	icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tooltip_text = "Full screen (F)"
 	focus_mode = Control.FOCUS_NONE
-	position = Vector2(540, 12)
-	size = Vector2(90, 40)
-	add_theme_font_size_override("font_size", 14)
+	# Top right corner of the 960 wide screen.
+	position = Vector2(908, 8)
+	size = Vector2(44, 44)
 	pressed.connect(toggle)
 
 

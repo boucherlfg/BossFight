@@ -449,7 +449,21 @@ def camp():
     return image
 
 
+def fullscreen_icon():
+    """Four corner brackets. Saved already scaled, as buttons do not scale icons."""
+    image = Image.new("RGBA", (11, 11))
+    d = ImageDraw.Draw(image)
+    for x, dx in ((0, 1), (10, -1)):
+        for y, dy in ((0, 1), (10, -1)):
+            d.line([(x, y), (x + 3 * dx, y)], fill=(240, 232, 200, 255))
+            d.line([(x, y), (x, y + 3 * dy)], fill=(240, 232, 200, 255))
+            d.line([(x + dx, y + dy), (x + 3 * dx, y + dy)], fill=INK)
+            d.line([(x + dx, y + dy), (x + dx, y + 3 * dy)], fill=INK)
+    return image.resize((33, 33), Image.NEAREST)
+
+
 SPRITES = {
+    "fullscreen": fullscreen_icon,
     "camp": camp, "old_man": old_man, "campfire": campfire,
     "background": background, "explorer": explorer, "guardian": guardian, "fist": fist,
     "boulder": boulder, "dust": dust, "slam": slam, "debris": debris, "spark": spark,
