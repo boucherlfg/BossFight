@@ -14,6 +14,7 @@ const DASH_RADIUS := 48.0
 const GIVE_UP := Rect2(340, 12, 90, 40)
 
 var dash_unlocked := false
+var dash_ready := true
 var action_label := "ATTACK"
 var action_shown := true
 ## How recharged the attack is, from 0 (just used) to 1 (ready).
@@ -120,7 +121,7 @@ func _draw() -> void:
 		draw_arc(ATTACK_CENTER, ATTACK_RADIUS, 0, TAU, 48, Color(1.0, 0.7, 0.5, 0.7), 3)
 		_draw_label(action_label, ATTACK_CENTER + Vector2(0, 6))
 	if dash_unlocked:
-		draw_circle(DASH_CENTER, DASH_RADIUS, Color(1, 1, 1, 0.2))
+		draw_circle(DASH_CENTER, DASH_RADIUS, Color(1, 1, 1, 0.3 if dash_ready else 0.08))
 		_draw_label("ROLL", DASH_CENTER + Vector2(0, 6))
 	if give_up_shown:
 		draw_rect(GIVE_UP, Color(1, 1, 1, 0.15))

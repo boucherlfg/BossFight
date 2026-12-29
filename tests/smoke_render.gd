@@ -18,6 +18,11 @@ var _seen := {}
 func _process(_delta: float) -> bool:
 	if _arena == null:
 		_arena = Arena.new()
+		var skills := SkillTree.new()
+		for id: String in SkillTree.SKILLS:
+			skills.levels[id] = 1
+		_arena.stats = skills.stats()
+		_arena.stats.damage = 6
 		root.add_child(_arena)
 		_arena.set_process(false)
 		_arena.draw.connect(func() -> void: _draws += 1)
@@ -29,7 +34,9 @@ func _process(_delta: float) -> bool:
 		_arena.safe_time = 0.0
 		_arena.player_health.points = _arena.player_health.max_points
 		_arena.player_position = _arena.boss_position + Vector2(-60, 0)
-		_arena.step(1.0 / 30.0, Vector2.ZERO, true)
+		# Rolls now and then, next to the boss.
+		var rolling := _frame % 90 < 10
+		_arena.step(1.0 / 30.0, Vector2.RIGHT if rolling else Vector2.ZERO, true, rolling)
 		if _frame == FIGHT_FRAMES / 2:
 			_arena.boss_health.damage(_arena.boss_health.points - 1000)
 		for effect in _arena.effects:

@@ -18,11 +18,10 @@ const BOSS_HEALTH := 3000
 const BOSS_SPEED := 130.0
 const RAGE_TIME := 60.0
 const DASH_TIME := 0.15
-const DASH_COOLDOWN := 1.2
 const DASH_SPEED_FACTOR := 4.0
 const REVIVE_SAFE_TIME := 1.5
 ## How long each animation lasts, in seconds.
-const EFFECT_TIME := {"whip": 0.2, "slam": 0.45, "charge": 0.22, "boulder": 0.45, "hurt": 0.3}
+const EFFECT_TIME := {"whip": 0.2, "strike": 0.2, "slam": 0.45, "charge": 0.22, "boulder": 0.45, "hurt": 0.3}
 
 const ATTACK_NAMES := {
 	BossBrain.Attack.SLAM: "STONE SLAM",
@@ -48,7 +47,11 @@ var damage_dealt: int
 var revives_left: int
 var elapsed: float
 var attack_cooldown: float
-var dash_cooldown: float
+var dash_charges: int
+## Time left before the next roll charge comes back.
+var dash_recharge: float
+var _dash_was_pressed: bool
+var _dash_has_hit: bool
 var dash_time: float
 var safe_time: float
 ## Running animations: {kind, age, from, to}. They never affect the rules.
@@ -77,7 +80,10 @@ func reset() -> void:
 	revives_left = stats.revives
 	elapsed = 0.0
 	attack_cooldown = 0.0
-	dash_cooldown = 0.0
+	dash_charges = stats.dash_charges
+	dash_recharge = 0.0
+	_dash_was_pressed = false
+	_dash_has_hit = false
 	dash_time = 0.0
 	safe_time = 0.0
 	touch.ready_fraction = 1.0
@@ -119,13 +125,14 @@ func step(delta: float, direction: Vector2, attacking: bool, dashing: bool = fal
 
 	elapsed += delta
 	attack_cooldown = maxf(attack_cooldown - delta, 0.0)
-	dash_cooldown = maxf(dash_cooldown - delta, 0.0)
+	_recharge_dash(delta)
 	safe_time = maxf(safe_time - delta, 0.0)
 
 	_move_player(delta, direction, dashing)
 	if attacking:
 		_attack()
 	touch.ready_fraction = 1.0 - clampf(attack_cooldown / stats.cooldown, 0.0, 1.0)
+	touch.dash_ready = dash_charges > 0
 	touch.queue_redraw()
 	if not boss_health.is_dead():
 		_update_boss(delta)
@@ -156,17 +163,38 @@ func _report() -> void:
 		finished.emit(damage_dealt)
 
 
+## Charges come back one at a time.
+func _recharge_dash(delta: float) -> void:
+	if dash_charges >= stats.dash_charges:
+		return
+	dash_recharge -= delta
+	if dash_recharge <= 0.0:
+		dash_charges += 1
+		dash_recharge = stats.dash_cooldown
+
+
 func _move_player(delta: float, direction: Vector2, dashing: bool) -> void:
-	if dashing and stats.dash and dash_cooldown == 0.0 and direction != Vector2.ZERO:
+	# A held key rolls once, so that it does not empty every charge.
+	var pressed := dashing and not _dash_was_pressed
+	_dash_was_pressed = dashing
+	if pressed and stats.dash and dash_charges > 0 and dash_time == 0.0 \
+			and direction != Vector2.ZERO:
+		if dash_charges == stats.dash_charges:
+			dash_recharge = stats.dash_cooldown
+		dash_charges -= 1
 		dash_time = DASH_TIME
-		dash_cooldown = DASH_COOLDOWN
+		_dash_has_hit = false
 		_dash_direction = direction.normalized()
 
 	var velocity: Vector2 = direction.limit_length(1.0) * stats.speed
-	if dash_time > 0.0:
+	var rolling := dash_time > 0.0
+	var start := player_position
+	if rolling:
 		velocity = _dash_direction * stats.speed * DASH_SPEED_FACTOR
 		dash_time = maxf(dash_time - delta, 0.0)
 	player_position = _clamp_to_arena(player_position + velocity * delta, PLAYER_RADIUS)
+	if rolling:
+		_roll_into_boss(start)
 	if velocity.x != 0.0:
 		facing = signf(velocity.x)
 	stride = stride + delta * 16.0 if velocity != Vector2.ZERO else 0.0
@@ -176,13 +204,28 @@ func _attack() -> void:
 	var gap := player_position.distance_to(boss_position) - BOSS_RADIUS - PLAYER_RADIUS
 	if attack_cooldown > 0.0 or gap > stats.range:
 		return
-	var before := boss_health.points
-	boss_health.damage(stats.damage)
-	damage_dealt += before - boss_health.points
+	_damage_boss(stats.damage)
 	attack_cooldown = stats.cooldown
 	facing = 1.0 if boss_position.x >= player_position.x else -1.0
 	var contact := boss_position + boss_position.direction_to(player_position) * BOSS_RADIUS * 0.6
 	_add_effect("whip", player_position, contact)
+
+
+func _damage_boss(amount: int) -> void:
+	var before := boss_health.points
+	boss_health.damage(amount)
+	damage_dealt += before - boss_health.points
+
+
+## Each roll hurts the boss at most once, anywhere along the way.
+func _roll_into_boss(start: Vector2) -> void:
+	if _dash_has_hit or stats.dash_damage == 0:
+		return
+	var closest := Geometry2D.get_closest_point_to_segment(boss_position, start, player_position)
+	if closest.distance_to(boss_position) <= BOSS_RADIUS + PLAYER_RADIUS:
+		_dash_has_hit = true
+		_damage_boss(stats.dash_damage)
+		_add_effect("strike", closest, closest)
 
 
 func _update_boss(delta: float) -> void:
@@ -265,6 +308,8 @@ func _draw() -> void:
 	if boss_brain.state == BossBrain.State.WINDUP:
 		winding = clampf(1.0 - boss_brain.time_left / BossBrain.WINDUP_TIME, 0.0, 1.0)
 	var whipped := effect_progress("whip")
+	if whipped < 0.0:
+		whipped = effect_progress("strike")
 	var flash := 0.5 * (1.0 - whipped) if whipped >= 0.0 else 0.0
 	Art.guardian(self, boss_visual_position(), BOSS_RADIUS, winding,
 		boss_health.ratio() <= 0.5, flash, anim_time)
@@ -280,6 +325,8 @@ func _draw() -> void:
 		if effect.kind == "whip":
 			Art.whip(self, player_position + Vector2(9 * facing, -4), effect.to,
 				effect.age / EFFECT_TIME.whip)
+		elif effect.kind == "strike":
+			Art.strike(self, effect.from, effect.age / EFFECT_TIME.strike)
 
 	# A boulder drops during the windup and lands exactly when the attack does.
 	if winding > 0.0 and boss_brain.attack == BossBrain.Attack.METEOR:
@@ -288,6 +335,10 @@ func _draw() -> void:
 
 	_draw_bar(Vector2(20, 24), player_health.ratio(), Color(0.45, 0.75, 0.3))
 	_draw_bar(BOSS_BAR, boss_health.ratio(), Color(0.85, 0.35, 0.2))
+	if stats.dash:
+		for i: int in stats.dash_charges:
+			draw_circle(Vector2(28 + i * 18, 51), 6,
+				Color(0.95, 0.8, 0.35) if i < dash_charges else Color(0.3, 0.3, 0.3))
 	_draw_text("Rage in %d" % ceili(maxf(RAGE_TIME - elapsed, 0.0)), 40, 20)
 	_draw_text("Damage: %d" % damage_dealt, 80, 18)
 

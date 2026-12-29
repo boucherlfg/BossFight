@@ -69,6 +69,10 @@ static func whip(canvas: CanvasItem, hand: Vector2, target: Vector2, progress: f
 		_sprite(canvas, SPARK, 3, _frame_at((progress - 0.5) * 2.0, 3), tip)
 
 
+static func strike(canvas: CanvasItem, at: Vector2, progress: float) -> void:
+	_sprite(canvas, SPARK, 3, _frame_at(progress, 3), at)
+
+
 ## The stone idol. raise lifts its fists (0 to 1) before it strikes.
 static func guardian(canvas: CanvasItem, at: Vector2, radius: float, raise: float,
 		enraged: bool, flash: float, time: float) -> void:

@@ -12,6 +12,9 @@ const SKILLS := {
 	"revive": {"name": "Lucky Idol", "text": "survive death once", "max": 1, "cost": 900, "requires": "armor"},
 	"speed": {"name": "Trail Boots", "text": "+10% move speed", "max": 3, "cost": 100, "requires": ""},
 	"dash": {"name": "Dodge Roll", "text": "dodge through hits", "max": 1, "cost": 300, "requires": "speed"},
+	"dash_cooldown": {"name": "Second Breath", "text": "roll recharges 20% faster", "max": 3, "cost": 200, "requires": "dash"},
+	"dash_charges": {"name": "Tumbler", "text": "+1 roll charge", "max": 2, "cost": 400, "requires": "dash_cooldown"},
+	"dash_damage": {"name": "Battering Roll", "text": "+8 damage rolling into it", "max": 3, "cost": 300, "requires": "dash_charges"},
 	"reach": {"name": "Long Whip", "text": "+25 attack range", "max": 2, "cost": 250, "requires": "dash"},
 }
 
@@ -65,5 +68,8 @@ func stats() -> Dictionary:
 		"revives": level("revive"),
 		"speed": 180.0 * (1.0 + 0.1 * level("speed")),
 		"dash": level("dash") > 0,
+		"dash_cooldown": 1.2 * (1.0 - 0.2 * level("dash_cooldown")),
+		"dash_charges": 1 + level("dash_charges"),
+		"dash_damage": 8 * level("dash_damage"),
 		"range": 40.0 + 25.0 * level("reach"),
 	}

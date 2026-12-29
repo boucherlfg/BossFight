@@ -1,11 +1,19 @@
 extends Control
-## The old man's skill tree: spend relics, then go back to camp. One column per branch.
+## The old man's skill tree: spend relics, then go back to camp.
 
 signal close_requested
 signal purchased
 
 const SkillTree := preload("res://scripts/skill_tree.gd")
-const Art := preload("res://scripts/art.gd")
+
+## Grid cell (column, row) of every skill. Requirements are drawn as links.
+const LAYOUT := {
+	"blade": Vector2i(0, 0), "haste": Vector2i(0, 1), "greed": Vector2i(0, 2),
+	"vitality": Vector2i(1, 0), "armor": Vector2i(1, 1), "revive": Vector2i(1, 2),
+	"speed": Vector2i(2, 0), "dash": Vector2i(2, 1), "reach": Vector2i(2, 2),
+	"dash_cooldown": Vector2i(3, 1), "dash_charges": Vector2i(3, 2), "dash_damage": Vector2i(3, 3),
+}
+const BUTTON_SIZE := Vector2(215, 84)
 
 var skill_tree: SkillTree
 var buttons := {}
@@ -18,35 +26,31 @@ func _ready() -> void:
 	_add_label("\"What will you learn, child?\"", 12)
 	_essence_label = _add_label("", 40)
 
-	var column := 0
 	for id: String in SkillTree.SKILLS:
-		if SkillTree.SKILLS[id].requires != "":
-			continue
-		var next := id
-		var row := 0
-		while next != "":
-			_add_skill_button(next, Vector2(60 + column * 300, 90 + row * 120))
-			if row > 0:
-				var link := ColorRect.new()
-				link.position = Vector2(179 + column * 300, 60 + row * 120)
-				link.size = Vector2(2, 30)
-				add_child(link)
-			next = _child_of(next)
-			row += 1
-		column += 1
+		_add_skill_button(id, cell_position(LAYOUT[id]))
 
 	back_button = Button.new()
 	back_button.text = "BACK"
 	back_button.focus_mode = Control.FOCUS_NONE
-	back_button.position = Vector2(380, 460)
+	back_button.position = Vector2(380, 478)
 	back_button.size = Vector2(200, 50)
 	back_button.pressed.connect(func() -> void: close_requested.emit())
 	add_child(back_button)
 	refresh()
 
 
+static func cell_position(cell: Vector2i) -> Vector2:
+	return Vector2(20 + cell.x * 235, 72 + cell.y * 101)
+
+
 func _draw() -> void:
-	Art.temple(self, 0.0)
+	draw_rect(Rect2(0, 0, 960, 540), Color.BLACK)
+	for id: String in SkillTree.SKILLS:
+		var parent: String = SkillTree.SKILLS[id].requires
+		if parent != "":
+			var from := cell_position(LAYOUT[parent]) + BUTTON_SIZE / 2
+			var to := cell_position(LAYOUT[id]) + BUTTON_SIZE / 2
+			draw_line(from, to, Color(0.6, 0.5, 0.25), 3)
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -66,13 +70,6 @@ func refresh() -> void:
 		buttons[id].disabled = not skill_tree.can_buy(id)
 
 
-func _child_of(parent: String) -> String:
-	for id: String in SkillTree.SKILLS:
-		if SkillTree.SKILLS[id].requires == parent:
-			return id
-	return ""
-
-
 func _add_label(text: String, y: float) -> Label:
 	var label := Label.new()
 	label.text = text
@@ -87,7 +84,8 @@ func _add_skill_button(id: String, at: Vector2) -> void:
 	var button := Button.new()
 	button.focus_mode = Control.FOCUS_NONE
 	button.position = at
-	button.size = Vector2(240, 90)
+	button.size = BUTTON_SIZE
+	button.add_theme_font_size_override("font_size", 14)
 	button.pressed.connect(_buy.bind(id))
 	add_child(button)
 	buttons[id] = button
