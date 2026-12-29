@@ -49,3 +49,13 @@ func test_late_offense_nodes_add_damage_and_speed() -> void:
 		check(skills.buy("frenzy"), "frenzy")
 	check_eq(skills.stats().damage, 72, "damage")
 	check(is_equal_approx(skills.stats().cooldown, 0.32 * pow(0.85, 3)), "cooldown")
+
+
+func test_every_step_down_the_tree_costs_more() -> void:
+	var skills := SkillTree.new()
+	for id: String in SkillTree.SKILLS:
+		var parent: String = SkillTree.SKILLS[id].requires
+		if parent != "":
+			check(skills.cost(id) > skills.cost(parent), id)
+	check_eq(skills.cost("blade"), 100, "first step")
+	check_eq(skills.cost("frenzy"), 2000, "fifth step")

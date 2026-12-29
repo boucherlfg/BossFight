@@ -2,49 +2,54 @@ extends RefCounted
 ## Permanent upgrades bought with essence (damage dealt to the boss).
 
 ## A skill needs at least one level in "requires" before it can be bought.
-## The price of the next level is cost * (current level + 1).
+## Prices rise with depth: see cost().
 const SKILLS := {
-	"blade": {"name": "Barbed Whip", "text": "+10 damage", "max": 3, "cost": 100, "requires": ""},
-	"haste": {"name": "Quick Wrist", "text": "cooldown -20%", "max": 3, "cost": 200, "requires": "blade"},
-	"greed": {"name": "Treasure Hunter", "text": "+25% relics", "max": 2, "cost": 400, "requires": "haste"},
-	"razor": {"name": "Razor Whip", "text": "+12 damage", "max": 3, "cost": 600, "requires": "greed"},
-	"frenzy": {"name": "Frenzy", "text": "cooldown -15%", "max": 3, "cost": 800, "requires": "razor"},
-	"vitality": {"name": "Jungle Grit", "text": "+40 health", "max": 3, "cost": 100, "requires": ""},
-	"armor": {"name": "Leather Jacket", "text": "-10% damage taken", "max": 3, "cost": 200, "requires": "vitality"},
-	"revive": {"name": "Lucky Idol", "text": "survive death once", "max": 1, "cost": 900, "requires": "armor"},
-	"speed": {"name": "Trail Boots", "text": "+10% move speed", "max": 3, "cost": 100, "requires": ""},
-	"dash": {"name": "Dodge Roll", "text": "dodge through hits", "max": 1, "cost": 300, "requires": "speed"},
-	"dash_cooldown": {"name": "Second Breath", "text": "roll cooldown -30%", "max": 3, "cost": 200, "requires": "dash"},
-	"dash_charges": {"name": "Tumbler", "text": "+1 roll charge", "max": 2, "cost": 400, "requires": "dash_cooldown"},
-	"dash_damage": {"name": "Battering Roll", "text": "+8 damage rolling into it", "max": 3, "cost": 300, "requires": "dash_charges"},
-	"crit_chance": {"name": "Lucky Strike", "text": "+10% critical chance", "max": 3, "cost": 300, "requires": "blade"},
-	"crit_power": {"name": "Critical Crack", "text": "critical x2, then +0.5", "max": 3, "cost": 400, "requires": "crit_chance"},
-	"combo_power": {"name": "Combo", "text": "+4% damage per combo", "max": 3, "cost": 300, "requires": "haste"},
-	"combo_max": {"name": "Long Chain", "text": "+3 max combo", "max": 3, "cost": 400, "requires": "combo_power"},
-	"combo_time": {"name": "Steady Rhythm", "text": "+0.5s before reset", "max": 3, "cost": 300, "requires": "combo_max"},
-	"stand_health": {"name": "Last Stand", "text": "starts 10% health higher", "max": 5, "cost": 200, "requires": "vitality"},
-	"stand_damage": {"name": "Desperation", "text": "+25% damage in last stand", "max": 3, "cost": 300, "requires": "stand_health"},
-	"stand_resist": {"name": "Iron Will", "text": "+15% resist in last stand", "max": 3, "cost": 300, "requires": "stand_damage"},
-	"bandage_hits": {"name": "Bandage", "text": "heal more often", "max": 3, "cost": 200, "requires": "vitality"},
-	"bandage_heal": {"name": "Clean Dressing", "text": "+3 health per bandage", "max": 3, "cost": 300, "requires": "bandage_hits"},
-	"ward_block": {"name": "Sacred Ward", "text": "blocks 50 / 75 / 100%", "max": 3, "cost": 400, "requires": "revive"},
-	"ward_chance": {"name": "Devotion", "text": "+10% ward chance", "max": 3, "cost": 300, "requires": "ward_block"},
-	"hourglass": {"name": "Old Man's Hourglass", "text": "+10s before rage", "max": 1, "cost": 1000, "requires": "revive"},
-	"perfect_damage": {"name": "Perfect Roll", "text": "+25 impact damage", "max": 3, "cost": 400, "requires": "dash"},
-	"perfect_window": {"name": "Keen Timing", "text": "+0.07s perfect window", "max": 3, "cost": 300, "requires": "perfect_damage"},
-	"weak_damage": {"name": "Weak Point", "text": "+25% after its attacks", "max": 3, "cost": 400, "requires": "reach"},
-	"weak_time": {"name": "Patient Eye", "text": "+0.4s weak point", "max": 3, "cost": 300, "requires": "weak_damage"},
-	"ember_burn": {"name": "Hotter Flame", "text": "+1 burn damage per stack", "max": 3, "cost": 200, "requires": "", "core": "ember"},
-	"ember_trail": {"name": "Fire Trail", "text": "rolls leave fire", "max": 3, "cost": 300, "requires": "ember_burn", "core": "ember"},
-	"ember_burst": {"name": "Inferno", "text": "+8 burst per stack", "max": 3, "cost": 300, "requires": "ember_trail", "core": "ember"},
-	"gale_stun": {"name": "Heavy Gust", "text": "+0.4s stun", "max": 3, "cost": 200, "requires": "", "core": "gale"},
-	"gale_multi": {"name": "Multi-shot", "text": "+25% shot damage", "max": 3, "cost": 300, "requires": "gale_stun", "core": "gale"},
-	"gale_focus": {"name": "Focused Shot", "text": "rest 1.5s: +50% hit", "max": 3, "cost": 300, "requires": "gale_multi", "core": "gale"},
-	"spirit_uses": {"name": "More Spirits", "text": "+1 summon per fight", "max": 3, "cost": 200, "requires": "", "core": "spirit"},
-	"spirit_hp": {"name": "Sturdy Spirit", "text": "+1 hit before fading", "max": 3, "cost": 300, "requires": "spirit_uses", "core": "spirit"},
-	"spirit_damage": {"name": "Fierce Spirit", "text": "+3 spirit damage", "max": 3, "cost": 300, "requires": "spirit_hp", "core": "spirit"},
-	"reach": {"name": "Long Whip", "text": "+25 attack range", "max": 2, "cost": 250, "requires": "dash"},
+	"blade": {"name": "Barbed Whip", "text": "+10 damage", "max": 3, "requires": ""},
+	"haste": {"name": "Quick Wrist", "text": "cooldown -20%", "max": 3, "requires": "blade"},
+	"greed": {"name": "Treasure Hunter", "text": "+25% relics", "max": 2, "requires": "haste"},
+	"razor": {"name": "Razor Whip", "text": "+12 damage", "max": 3, "requires": "greed"},
+	"frenzy": {"name": "Frenzy", "text": "cooldown -15%", "max": 3, "requires": "razor"},
+	"vitality": {"name": "Jungle Grit", "text": "+40 health", "max": 3, "requires": ""},
+	"armor": {"name": "Leather Jacket", "text": "-10% damage taken", "max": 3, "requires": "vitality"},
+	"revive": {"name": "Lucky Idol", "text": "survive death once", "max": 1, "requires": "armor"},
+	"speed": {"name": "Trail Boots", "text": "+10% move speed", "max": 3, "requires": ""},
+	"dash": {"name": "Dodge Roll", "text": "dodge through hits", "max": 1, "requires": "speed"},
+	"dash_cooldown": {"name": "Second Breath", "text": "roll cooldown -30%", "max": 3, "requires": "dash"},
+	"dash_charges": {"name": "Tumbler", "text": "+1 roll charge", "max": 2, "requires": "dash_cooldown"},
+	"dash_damage": {"name": "Battering Roll", "text": "+8 damage rolling into it", "max": 3, "requires": "dash_charges"},
+	"crit_chance": {"name": "Lucky Strike", "text": "+10% critical chance", "max": 3, "requires": "blade"},
+	"crit_power": {"name": "Critical Crack", "text": "critical x2, then +0.5", "max": 3, "requires": "crit_chance"},
+	"combo_power": {"name": "Combo", "text": "+4% damage per combo", "max": 3, "requires": "haste"},
+	"combo_max": {"name": "Long Chain", "text": "+3 max combo", "max": 3, "requires": "combo_power"},
+	"combo_time": {"name": "Steady Rhythm", "text": "+0.5s before reset", "max": 3, "requires": "combo_max"},
+	"stand_health": {"name": "Last Stand", "text": "starts 10% health higher", "max": 5, "requires": "vitality"},
+	"stand_damage": {"name": "Desperation", "text": "+25% damage in last stand", "max": 3, "requires": "stand_health"},
+	"stand_resist": {"name": "Iron Will", "text": "+15% resist in last stand", "max": 3, "requires": "stand_damage"},
+	"bandage_hits": {"name": "Bandage", "text": "heal more often", "max": 3, "requires": "vitality"},
+	"bandage_heal": {"name": "Clean Dressing", "text": "+3 health per bandage", "max": 3, "requires": "bandage_hits"},
+	"ward_block": {"name": "Sacred Ward", "text": "blocks 50 / 75 / 100%", "max": 3, "requires": "revive"},
+	"ward_chance": {"name": "Devotion", "text": "+10% ward chance", "max": 3, "requires": "ward_block"},
+	"hourglass": {"name": "Old Man's Hourglass", "text": "+10s before rage", "max": 1, "requires": "revive"},
+	"perfect_damage": {"name": "Perfect Roll", "text": "+25 impact damage", "max": 3, "requires": "dash"},
+	"perfect_window": {"name": "Keen Timing", "text": "+0.07s perfect window", "max": 3, "requires": "perfect_damage"},
+	"weak_damage": {"name": "Weak Point", "text": "+25% after its attacks", "max": 3, "requires": "reach"},
+	"weak_time": {"name": "Patient Eye", "text": "+0.4s weak point", "max": 3, "requires": "weak_damage"},
+	"ember_burn": {"name": "Hotter Flame", "text": "+1 burn damage per stack", "max": 3, "requires": "", "core": "ember"},
+	"ember_trail": {"name": "Fire Trail", "text": "rolls leave fire", "max": 3, "requires": "ember_burn", "core": "ember"},
+	"ember_burst": {"name": "Inferno", "text": "+8 burst per stack", "max": 3, "requires": "ember_trail", "core": "ember"},
+	"gale_stun": {"name": "Heavy Gust", "text": "+0.4s stun", "max": 3, "requires": "", "core": "gale"},
+	"gale_multi": {"name": "Multi-shot", "text": "+25% shot damage", "max": 3, "requires": "gale_stun", "core": "gale"},
+	"gale_focus": {"name": "Focused Shot", "text": "rest 1.5s: +50% hit", "max": 3, "requires": "gale_multi", "core": "gale"},
+	"spirit_uses": {"name": "More Spirits", "text": "+1 summon per fight", "max": 3, "requires": "", "core": "spirit"},
+	"spirit_hp": {"name": "Sturdy Spirit", "text": "+1 hit before fading", "max": 3, "requires": "spirit_uses", "core": "spirit"},
+	"spirit_damage": {"name": "Fierce Spirit", "text": "+3 spirit damage", "max": 3, "requires": "spirit_hp", "core": "spirit"},
+	"reach": {"name": "Long Whip", "text": "+25 attack range", "max": 2, "requires": "dash"},
 }
+
+## Price of a first level, by the number of skills that come before it.
+const DEPTH_PRICES: Array[int] = [100, 250, 500, 1000, 2000]
+## The core's skills come after the guardian, so they start further down.
+const CORE_DEPTH := 2
 
 ## The powers the guardian's core can grant.
 const CORES := {
@@ -64,8 +69,18 @@ func level(id: String) -> int:
 	return levels.get(id, 0)
 
 
+func depth(id: String) -> int:
+	var steps := CORE_DEPTH if SKILLS[id].has("core") else 0
+	var parent: String = SKILLS[id].requires
+	while parent != "":
+		steps += 1
+		parent = SKILLS[parent].requires
+	return steps
+
+
+## The deeper the skill, the dearer; each further level costs that much more.
 func cost(id: String) -> int:
-	return SKILLS[id].cost * (level(id) + 1)
+	return DEPTH_PRICES[depth(id)] * (level(id) + 1)
 
 
 func is_unlocked(id: String) -> bool:
