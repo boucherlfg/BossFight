@@ -664,12 +664,6 @@ func _draw_hud() -> void:
 			Color(1.0, 0.2, 0.15).lerp(Color(1.0, 0.85, 0.8), pulse))
 	else:
 		_draw_text(counter, 40, 20)
-	if bonus_relics > 0:
-		var tally := "Bonus: +%d" % bonus_relics
-		# The relic icon follows the centred line.
-		var width := ThemeDB.fallback_font.get_string_size(tally, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
-		draw_texture(Art.RELIC, Vector2(480 + width / 2 + 4, 64))
-		_draw_text(tally, 80, 18)
 	var worn := boss_effects()
 	Art.effects(self, worn, EFFECTS_END - Vector2(worn.size() * (Art.ICON_SIZE + 6) - 6, 0))
 	Art.effects(self, player_effects(), PLAYER_EFFECTS_AT)
