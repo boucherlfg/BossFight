@@ -183,7 +183,8 @@ func _input(event: InputEvent) -> void:
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if not event.pressed:
+	# A closed screen lasts until the end of the frame.
+	if not event.pressed or is_queued_for_deletion():
 		return
 	if KeyBindings.matches("up", event):
 		scroll(KEY_PAN)
