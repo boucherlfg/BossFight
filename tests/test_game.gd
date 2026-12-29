@@ -80,3 +80,18 @@ func test_the_killing_blow_is_paid_in_full() -> void:
 	check(game.skill_tree.guardian_beaten, "the guardian fell")
 	check_eq(game.skill_tree.essence, 100, "every point of damage")
 	_done(game)
+
+
+func test_space_respawns_after_a_moment() -> void:
+	var game := _game()
+	game.start_fight()
+	game.arena.give_up()
+	var space := InputEventKey.new()
+	space.physical_keycode = KEY_SPACE
+	space.pressed = true
+	game.death_screen._unhandled_key_input(space)
+	check(game.death_screen != null, "not while still mashing attack")
+	game.death_screen._process(1.0)
+	game.death_screen._unhandled_key_input(space)
+	check(game.death_screen == null and game.camp != null, "back at camp")
+	_done(game)

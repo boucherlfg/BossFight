@@ -3,8 +3,12 @@ extends Control
 
 signal respawn_requested
 
+## Keys wait this long, so that a player still mashing attack sees the screen.
+const KEY_DELAY := 0.5
+
 var damage := 0
 var relics := 0
+var age := 0.0
 var respawn_button: Button
 var damage_label: Label
 var relics_label: Label
@@ -28,9 +32,14 @@ func _ready() -> void:
 	add_child(respawn_button)
 
 
+func _process(delta: float) -> void:
+	age += delta
+
+
 func _unhandled_key_input(event: InputEvent) -> void:
-	if event.pressed and not event.echo \
-			and event.physical_keycode in [KEY_ENTER, KEY_KP_ENTER]:
+	if age < KEY_DELAY or is_queued_for_deletion() or not event.pressed or event.echo:
+		return
+	if event.physical_keycode in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER]:
 		respawn_requested.emit()
 
 
