@@ -36,6 +36,8 @@ const LANTERN_CORNERS: Array[Vector2] = [
 ]
 const STACK_TIME := 5.0
 const GALE_LANTERN_REACH := 250.0
+## How long a gust leaves the whip charged with wind, and so long ranged.
+const WIND_TIME := 3.0
 const SPIRIT_TIME := 6.0
 const BURST_COOLDOWN := 3.0
 const GIFT_RADIUS := 120.0
@@ -57,6 +59,7 @@ var power_cooldown: float
 var stacks: int
 var stack_time: float
 var stun_time: float
+var wind_time: float
 var idle_time: float
 ## Fire left behind by rolls: {pos, left}.
 var fires: Array[Dictionary] = []
@@ -105,6 +108,7 @@ func reset() -> void:
 	stacks = 0
 	stack_time = 0.0
 	stun_time = 0.0
+	wind_time = 0.0
 	idle_time = 0.0
 	spirit_uses = stats.spirit_uses
 	_burn = 0.0
@@ -161,6 +165,7 @@ func step(delta: float, direction: Vector2, attacking: bool, dashing: bool = fal
 		direction = -direction
 	if not is_over():
 		power_cooldown = maxf(power_cooldown - delta, 0.0)
+		wind_time = maxf(wind_time - delta, 0.0)
 		idle_time += delta
 	super(delta, direction, attacking, dashing)
 	touch.power_ready = _power_ready()
@@ -197,6 +202,7 @@ func use_power() -> void:
 		"gale":
 			power_cooldown = stats.gust_cooldown
 			stun_time = stats.stun_time
+			wind_time = WIND_TIME
 			thorns.clear()
 			if ghost_phase:
 				var away := player_position.direction_to(boss_position)
@@ -222,9 +228,10 @@ func _power_ready() -> bool:
 func _attack() -> void:
 	if attack_cooldown > 0.0:
 		return
-	var gale: bool = stats.core == "gale"
+	# Only Gale's gust charges the whip with wind.
+	var windy := wind_time > 0.0
 	if is_dark():
-		var reach: float = GALE_LANTERN_REACH if gale else stats.range + PLAYER_RADIUS + 20.0
+		var reach: float = GALE_LANTERN_REACH if windy else stats.range + PLAYER_RADIUS + 20.0
 		if player_position.distance_to(lantern.pos) <= reach:
 			_start_cooldown(lantern.pos)
 			lantern.hits -= 1
@@ -232,15 +239,15 @@ func _attack() -> void:
 				_next_lantern()
 			return
 	var gap := player_position.distance_to(boss_position) - boss_radius - PLAYER_RADIUS
-	if is_vanished() or (gap > stats.range and not gale):
+	if is_vanished() or (gap > stats.range and not windy):
 		return
 	var damage: float = stats.damage
-	if gale:
+	if windy:
 		# Shots reach anywhere but weaken with distance.
 		damage *= 1.0 - stats.falloff * clampf((gap - 40.0) / 360.0, 0.0, 1.0)
 		damage *= 1.0 + 0.25 * stats.multi
-		if idle_time >= 1.5:
-			damage *= 1.0 + 0.5 * stats.focus
+	if idle_time >= 1.5:
+		damage *= 1.0 + 0.5 * stats.focus
 	_hit_boss(damage)
 	if stats.core == "ember":
 		stacks = mini(stacks + 1, stats.max_stacks)
@@ -567,6 +574,8 @@ func boss_effects() -> Array[Dictionary]:
 
 func player_effects() -> Array[Dictionary]:
 	var list := super()
+	if wind_time > 0.0:
+		list.append({"icon": "wind", "fraction": wind_time / WIND_TIME, "count": 0})
 	if possessed_time > 0.0:
 		list.append({"icon": "possessed", "fraction": possessed_time / POSSESSED_TIME, "count": 0})
 	return list

@@ -138,18 +138,27 @@ func test_ember_burns_and_bursts() -> void:
 	arena.free()
 
 
-func test_gale_shoots_from_afar_and_stuns() -> void:
+func test_gale_reaches_far_only_after_a_gust_which_stuns() -> void:
 	var arena := _arena("gale")
 	arena.player_position = Vector2(60, 290)
 	arena.step(0.01, Vector2.ZERO, true)
-	check(arena.damage_dealt > 0 and arena.damage_dealt < 6, "weaker from afar")
+	check_eq(arena.damage_dealt, 0, "a plain whip is short")
 	arena.cast(Attack.SWEEP)
 	arena.use_power()
+	arena.step(0.001, Vector2.ZERO, true)
+	check(arena.damage_dealt > 0 and arena.damage_dealt < 6, "weaker from afar")
+	check_eq(arena.player_effects()[-1].icon, "wind", "shown on the player")
 	var left: float = arena.hazards[0].left
 	_wait(arena, 0.5)
 	check_eq(arena.hazards[0].left, left, "frozen")
 	_wait(arena, 0.5)
 	check(arena.hazards[0].left < left, "resumes")
+	_wait(arena, ForestArena.WIND_TIME)
+	var dealt := arena.damage_dealt
+	arena.attack_cooldown = 0.0
+	arena.hazards.clear()
+	arena.step(0.01, Vector2.ZERO, true)
+	check_eq(arena.damage_dealt, dealt, "short again")
 	arena.free()
 
 
@@ -338,6 +347,7 @@ func test_exposed_and_eye_of_the_storm_work_during_a_stun() -> void:
 func test_sharpshooter_keeps_long_shots_strong() -> void:
 	var far := _arena("gale", {"gale_sharp": 3})
 	far.player_position = Vector2(40, 290)
+	far.use_power()
 	far.step(0.001, Vector2.ZERO, true)
 	check_eq(far.damage_dealt, 6, "full damage")
 	far.free()

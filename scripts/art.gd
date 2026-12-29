@@ -36,6 +36,7 @@ const ICONS := {
 	"whip": preload("res://assets/icon_whip.png"), "roll": preload("res://assets/icon_roll.png"),
 	"ember": preload("res://assets/icon_ember.png"), "gale": preload("res://assets/icon_gale.png"),
 	"spirit": preload("res://assets/icon_spirit.png"),
+	"wind": preload("res://assets/icon_gale.png"),
 	"burn": preload("res://assets/icon_ember.png"), "stun": preload("res://assets/icon_stun.png"),
 	"weak": preload("res://assets/icon_weak.png"), "combo": preload("res://assets/icon_combo.png"),
 	"fury": preload("res://assets/icon_fury.png"),

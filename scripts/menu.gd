@@ -25,6 +25,7 @@ const BOSS_EFFECTS := {
 const PLAYER_EFFECTS := {
 	"stand": "Last Stand: at low health, you deal more and take less.",
 	"perfect": "Perfect Roll: your next hit deals 50% more.",
+	"wind": "Wind: after a gust, your whip reaches anywhere, weaker from afar.",
 	"possessed": "Possessed: your controls are reversed.",
 }
 const RESET_TEXT := "Reset progression"
