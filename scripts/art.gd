@@ -26,6 +26,7 @@ const THORNS := preload("res://assets/thorns.png")
 const CORE := preload("res://assets/core.png")
 const DOOR := preload("res://assets/door.png")
 const DUMMY := preload("res://assets/dummy.png")
+const FALLEN := preload("res://assets/fallen.png")
 const ICONS := {
 	"whip": preload("res://assets/icon_whip.png"), "roll": preload("res://assets/icon_roll.png"),
 	"ember": preload("res://assets/icon_ember.png"), "gale": preload("res://assets/icon_gale.png"),
@@ -137,6 +138,13 @@ static func explorer(canvas: CanvasItem, at: Vector2, facing: float, stride: flo
 	_shadow(canvas, at + Vector2(0, 15), 14)
 	var frame := int(stride * 0.5) % 4
 	_sprite(canvas, EXPLORER, 4, frame, at + Vector2(0, -12), tint, facing < 0)
+
+
+## The explorer's death. progress goes from 0, buckling, to 1, lying still.
+static func fallen(canvas: CanvasItem, at: Vector2, facing: float, progress: float,
+		tint: Color = Color.WHITE) -> void:
+	_shadow(canvas, at + Vector2(0, 16), 14 if progress < 0.5 else 36)
+	_sprite(canvas, FALLEN, 2, 0 if progress < 0.5 else 1, at + Vector2(0, -18), tint, facing < 0)
 
 
 ## Whip from the explorer's hand to the target. progress goes from 0 to 1.

@@ -476,7 +476,10 @@ func _draw() -> void:
 		draw_rect(BOUNDS, Color.BLACK)
 		draw_circle(lantern.pos, 46, Color(0.7, 0.4, 1.0, 0.25))
 		Art.lantern(self, lantern.pos)
-		Art.explorer(self, player_position, facing, stride, Color(0.35, 0.35, 0.45))
+		if fall_progress() >= 0.0:
+			Art.fallen(self, player_position, facing, fall_progress(), Color(0.35, 0.35, 0.45))
+		else:
+			Art.explorer(self, player_position, facing, stride, Color(0.35, 0.35, 0.45))
 		_draw_text("Break the lantern! %d" % lantern.hits, 110, 20)
 	# Warning zones are drawn last so that they glow even in the dark.
 	_draw_hazards()

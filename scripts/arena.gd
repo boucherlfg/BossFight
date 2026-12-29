@@ -27,6 +27,8 @@ const RAGE_TIME := 60.0
 const DASH_TIME := 0.15
 const DASH_SPEED_FACTOR := 4.0
 const REVIVE_SAFE_TIME := 1.5
+## How long the knees take to give way.
+const FALL_TIME := 0.5
 ## The core needs a moment to drop before it can be picked up.
 const CORE_DROP_TIME := 0.6
 const CORE_REACH := 30.0
@@ -99,6 +101,8 @@ var stride: float
 var _dash_direction: Vector2
 var _over: bool
 var _won: bool
+## Time since the player died.
+var death_age: float
 
 
 func _ready() -> void:
@@ -131,6 +135,7 @@ func reset() -> void:
 	touch.power_fraction = 1.0
 	_over = false
 	_won = false
+	death_age = 0.0
 	rage_limit = rage_time + stats.extra_time
 	bonus_relics = 0
 	core_position = Vector2.ZERO
@@ -155,6 +160,13 @@ func reset() -> void:
 
 func is_over() -> bool:
 	return _over
+
+
+## How far the player has collapsed, from 0 to 1, or -1 while still standing.
+func fall_progress() -> float:
+	if not _over or _won:
+		return -1.0
+	return minf(death_age / FALL_TIME, 1.0)
 
 
 ## Stops the fight. Only the first call counts.
@@ -190,6 +202,8 @@ func _process(delta: float) -> void:
 func step(delta: float, direction: Vector2, attacking: bool, dashing: bool = false) -> void:
 	_animate(delta)
 	if is_over():
+		if not _won:
+			death_age += delta
 		if _won and drops_core:
 			_walk_after_victory(delta, direction, dashing)
 		queue_redraw()
@@ -521,7 +535,10 @@ func _draw_player() -> void:
 		tint = Color(1.0, 0.25 + 0.75 * hurt, 0.25 + 0.75 * hurt)
 	if dash_time > 0.0 or safe_time > 0.0:
 		tint.a = 0.45
-	Art.explorer(self, player_position, facing, stride, tint)
+	if fall_progress() >= 0.0:
+		Art.fallen(self, player_position, facing, fall_progress())
+	else:
+		Art.explorer(self, player_position, facing, stride, tint)
 	for effect in effects:
 		if effect.kind == "whip":
 			Art.whip(self, player_position + Vector2(9 * facing, -4), effect.to,

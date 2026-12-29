@@ -57,3 +57,15 @@ func test_final_animations_finish_after_the_fight() -> void:
 	arena.step(1.0, Vector2.ZERO, false)
 	check(arena.effects.is_empty(), "played out")
 	arena.free()
+
+
+func test_the_player_falls_on_death() -> void:
+	var arena := _arena()
+	check_eq(arena.fall_progress(), -1.0, "standing")
+	arena.give_up()
+	check_eq(arena.fall_progress(), 0.0, "buckling")
+	arena.step(0.25, Vector2.ZERO, false)
+	check(absf(arena.fall_progress() - 0.5) < 0.01, "falling")
+	arena.step(2.0, Vector2.ZERO, false)
+	check_eq(arena.fall_progress(), 1.0, "stays down")
+	arena.free()

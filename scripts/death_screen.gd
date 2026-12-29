@@ -17,7 +17,7 @@ var relics_label: Label
 func _ready() -> void:
 	size = Vector2(960, 540)
 	var shade := ColorRect.new()
-	shade.color = Color(0, 0, 0, 0.6)
+	shade.color = Color(0, 0, 0, 0.45)
 	shade.size = size
 	add_child(shade)
 	_add_label("You died", 150, 44)

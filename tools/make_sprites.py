@@ -90,6 +90,28 @@ def explorer():
     return strip(frames)
 
 
+def fallen():
+    """Two frames: the knees give way, then flat on the back with the hat off."""
+    size = (32, 24)
+    buckling = Image.new("RGBA", size)
+    knees = grid(BODY + ["...kttkkkttk....", "...kbbbkkbbbk..."])
+    top = size[1] - knees.height
+    # The head and hat slump forward, further than the hips.
+    for box, lean in (((0, 0, 16, 10), 4), ((0, 10, 16, 14), 2), ((0, 14, 16, knees.height), 0)):
+        part = knees.crop(box)
+        buckling.paste(part, (8 + lean, top + box[1] + (1 if lean else 0)), part)
+
+    lying = Image.new("RGBA", size)
+    head = ["......kkkk......", ".....kbbbbk.....", ".....kssssk....."]
+    body = grid(head + BODY[8:] + LEGS_IDLE).transpose(Image.ROTATE_90)
+    body = body.crop(body.getbbox())
+    lying.paste(body, (1, size[1] - body.height), body)
+    hat = grid(BODY[:7])
+    hat = hat.crop(hat.getbbox())
+    lying.paste(hat, (size[0] - hat.width, size[1] - hat.height), hat)
+    return strip([buckling, lying])
+
+
 STONE = (122, 128, 106, 255)
 STONE_DARK = (74, 80, 66, 255)
 STONE_LIGHT = (160, 166, 136, 255)
@@ -692,6 +714,7 @@ def icon_spirit():
 
 
 SPRITES = {
+    "fallen": fallen,
     "icon_whip": icon_whip, "icon_roll": icon_roll, "icon_ember": icon_ember,
     "icon_gale": icon_gale, "icon_spirit": icon_spirit,
     "dummy": dummy,

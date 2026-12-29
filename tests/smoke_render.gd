@@ -52,6 +52,8 @@ func _process(_delta: float) -> bool:
 			_seen[effect.kind] = true
 	elif _frame == FIGHT_FRAMES:
 		_arena.give_up()
+		# Long enough to be lying down.
+		_arena.step(1.0, Vector2.ZERO, false)
 		var screen := SkillTreeScreen.new()
 		screen.skill_tree = SkillTree.new()
 		root.add_child(screen)
