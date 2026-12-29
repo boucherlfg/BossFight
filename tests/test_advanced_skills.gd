@@ -190,7 +190,7 @@ func test_bonus_relics_add_to_the_reward_unmultiplied() -> void:
 
 
 func test_both_hourglasses_stack_up_to_125_extra_seconds() -> void:
-	var arena := _arena()
+	var arena := _arena({})
 	check_eq(arena.rage_limit, 60.0, "a minute to begin with")
 	arena.free()
 	var longest := _arena({"hourglass": 5, "sandglass": 5})
