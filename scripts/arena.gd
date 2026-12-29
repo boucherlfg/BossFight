@@ -15,8 +15,8 @@ const Art := preload("res://scripts/art.gd")
 const BOUNDS := Rect2(20, 60, 920, 460)
 ## Both bars are 300 by 18. The boss bar leaves the corner to the two icons.
 const BOSS_BAR := Vector2(550, 24)
-## The cooldown icons, under the player's health.
-const ABILITIES_AT := Vector2(20, 50)
+## The cooldown icons, in the bottom left corner.
+const ABILITIES_AT := Vector2(12, 486)
 const PLAYER_RADIUS := 14.0
 const BOSS_RADIUS := 40.0
 const BOSS_HEALTH := 3000

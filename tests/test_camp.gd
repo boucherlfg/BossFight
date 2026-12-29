@@ -145,3 +145,9 @@ func test_rolling_works_at_camp() -> void:
 	camp.step(0.1, Vector2.LEFT, false, false, true)
 	check(start.x - camp.player_position.x > 50, "rolled")
 	camp.free()
+
+
+func test_the_corners_hold_the_relics_and_the_cooldowns() -> void:
+	check(Camp.RELICS_AT.x < 20 and Camp.RELICS_AT.y < 30, "relics top left")
+	var icons := Practice.ABILITIES_AT
+	check(icons.x < 20 and icons.y > 470 and icons.y + 42 <= 540, "icons bottom left, on screen")

@@ -30,6 +30,8 @@ const FOREST_LATER_LORE := "She still sings when she thinks none hear."
 const CORE_LORE := "That core... let me wake its power."
 ## How long a damage number floats above the dummy.
 const NUMBER_TIME := 0.8
+## Baseline of the relic count, in the top left corner.
+const RELICS_AT := Vector2(8, 22)
 
 ## Set these before adding the camp to the tree.
 var relics := 0
@@ -197,12 +199,20 @@ func _draw() -> void:
 	Art.old_man(self, OLD_MAN, anim_time)
 	_draw_practice()
 
-	_draw_text("Relics: %d" % relics, Vector2(160, 30), 20)
+	_draw_relics()
 	Art.abilities(self, touch.abilities(), Practice.ABILITIES_AT)
 	if summary != "":
 		_draw_text(summary, Vector2(400, 525), 18)
 	if is_near_old_man():
 		_draw_bubble()
+
+
+## Left aligned, so that it stays in the corner however large it grows.
+func _draw_relics() -> void:
+	var text := "Relics: %d" % relics
+	draw_string_outline(ThemeDB.fallback_font, RELICS_AT, text,
+		HORIZONTAL_ALIGNMENT_LEFT, -1, 20, 4, Color.BLACK)
+	draw_string(ThemeDB.fallback_font, RELICS_AT, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20)
 
 
 func _draw_practice() -> void:
