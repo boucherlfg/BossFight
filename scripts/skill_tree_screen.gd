@@ -211,7 +211,9 @@ func refresh() -> void:
 		if SkillTree.CORES.has(id):
 			price = "Unlocked" if skill_tree.is_maxed(id) else "Cost: 1 {core}"
 		IconText.set_text(labels[id], "%s %d/%d\n%s\n%s" % [
-			skill.name, skill_tree.level(id), skill.max, skill.text, price])
+			skill.name, skill_tree.level(id), skill.max, skill_tree.description(id), price])
+		# A two line description needs the button's full height.
+		labels[id].position.y = 2 if skill_tree.description(id).contains("\n") else 10
 		buttons[id].disabled = not skill_tree.can_buy(id)
 		labels[id].modulate = Color(0.6, 0.6, 0.6) if buttons[id].disabled else Color.WHITE
 	_arrange()

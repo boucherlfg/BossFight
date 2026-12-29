@@ -85,3 +85,15 @@ func test_the_two_relic_bonuses_sit_on_different_layers() -> void:
 	check(skills.depth("appraiser") > skills.depth("greed"), "appraiser is further down")
 	check_eq(skills.cost("greed"), 400, "treasure hunter")
 	check_eq(skills.cost("appraiser"), 1000, "appraiser")
+
+
+func test_last_stand_says_what_it_does() -> void:
+	var skills := SkillTree.new()
+	check_eq(skills.description("stand_health"),
+		"Under 10% health:\n+25% damage, -10% taken", "before buying")
+	skills.levels = {"stand_health": 2, "stand_damage": 1, "stand_resist": 1}
+	check_eq(skills.description("stand_health"),
+		"Under 20% health (next 30%):\n+50% damage, -25% taken", "with upgrades")
+	skills.levels.stand_health = 5
+	check(skills.description("stand_health").begins_with("Under 50% health:"), "maxed")
+	check_eq(skills.description("blade"), "+10 damage", "others are unchanged")

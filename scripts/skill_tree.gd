@@ -25,7 +25,7 @@ const SKILLS := {
 	"combo_power": {"name": "Combo", "text": "+4% damage per combo", "max": 5, "requires": "haste"},
 	"combo_max": {"name": "Long Chain", "text": "+3 max combo", "max": 6, "requires": "combo_power"},
 	"combo_time": {"name": "Steady Rhythm", "text": "+0.5s before reset", "max": 3, "requires": "combo_max"},
-	"stand_health": {"name": "Last Stand", "text": "starts 10% health higher", "max": 5, "requires": "vitality"},
+	"stand_health": {"name": "Last Stand", "text": "a boost when nearly dead", "max": 5, "requires": "vitality"},
 	"stand_damage": {"name": "Desperation", "text": "+25% damage in last stand", "max": 3, "requires": "stand_health"},
 	"stand_resist": {"name": "Iron Will", "text": "+15% resist in last stand", "max": 3, "requires": "stand_damage"},
 	"bandage_hits": {"name": "Bandage", "text": "heal more often", "max": 3, "requires": "vitality"},
@@ -157,6 +157,20 @@ func reward(damage_dealt: int, bonus: int = 0) -> int:
 	var earned := roundi(damage_dealt * share) + bonus
 	essence += earned
 	return earned
+
+
+## What a skill's button says it does. Most are fixed; Last Stand spells out
+## its effect with the numbers as they stand.
+func description(id: String) -> String:
+	if id != "stand_health":
+		return SKILLS[id].text
+	var owned := level(id)
+	var threshold := "Under %d%% health" % (10 * maxi(owned, 1))
+	if owned > 0 and not is_maxed(id):
+		threshold += " (next %d%%)" % (10 * (owned + 1))
+	var numbers := stats()
+	return "%s:\n+%d%% damage, -%d%% taken" % [threshold,
+		roundi((numbers.stand_damage - 1.0) * 100), roundi(numbers.stand_resist * 100)]
 
 
 ## Chance for the Sacred Ward to trigger: none until it is bought.
