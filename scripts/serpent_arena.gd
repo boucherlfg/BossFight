@@ -191,11 +191,17 @@ func _update_turns(delta: float) -> void:
 
 ## A free place to surface, away from the other heads and the one just left.
 func free_spot(of: SerpentHead) -> int:
-	var free := SPOTS.filter(func(spot: int) -> bool:
-		return heads.all(func(h: SerpentHead) -> bool:
-			return h.state == "dead"
-				or absf(angle_difference(deg_to_rad(spot), deg_to_rad(h.spot))) > deg_to_rad(30)))
+	var free := SPOTS.filter(_is_clear)
 	return of.spot if free.is_empty() else free[rng.randi_range(0, free.size() - 1)]
+
+
+## No living head is at or beside this spot.
+func _is_clear(spot: int) -> bool:
+	for head in heads:
+		if head.state != "dead" \
+				and absf(angle_difference(deg_to_rad(spot), deg_to_rad(head.spot))) <= deg_to_rad(30):
+			return false
+	return true
 
 
 ## A head is destroyed. The last one is the serpent's death, which the game
