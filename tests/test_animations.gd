@@ -1,0 +1,58 @@
+extends "res://tests/test_case.gd"
+
+const Arena := preload("res://scripts/arena.gd")
+const BossBrain := preload("res://scripts/boss_brain.gd")
+
+
+func _arena() -> Arena:
+	var arena := Arena.new()
+	tree.root.add_child(arena)
+	arena.set_process(false)
+	return arena
+
+
+## Steps the fight until the boss lands this attack.
+func _wait_for(arena: Arena, kind: String) -> bool:
+	for i in 1000:
+		arena.player_health.points = arena.player_health.max_points
+		arena.step(0.02, Vector2.ZERO, false)
+		if arena.effect_progress(kind) >= 0.0:
+			return true
+	return false
+
+
+func test_attacking_cracks_the_whip_then_it_ends() -> void:
+	var arena := _arena()
+	arena.player_position = arena.boss_position + Vector2(-60, 0)
+	arena.step(0.01, Vector2.ZERO, true)
+	check_eq(arena.effect_progress("whip"), 0.0, "whip starts")
+	arena.step(Arena.EFFECT_TIME.whip + 0.01, Vector2.ZERO, false)
+	check_eq(arena.effect_progress("whip"), -1.0, "whip gone")
+	arena.free()
+
+
+func test_every_boss_attack_is_animated() -> void:
+	for kind: String in ["slam", "charge", "boulder"]:
+		var arena := _arena()
+		check(_wait_for(arena, kind), kind)
+		arena.free()
+
+
+func test_boss_is_seen_rushing_during_a_charge() -> void:
+	var arena := _arena()
+	var start := arena.boss_position
+	_wait_for(arena, "charge")
+	check(arena.boss_visual_position().distance_to(arena.boss_position) > 100, "still on its way")
+	check(arena.boss_visual_position().distance_to(start) < 100, "leaves from where it was")
+	arena.step(Arena.EFFECT_TIME.charge + 0.01, Vector2.ZERO, false)
+	check_eq(arena.boss_visual_position(), arena.boss_position, "arrived")
+	arena.free()
+
+
+func test_final_animations_finish_after_the_fight() -> void:
+	var arena := _arena()
+	arena.hurt_player(9999)
+	check_eq(arena.effect_progress("hurt"), 0.0, "flinch")
+	arena.step(1.0, Vector2.ZERO, false)
+	check(arena.effects.is_empty(), "played out")
+	arena.free()

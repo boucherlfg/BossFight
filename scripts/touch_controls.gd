@@ -96,7 +96,7 @@ func _draw() -> void:
 	_draw_label("ATTACK", ATTACK_CENTER + Vector2(0, 6))
 	if dash_unlocked:
 		draw_circle(DASH_CENTER, DASH_RADIUS, Color(1, 1, 1, 0.2))
-		_draw_label("DASH", DASH_CENTER + Vector2(0, 6))
+		_draw_label("ROLL", DASH_CENTER + Vector2(0, 6))
 	draw_rect(GIVE_UP, Color(1, 1, 1, 0.15))
 	_draw_label("Give up", GIVE_UP.get_center() + Vector2(0, 6))
 	var window := DisplayServer.window_get_size()

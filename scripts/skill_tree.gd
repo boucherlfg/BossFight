@@ -4,15 +4,15 @@ extends RefCounted
 ## A skill needs at least one level in "requires" before it can be bought.
 ## The price of the next level is cost * (current level + 1).
 const SKILLS := {
-	"blade": {"name": "Sharp Blade", "text": "+5 damage", "max": 3, "cost": 100, "requires": ""},
-	"haste": {"name": "Swift Strikes", "text": "attack 15% faster", "max": 3, "cost": 200, "requires": "blade"},
-	"greed": {"name": "Greed", "text": "+25% essence", "max": 2, "cost": 400, "requires": "haste"},
-	"vitality": {"name": "Vitality", "text": "+40 health", "max": 3, "cost": 100, "requires": ""},
-	"armor": {"name": "Armor", "text": "-10% damage taken", "max": 3, "cost": 200, "requires": "vitality"},
-	"revive": {"name": "Second Wind", "text": "survive death once", "max": 1, "cost": 900, "requires": "armor"},
-	"speed": {"name": "Fleet Feet", "text": "+10% move speed", "max": 3, "cost": 100, "requires": ""},
-	"dash": {"name": "Dash", "text": "dodge through hits", "max": 1, "cost": 300, "requires": "speed"},
-	"reach": {"name": "Long Reach", "text": "+25 attack range", "max": 2, "cost": 250, "requires": "dash"},
+	"blade": {"name": "Barbed Whip", "text": "+5 damage", "max": 3, "cost": 100, "requires": ""},
+	"haste": {"name": "Quick Wrist", "text": "attack 15% faster", "max": 3, "cost": 200, "requires": "blade"},
+	"greed": {"name": "Treasure Hunter", "text": "+25% relics", "max": 2, "cost": 400, "requires": "haste"},
+	"vitality": {"name": "Jungle Grit", "text": "+40 health", "max": 3, "cost": 100, "requires": ""},
+	"armor": {"name": "Leather Jacket", "text": "-10% damage taken", "max": 3, "cost": 200, "requires": "vitality"},
+	"revive": {"name": "Lucky Idol", "text": "survive death once", "max": 1, "cost": 900, "requires": "armor"},
+	"speed": {"name": "Trail Boots", "text": "+10% move speed", "max": 3, "cost": 100, "requires": ""},
+	"dash": {"name": "Dodge Roll", "text": "dodge through hits", "max": 1, "cost": 300, "requires": "speed"},
+	"reach": {"name": "Long Whip", "text": "+25 attack range", "max": 2, "cost": 250, "requires": "dash"},
 }
 
 var essence := 0

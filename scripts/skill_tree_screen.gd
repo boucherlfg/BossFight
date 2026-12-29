@@ -5,6 +5,7 @@ signal fight_requested
 signal purchased
 
 const SkillTree := preload("res://scripts/skill_tree.gd")
+const Art := preload("res://scripts/art.gd")
 
 var skill_tree: SkillTree
 var summary := ""
@@ -45,13 +46,17 @@ func _ready() -> void:
 	refresh()
 
 
+func _draw() -> void:
+	Art.temple(self, Rect2(20, 74, 920, 446), 0.0)
+
+
 func _unhandled_key_input(event: InputEvent) -> void:
 	if event.pressed and not event.echo and event.physical_keycode in [KEY_ENTER, KEY_KP_ENTER]:
 		fight_requested.emit()
 
 
 func refresh() -> void:
-	_essence_label.text = "Essence: %d" % skill_tree.essence
+	_essence_label.text = "Relics: %d" % skill_tree.essence
 	for id: String in buttons:
 		var skill: Dictionary = SkillTree.SKILLS[id]
 		var price := "Maxed" if skill_tree.is_maxed(id) else "Cost: %d" % skill_tree.cost(id)

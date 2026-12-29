@@ -7,6 +7,7 @@ const Health := preload("res://scripts/health.gd")
 const BossBrain := preload("res://scripts/boss_brain.gd")
 const SkillTree := preload("res://scripts/skill_tree.gd")
 const TouchControls := preload("res://scripts/touch_controls.gd")
+const Art := preload("res://scripts/art.gd")
 
 const BOUNDS := Rect2(20, 60, 920, 460)
 const PLAYER_RADIUS := 14.0
@@ -18,11 +19,13 @@ const DASH_TIME := 0.15
 const DASH_COOLDOWN := 1.2
 const DASH_SPEED_FACTOR := 4.0
 const REVIVE_SAFE_TIME := 1.5
+## How long each animation lasts, in seconds.
+const EFFECT_TIME := {"whip": 0.2, "slam": 0.45, "charge": 0.22, "boulder": 0.45, "hurt": 0.3}
 
 const ATTACK_NAMES := {
-	BossBrain.Attack.SLAM: "SLAM",
+	BossBrain.Attack.SLAM: "STONE SLAM",
 	BossBrain.Attack.CHARGE: "CHARGE",
-	BossBrain.Attack.METEOR: "METEOR",
+	BossBrain.Attack.METEOR: "BOULDER",
 }
 const ATTACK_COLORS := {
 	BossBrain.Attack.SLAM: Color(1.0, 0.2, 0.2, 0.3),
@@ -46,6 +49,11 @@ var attack_cooldown: float
 var dash_cooldown: float
 var dash_time: float
 var safe_time: float
+## Running animations: {kind, age, from, to}. They never affect the rules.
+var effects: Array[Dictionary] = []
+var anim_time: float
+var facing := 1.0
+var stride: float
 var _dash_direction: Vector2
 var _reported: bool
 
@@ -71,6 +79,10 @@ func reset() -> void:
 	dash_time = 0.0
 	safe_time = 0.0
 	_reported = false
+	effects.clear()
+	anim_time = 0.0
+	facing = 1.0
+	stride = 0.0
 	queue_redraw()
 
 
@@ -97,7 +109,9 @@ func _process(delta: float) -> void:
 
 ## One simulation tick, independent of the Input singleton.
 func step(delta: float, direction: Vector2, attacking: bool, dashing: bool = false) -> void:
+	_animate(delta)
 	if is_over():
+		queue_redraw()
 		return
 
 	elapsed += delta
@@ -122,6 +136,7 @@ func step(delta: float, direction: Vector2, attacking: bool, dashing: bool = fal
 func hurt_player(amount: int) -> void:
 	if dash_time > 0.0 or safe_time > 0.0:
 		return
+	_add_effect("hurt", player_position, player_position)
 	player_health.damage(roundi(amount * (1.0 - stats.armor)))
 	if player_health.is_dead() and revives_left > 0:
 		revives_left -= 1
@@ -147,6 +162,9 @@ func _move_player(delta: float, direction: Vector2, dashing: bool) -> void:
 		velocity = _dash_direction * stats.speed * DASH_SPEED_FACTOR
 		dash_time = maxf(dash_time - delta, 0.0)
 	player_position = _clamp_to_arena(player_position + velocity * delta, PLAYER_RADIUS)
+	if velocity.x != 0.0:
+		facing = signf(velocity.x)
+	stride = stride + delta * 16.0 if velocity != Vector2.ZERO else 0.0
 
 
 func _attack() -> void:
@@ -157,6 +175,9 @@ func _attack() -> void:
 	boss_health.damage(stats.damage)
 	damage_dealt += before - boss_health.points
 	attack_cooldown = stats.cooldown
+	facing = 1.0 if boss_position.x >= player_position.x else -1.0
+	var contact := boss_position + boss_position.direction_to(player_position) * BOSS_RADIUS * 0.6
+	_add_effect("whip", player_position, contact)
 
 
 func _update_boss(delta: float) -> void:
@@ -169,6 +190,13 @@ func _update_boss(delta: float) -> void:
 	var landed := boss_brain.step(delta, boss_position, player_position, enraged)
 	if landed == BossBrain.Attack.NONE:
 		return
+	match landed:
+		BossBrain.Attack.SLAM:
+			_add_effect("slam", boss_brain.origin, boss_brain.origin)
+		BossBrain.Attack.CHARGE:
+			_add_effect("charge", boss_position, _clamp_to_arena(boss_brain.target, BOSS_RADIUS))
+		BossBrain.Attack.METEOR:
+			_add_effect("boulder", boss_brain.target, boss_brain.target)
 	if boss_brain.hits(player_position, PLAYER_RADIUS):
 		hurt_player(BossBrain.DAMAGE[landed])
 	if landed == BossBrain.Attack.CHARGE:
@@ -193,23 +221,90 @@ func _clamp_to_arena(point: Vector2, radius: float) -> Vector2:
 	return point.clamp(inner.position, inner.end)
 
 
+func _add_effect(kind: String, from: Vector2, to: Vector2) -> void:
+	effects.append({"kind": kind, "age": 0.0, "from": from, "to": to})
+
+
+func _animate(delta: float) -> void:
+	anim_time += delta
+	for effect in effects:
+		effect.age += delta
+	effects = effects.filter(
+		func(effect: Dictionary) -> bool: return effect.age < EFFECT_TIME[effect.kind])
+
+
+## Animation progress from 0 to 1, or -1 when none of this kind is running.
+func effect_progress(kind: String) -> float:
+	for i in range(effects.size() - 1, -1, -1):
+		if effects[i].kind == kind:
+			return effects[i].age / EFFECT_TIME[kind]
+	return -1.0
+
+
+## Where the boss is drawn: during a charge it rushes to where the rules put it.
+func boss_visual_position() -> Vector2:
+	for effect in effects:
+		if effect.kind == "charge":
+			var from: Vector2 = effect.from
+			return from.lerp(effect.to, effect.age / EFFECT_TIME.charge)
+	return boss_position
+
+
 func _draw() -> void:
-	draw_rect(BOUNDS, Color(0.16, 0.16, 0.2))
+	Art.temple(self, BOUNDS, anim_time)
 	if boss_brain.state == BossBrain.State.WINDUP:
 		_draw_telegraph()
-	draw_circle(boss_position, BOSS_RADIUS, Color(0.8, 0.25, 0.3))
-	var player_color := Color(0.3, 0.7, 1.0)
-	if dash_time > 0.0 or safe_time > 0.0:
-		player_color.a = 0.4
-	draw_circle(player_position, PLAYER_RADIUS, player_color)
+	_draw_ground_effects()
 
-	_draw_bar(Vector2(20, 24), player_health.ratio(), Color(0.3, 0.7, 1.0))
-	_draw_bar(Vector2(640, 24), boss_health.ratio(), Color(0.8, 0.25, 0.3))
+	var winding := 0.0
+	if boss_brain.state == BossBrain.State.WINDUP:
+		winding = clampf(1.0 - boss_brain.time_left / BossBrain.WINDUP_TIME, 0.0, 1.0)
+	var whipped := effect_progress("whip")
+	var flash := 0.5 * (1.0 - whipped) if whipped >= 0.0 else 0.0
+	Art.guardian(self, boss_visual_position(), BOSS_RADIUS, winding,
+		boss_health.ratio() <= 0.5, flash, anim_time)
+
+	var tint := Color.WHITE
+	var hurt := effect_progress("hurt")
+	if hurt >= 0.0:
+		tint = Color(1.0, 0.25 + 0.75 * hurt, 0.25 + 0.75 * hurt)
+	if dash_time > 0.0 or safe_time > 0.0:
+		tint.a = 0.45
+	Art.explorer(self, player_position, facing, stride, tint)
+	for effect in effects:
+		if effect.kind == "whip":
+			Art.whip(self, player_position + Vector2(9 * facing, -4), effect.to,
+				effect.age / EFFECT_TIME.whip)
+
+	# A boulder drops during the windup and lands exactly when the attack does.
+	if winding > 0.0 and boss_brain.attack == BossBrain.Attack.METEOR:
+		var height := 420.0 * (1.0 - winding * winding)
+		Art.boulder(self, boss_brain.target - Vector2(0, height),
+			BossBrain.METEOR_RADIUS * 0.55, anim_time * 7.0)
+
+	_draw_bar(Vector2(20, 24), player_health.ratio(), Color(0.45, 0.75, 0.3))
+	_draw_bar(Vector2(640, 24), boss_health.ratio(), Color(0.85, 0.35, 0.2))
 	_draw_text("Rage in %d" % ceili(maxf(RAGE_TIME - elapsed, 0.0)), 40, 20)
 	_draw_text("Damage: %d" % damage_dealt, 80, 18)
 
 	if is_over():
 		_draw_text("YOU WIN!" if boss_health.is_dead() else "You died", 270, 40)
+
+
+func _draw_ground_effects() -> void:
+	for effect in effects:
+		var progress: float = effect.age / EFFECT_TIME[effect.kind]
+		match effect.kind:
+			"slam":
+				Art.slam_burst(self, effect.from, BossBrain.SLAM_RADIUS, progress)
+			"boulder":
+				Art.debris(self, effect.from, BossBrain.METEOR_RADIUS, progress)
+			"charge":
+				var from: Vector2 = effect.from
+				for i in 6:
+					var t := i / 6.0
+					if t <= progress:
+						Art.dust(self, from.lerp(effect.to, t), progress - t * 0.5, 26)
 
 
 func _draw_telegraph() -> void:

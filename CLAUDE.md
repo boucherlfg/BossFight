@@ -23,6 +23,8 @@ https://boucherlfg.github.io/BossFight/
 - `scenes/main.tscn` entry scene.
 - `tests/run_tests.gd` headless runner. Test files extend `tests/test_case.gd`;
   each `test_*` method must assert at least once.
+- `tests/smoke_render.gd` plays frames so that `_draw` code runs on CI. Extend
+  it when adding visuals that only appear in certain states.
 
 ## Notes
 

@@ -49,7 +49,7 @@ func show_tree() -> void:
 
 func _on_fight_finished(damage_dealt: int) -> void:
 	var earned := skill_tree.reward(damage_dealt)
-	_summary = "You dealt %d damage: +%d essence" % [damage_dealt, earned]
+	_summary = "You dealt %d damage: +%d relics" % [damage_dealt, earned]
 	_save()
 	_result_time = RESULT_TIME
 

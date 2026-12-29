@@ -59,6 +59,12 @@ jobs:
           # A GDScript runtime error does not change the exit code by itself.
           ! grep -q "SCRIPT ERROR" test.log
 
+      - name: Render smoke test
+        shell: bash
+        run: |
+          timeout 300 ~/godot/godot --headless --script res://tests/smoke_render.gd 2>&1 | tee smoke.log
+          ! grep -q "SCRIPT ERROR\|^ERROR" smoke.log
+
       - name: Export web build
         run: |
           mkdir -p build/web
