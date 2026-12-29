@@ -172,13 +172,16 @@ func test_the_rage_drains_health_faster_and_faster() -> void:
 	arena.boss_brain.time_left = 1000.0
 	arena.safe_time = 1000.0
 	arena.elapsed = arena.rage_limit
+	# Plenty of health, so that whole points show the pace.
+	arena.player_health.max_points = 1000
+	arena.player_health.points = 1000
 	var lost: Array = []
 	for second in 3:
 		var before := arena.player_health.points
 		for i in 60:
 			arena.step(1.0 / 60.0, Vector2.ZERO, false)
 		lost.append(before - arena.player_health.points)
-	check(lost[0] > 0 and lost[0] <= 3, "slow at first, despite being untouchable")
+	check(lost[0] > 0 and lost[0] <= 30, "slow at first, despite being untouchable")
 	check(lost[1] > lost[0] and lost[2] > lost[1], "then faster")
 	for i in 600:
 		arena.step(1.0 / 60.0, Vector2.ZERO, false)
