@@ -119,6 +119,8 @@ func reset() -> void:
 	dash_time = 0.0
 	safe_time = 0.0
 	touch.ready_fraction = 1.0
+	touch.dash_fraction = 1.0
+	touch.power_fraction = 1.0
 	_reported = false
 	rage_limit = rage_time + stats.extra_time
 	bonus_relics = 0
@@ -184,9 +186,7 @@ func step(delta: float, direction: Vector2, attacking: bool, dashing: bool = fal
 	_move_player(delta, direction, dashing)
 	if attacking:
 		_attack()
-	touch.ready_fraction = 1.0 - clampf(attack_cooldown / stats.cooldown, 0.0, 1.0)
-	touch.dash_ready = dash_charges > 0
-	touch.queue_redraw()
+	_update_touch()
 	if not boss_health.is_dead():
 		_update_boss(delta)
 	if not boss_health.is_dead():
@@ -223,6 +223,7 @@ func hurt_player(amount: int) -> void:
 func _walk_after_victory(delta: float, direction: Vector2, dashing: bool) -> void:
 	_recharge_dash(delta)
 	_move_player(delta, direction, dashing)
+	_update_touch()
 	core_age += delta
 	if not core_taken:
 		core_taken = core_age >= CORE_DROP_TIME \
@@ -240,6 +241,17 @@ func _report() -> void:
 		_reported = true
 		queue_redraw()
 		finished.emit(damage_dealt)
+
+
+## Tells the on-screen buttons how recharged they are.
+func _update_touch() -> void:
+	touch.ready_fraction = 1.0 - clampf(attack_cooldown / stats.cooldown, 0.0, 1.0)
+	touch.dash_ready = dash_charges > 0
+	touch.dash_count = dash_charges
+	# The fill follows the next charge, even while others are still in hand.
+	touch.dash_fraction = 1.0 if dash_charges >= stats.dash_charges \
+		else 1.0 - clampf(dash_recharge / stats.dash_cooldown, 0.0, 1.0)
+	touch.queue_redraw()
 
 
 ## Charges come back one at a time.

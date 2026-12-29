@@ -24,6 +24,7 @@ const LANTERN_CORNERS: Array[Vector2] = [
 const STACK_TIME := 5.0
 const GALE_LANTERN_REACH := 250.0
 const SPIRIT_TIME := 6.0
+const BURST_COOLDOWN := 3.0
 const GIFT_RADIUS := 120.0
 const POWER_NAMES := {"ember": "BURST", "gale": "GUST", "spirit": "SPIRIT"}
 
@@ -124,8 +125,24 @@ func step(delta: float, direction: Vector2, attacking: bool, dashing: bool = fal
 	if not is_over():
 		power_cooldown = maxf(power_cooldown - delta, 0.0)
 		idle_time += delta
-	touch.power_ready = _power_ready()
 	super(delta, direction, attacking, dashing)
+	touch.power_ready = _power_ready()
+	touch.power_fraction = power_fraction()
+
+
+## How recharged the power is. A spirit that is out refills as it fades, and
+## with none left the button stays empty.
+func power_fraction() -> float:
+	match stats.core:
+		"ember":
+			return 1.0 - clampf(power_cooldown / BURST_COOLDOWN, 0.0, 1.0)
+		"gale":
+			return 1.0 - clampf(power_cooldown / stats.gust_cooldown, 0.0, 1.0)
+		"spirit":
+			if spirit_uses <= 0:
+				return 0.0
+			return 1.0 if spirit.is_empty() else 1.0 - clampf(spirit.left / SPIRIT_TIME, 0.0, 1.0)
+	return 1.0
 
 
 func use_power() -> void:
@@ -137,7 +154,7 @@ func use_power() -> void:
 			_heal_player(stacks * stats.cauterize)
 			stacks = mini(stacks, stats.kindling)
 			stack_time = STACK_TIME
-			power_cooldown = 3.0
+			power_cooldown = BURST_COOLDOWN
 			_add_effect("strike", boss_position, boss_position)
 		"gale":
 			power_cooldown = stats.gust_cooldown

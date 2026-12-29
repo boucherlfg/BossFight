@@ -18,6 +18,11 @@ var dash_ready := true
 ## Name of the core's power. The button only exists when it is not empty.
 var power_label := ""
 var power_ready := false
+## How recharged the roll and the power are, like ready_fraction.
+var dash_fraction := 1.0
+var power_fraction := 1.0
+## Rolls in hand, written on the button when more than one can be stored.
+var dash_count := 0
 var _power_pressed := false
 var action_label := "ATTACK"
 var action_shown := true
@@ -119,38 +124,47 @@ func _draw() -> void:
 	_draw_stick(_move_origin, _move_position, Color(0.3, 0.7, 1.0))
 	if action_shown:
 		draw_circle(ATTACK_CENTER, ATTACK_RADIUS, Color(1.0, 0.5, 0.3, 0.18))
-		_draw_fill(Color(1.0, 0.5, 0.3, 0.7 if is_attacking() else 0.45))
+		_draw_fill(ready_fraction, ATTACK_CENTER, ATTACK_RADIUS,
+			Color(1.0, 0.5, 0.3, 0.7 if is_attacking() else 0.45))
 		draw_arc(ATTACK_CENTER, ATTACK_RADIUS, 0, TAU, 48, Color(1.0, 0.7, 0.5, 0.7), 3)
 		_draw_label(action_label, ATTACK_CENTER + Vector2(0, 6))
 	if dash_unlocked:
-		draw_circle(DASH_CENTER, DASH_RADIUS, Color(1, 1, 1, 0.3 if dash_ready else 0.08))
-		_draw_label("ROLL", DASH_CENTER + Vector2(0, 6))
+		draw_circle(DASH_CENTER, DASH_RADIUS, Color(1, 1, 1, 0.08))
+		_draw_fill(dash_fraction, DASH_CENTER, DASH_RADIUS,
+			Color(1, 1, 1, 0.3 if dash_ready else 0.15))
+		draw_arc(DASH_CENTER, DASH_RADIUS, 0, TAU, 48, Color(1, 1, 1, 0.6 if dash_ready else 0.2), 3)
+		var label := "ROLL" if dash_count < 2 else "ROLL %d" % dash_count
+		_draw_label(label, DASH_CENTER + Vector2(0, 6))
 	if power_label != "":
-		draw_circle(POWER_CENTER, DASH_RADIUS, Color(0.5, 0.9, 0.85, 0.4 if power_ready else 0.1))
+		draw_circle(POWER_CENTER, DASH_RADIUS, Color(0.5, 0.9, 0.85, 0.1))
+		_draw_fill(power_fraction, POWER_CENTER, DASH_RADIUS,
+			Color(0.5, 0.9, 0.85, 0.45 if power_ready else 0.2))
+		draw_arc(POWER_CENTER, DASH_RADIUS, 0, TAU, 48,
+			Color(0.6, 1.0, 0.95, 0.7 if power_ready else 0.2), 3)
 		_draw_label(power_label, POWER_CENTER + Vector2(0, 6))
 	var window := DisplayServer.window_get_size()
 	if window.x < window.y:
 		_draw_label("Turn your phone sideways", Vector2(480, 140), 48)
 
 
-## The part of the attack button that is filled, as a polygon: the circle cut
-## by a level that rises from the bottom as the attack recharges.
-func fill_points() -> PackedVector2Array:
+## The filled part of a button, as a polygon: the circle cut by a level that
+## rises from the bottom as it recharges.
+static func fill_points(fraction: float, center: Vector2, radius: float) -> PackedVector2Array:
 	var points := PackedVector2Array()
-	if ready_fraction <= 0.02:
+	if fraction <= 0.02:
 		return points
-	var level := asin(clampf(1.0 - 2.0 * minf(ready_fraction, 0.98), -1.0, 1.0))
+	var level := asin(clampf(1.0 - 2.0 * minf(fraction, 0.98), -1.0, 1.0))
 	for i in 33:
 		var angle := lerpf(level, PI - level, i / 32.0)
-		points.append(ATTACK_CENTER + Vector2.from_angle(angle) * ATTACK_RADIUS)
+		points.append(center + Vector2.from_angle(angle) * radius)
 	return points
 
 
-func _draw_fill(color: Color) -> void:
-	if ready_fraction >= 0.98:
-		draw_circle(ATTACK_CENTER, ATTACK_RADIUS, color)
+func _draw_fill(fraction: float, center: Vector2, radius: float, color: Color) -> void:
+	if fraction >= 0.98:
+		draw_circle(center, radius, color)
 		return
-	var points := fill_points()
+	var points := fill_points(fraction, center, radius)
 	if not points.is_empty():
 		draw_colored_polygon(points, color)
 

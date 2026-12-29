@@ -368,3 +368,21 @@ func test_parting_gift_explodes_near_the_boss_only() -> void:
 	check(arena.spirit.is_empty(), "faded")
 	check_eq(arena.damage_dealt, 80, "too far to reach")
 	arena.free()
+
+
+func test_power_button_fills_as_the_power_recharges() -> void:
+	var gale := _arena("gale")
+	gale.use_power()
+	_wait(gale, 4.0)
+	check(absf(gale.touch.power_fraction - 0.5) < 0.02, "half way through the gust cooldown")
+	gale.free()
+
+	var spirit := _arena("spirit")
+	spirit.use_power()
+	_wait(spirit, 3.0)
+	check(absf(spirit.touch.power_fraction - 0.5) < 0.02, "half faded")
+	spirit.spirit = {}
+	spirit.spirit_uses = 0
+	_wait(spirit, 0.05)
+	check_eq(spirit.touch.power_fraction, 0.0, "none left")
+	spirit.free()

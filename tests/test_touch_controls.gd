@@ -83,13 +83,26 @@ func test_touch_drives_the_fight() -> void:
 
 
 func test_button_fill_rises_from_the_bottom() -> void:
-	var controls := TouchControls.new()
-	controls.ready_fraction = 0.0
-	check(controls.fill_points().is_empty(), "empty")
-	controls.ready_fraction = 0.25
+	var center := TouchControls.DASH_CENTER
+	var radius := TouchControls.DASH_RADIUS
+	check(TouchControls.fill_points(0.0, center, radius).is_empty(), "empty")
 	var top := INF
-	for point in controls.fill_points():
+	for point in TouchControls.fill_points(0.25, center, radius):
 		top = minf(top, point.y)
-	var expected := TouchControls.ATTACK_CENTER.y + TouchControls.ATTACK_RADIUS / 2
-	check(absf(top - expected) < 0.1, "filled to a quarter of the height")
-	controls.free()
+	check(absf(top - (center.y + radius / 2)) < 0.1, "filled to a quarter of the height")
+
+
+func test_roll_button_fills_as_the_roll_recharges() -> void:
+	var arena := Arena.new()
+	arena.stats.dash = true
+	tree.root.add_child(arena)
+	arena.set_process(false)
+	arena.step(0.01, Vector2.ZERO, false)
+	check_eq(arena.touch.dash_fraction, 1.0, "ready")
+	arena.step(0.01, Vector2.RIGHT, false, true)
+	check(arena.touch.dash_fraction < 0.01, "just used")
+	arena.step(arena.stats.dash_cooldown / 2, Vector2.ZERO, false)
+	check(absf(arena.touch.dash_fraction - 0.5) < 0.01, "half way")
+	arena.step(arena.stats.dash_cooldown, Vector2.ZERO, false)
+	check_eq(arena.touch.dash_fraction, 1.0, "full again")
+	arena.free()
