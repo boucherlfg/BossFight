@@ -7,6 +7,7 @@ const SaveGame := preload("res://scripts/save_game.gd")
 const SkillTree := preload("res://scripts/skill_tree.gd")
 const Camp := preload("res://scripts/camp.gd")
 const SkillTreeScreen := preload("res://scripts/skill_tree_screen.gd")
+const DeathScreen := preload("res://scripts/death_screen.gd")
 const Menu := preload("res://scripts/menu.gd")
 const FullscreenButton := preload("res://scripts/fullscreen_button.gd")
 
@@ -17,6 +18,7 @@ var skill_tree: SkillTree
 var camp: Camp
 var arena: Arena
 var screen: SkillTreeScreen
+var death_screen: DeathScreen
 var fullscreen_button: FullscreenButton
 var menu: Menu
 ## What the menu froze, with how it was running before.
@@ -106,7 +108,21 @@ func _on_fight_finished(damage_dealt: int) -> void:
 		else:
 			_summary = "The Hollow Mother is at rest. +%d relics" % earned
 	_save()
+	if not arena.boss_health.is_dead():
+		_show_death(damage_dealt, earned)
+		return
 	_result_time = 0.0 if arena.boss_health.is_dead() and arena.drops_core else RESULT_TIME
+
+
+## A death waits for the player; a victory moves on by itself.
+func _show_death(damage_dealt: int, earned: int) -> void:
+	arena.touch.visible = false
+	arena.touch.process_mode = Node.PROCESS_MODE_DISABLED
+	death_screen = DeathScreen.new()
+	death_screen.damage = damage_dealt
+	death_screen.relics = earned
+	death_screen.respawn_requested.connect(show_camp)
+	add_child(death_screen)
 
 
 ## Erases the save and starts again at the first camp.
@@ -118,7 +134,7 @@ func reset_progression() -> void:
 
 
 func _pause() -> void:
-	for node: Node in [camp, arena, screen]:
+	for node: Node in [camp, arena, screen, death_screen]:
 		if node != null:
 			_paused[node] = node.process_mode
 			node.process_mode = Node.PROCESS_MODE_DISABLED
@@ -140,9 +156,10 @@ func _save() -> void:
 
 
 func _clear() -> void:
-	for node: Node in [camp, arena, screen]:
+	for node: Node in [camp, arena, screen, death_screen]:
 		if node != null:
 			node.queue_free()
 	camp = null
 	arena = null
 	screen = null
+	death_screen = null

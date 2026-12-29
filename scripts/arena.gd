@@ -542,8 +542,9 @@ func _draw_hud() -> void:
 	if boosted:
 		notes.append("PERFECT!")
 	_draw_text("   ".join(notes), 495, 18)
-	if is_over():
-		_draw_text("YOU WIN!" if boss_health.is_dead() else "You died", 270, 40)
+	# A death has a screen of its own.
+	if boss_health.is_dead():
+		_draw_text("YOU WIN!", 270, 40)
 
 
 func _draw_ground_effects() -> void:

@@ -37,7 +37,12 @@ func test_enter_temple_die_return_and_buy() -> void:
 	check_eq(SaveGame.load_tree(PATH).essence, 150, "banked at once")
 
 	game._process(Game.RESULT_TIME + 0.1)
+	check(game.arena != null and game.death_screen != null, "waits on the death screen")
+	check_eq(game.death_screen.damage_label.text, "Damage dealt: 150", "damage")
+	check_eq(game.death_screen.relics_label.text, "Relics gained: 150", "relics")
+	game.death_screen.respawn_button.pressed.emit()
 	check(game.camp != null and game.arena == null, "back at camp")
+	check(game.death_screen == null, "screen gone")
 	check_eq(game.skill_tree.essence, 150, "relics banked")
 
 	game.show_tree()
