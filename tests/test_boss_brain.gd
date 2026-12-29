@@ -41,7 +41,10 @@ func test_enraged_pattern_starts_from_the_beginning() -> void:
 	for attack in BossBrain.ENRAGED_PATTERN:
 		for i in (3 if attack in BossBrain.CHAINED else 1):
 			expected.append(attack)
-	check_eq(_attacks(brain, expected.size(), Vector2.ZERO, true), expected, "order")
+	var seen: Array = []
+	for i in expected.size():
+		seen.append(_next_strike(brain, BOSS, Vector2.ZERO, true))
+	check_eq(seen, expected, "order")
 
 
 func test_charge_hits_its_line_only() -> void:
@@ -82,9 +85,9 @@ func test_three_meteors_fall_apart_from_each_other() -> void:
 
 func test_enraged_boss_dashes_three_times_aiming_each_one_anew() -> void:
 	var brain := BossBrain.new()
-	var spots := [Vector2(100, 100), Vector2(800, 100), Vector2(100, 500)]
 	var from := BOSS
-	for player: Vector2 in spots:
+	for offset: Vector2 in [Vector2(-300, 0), Vector2(0, 300), Vector2(300, 0)]:
+		var player := from + offset
 		check_eq(_next_strike(brain, from, player, true), BossBrain.Attack.CHARGE, "a dash")
 		check_eq(brain.origin, from, "from where it stands")
 		check(brain.hits(player, 14.0), "at where the player is now")
@@ -95,11 +98,8 @@ func test_enraged_boss_dashes_three_times_aiming_each_one_anew() -> void:
 func test_enraged_meteors_fall_in_three_waves() -> void:
 	var brain := BossBrain.new()
 	brain.random.seed = 7
-	while brain.attack != BossBrain.Attack.METEOR:
-		_next_strike(brain, BOSS, Vector2.ZERO, true)
-		if brain.attack != BossBrain.Attack.METEOR:
-			_finish_phase(brain, Vector2.ZERO, true)
-			_finish_phase(brain, Vector2.ZERO, true)
+	while _next_strike(brain, BOSS, Vector2.ZERO, true) != BossBrain.Attack.METEOR:
+		pass
 	var waves: Array = [brain.meteors.duplicate()]
 	while brain.repeats_left > 0:
 		check_eq(_next_strike(brain, BOSS, Vector2.ZERO, true), BossBrain.Attack.METEOR, "wave")
