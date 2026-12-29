@@ -108,21 +108,48 @@ func test_every_head_can_be_reached_from_dry_ground_wherever_it_surfaces() -> vo
 	arena.free()
 
 
-func test_a_lunge_lands_on_its_mark_stays_stuck_then_dives_elsewhere() -> void:
+func test_heads_stay_under_water_until_they_attack() -> void:
+	var arena := _arena()
+	check(arena.heads.all(func(h: SerpentHead) -> bool: return not h.is_hittable()), "all under")
+	check(arena.is_vanished(), "nothing to hit")
+	var points := arena.heads[0].health.points
+	arena.impact = {"pos": arena.heads[0].pos, "left": 0.01}
+	arena.step(0.05, Vector2.ZERO, true)
+	check_eq(arena.heads[0].health.points, points, "nor from an impact")
+	arena.turn_left = 0.0
+	arena.step(0.05, Vector2.ZERO, false)
+	check_eq(arena.heads.filter(func(h: SerpentHead) -> bool: return h.is_hittable()).size(), 1,
+		"only the attacker is up")
+	arena.free()
+
+
+func test_a_lunge_strikes_comes_home_and_sinks() -> void:
 	var arena := _arena()
 	var head := arena.heads[0]
-	var from := head.spot
 	head.start(Strike.LUNGE, arena)
-	_wait(arena, SerpentHead.LUNGE_WINDUP + 0.1)
+	_wait(arena, SerpentHead.RISE_TIME + SerpentHead.LUNGE_WINDUP + 0.1)
 	check_eq(arena.player_health.points, 1000 - SerpentHead.LUNGE_DAMAGE, "bitten")
-	check(head.pos.distance_to(SerpentArena.FLOOR_AT) < 1.0, "stuck where it struck")
-	_wait(arena, SerpentHead.STUCK)
-	check_eq(head.state, "dive", "under")
-	check(not head.is_hittable(), "out of reach")
-	_wait(arena, SerpentHead.DIVE_TIME + 0.1)
-	check_eq(head.state, "idle", "back up")
-	check(head.spot != from, "somewhere else")
-	check(head.pos.distance_to(arena.rim(head.spot)) < 1.0, "at the water's edge")
+	check(head.pos.distance_to(SerpentArena.FLOOR_AT) < 1.0, "on its mark")
+	_wait(arena, SerpentHead.HOLD_TIME + SerpentHead.RETURN_TIME)
+	check(head.pos.distance_to(head.base) < 1.0, "back home, not stuck")
+	check(head.is_hittable(), "open for a moment")
+	_wait(arena, SerpentHead.LINGER + SerpentHead.SINK_TIME)
+	check_eq(head.state, "hidden", "gone under")
+	check(arena.free_spot(head) != head.spot, "surfaces elsewhere next")
+	arena.free()
+
+
+func test_a_lunge_across_the_floor_keeps_the_head_facing_its_way() -> void:
+	var arena := _arena()
+	var head := arena.heads[0]
+	arena.player_position = SerpentArena.FLOOR_AT + Vector2(250, 0)
+	head.start(Strike.LUNGE, arena)
+	for i in 60:
+		arena.step(0.05, Vector2.ZERO, false)
+		if head.is_hittable():
+			check_eq(head.facing, 1.0, "never flips")
+			var pose := arena.head_pose(0)
+			check(not pose.front, "seen from the side")
 	arena.free()
 
 
@@ -130,6 +157,7 @@ func test_a_tail_slam_covers_its_strip() -> void:
 	var arena := _arena()
 	var head := arena.heads[0]
 	head.start(Strike.TAIL, arena)
+	_wait(arena, SerpentHead.RISE_TIME + 0.05)
 	check(head.covers(arena.player_position, 14.0), "aimed at the player")
 	var aside := (head.to - head.at).normalized().orthogonal() * 70.0
 	check(not head.covers(arena.player_position + aside, 14.0), "safe beside it")
@@ -142,14 +170,13 @@ func test_a_wave_spares_only_those_in_its_gap() -> void:
 	var arena := _arena()
 	var head := arena.heads[0]
 	head.start(Strike.WAVE, arena)
+	_wait(arena, SerpentHead.RISE_TIME + 0.05)
 	arena.player_position = Vector2(480, head.at.y)
 	_wait(arena, 4.0)
 	check_eq(arena.player_health.points, 1000, "through the gap")
 	check(head.state != "active", "gone by")
-	head.state = "idle"
-	head.spot = 180
-	head.place(arena)
 	head.start(Strike.WAVE, arena)
+	_wait(arena, SerpentHead.RISE_TIME + 0.05)
 	arena.player_position = Vector2(480, head.at.y + (70.0 if head.at.y <= 354 else -70.0))
 	_wait(arena, 4.0)
 	check_eq(arena.player_health.points, 1000 - SerpentHead.WAVE_DAMAGE, "caught once")
@@ -160,7 +187,7 @@ func test_a_maelstrom_drags_the_player_into_its_jaws() -> void:
 	var arena := _arena()
 	var head := arena.heads[0]
 	head.start(Strike.MAELSTROM, arena)
-	_wait(arena, SerpentHead.PULL_WINDUP + 1.0)
+	_wait(arena, SerpentHead.RISE_TIME + SerpentHead.PULL_WINDUP + 1.0)
 	check(arena.player_position.x < 440, "dragged left")
 	_wait(arena, 2.5)
 	check(arena.player_health.points < 1000, "bitten")
@@ -168,13 +195,12 @@ func test_a_maelstrom_drags_the_player_into_its_jaws() -> void:
 	arena.free()
 
 
-func test_the_heads_take_turns_and_never_sweep_together() -> void:
+func test_the_heads_take_turns() -> void:
 	var arena := _arena()
 	arena.turn_left = 0.0
 	arena.safe_time = 1000.0
 	var order: Array = []
-	var before := ["idle", "idle", "idle"]
-	var most_sweeping := 0
+	var before := ["hidden", "hidden", "hidden"]
 	var most_starting := 0
 	for i in 600:
 		arena.step(0.05, Vector2.ZERO, false)
@@ -185,13 +211,23 @@ func test_the_heads_take_turns_and_never_sweep_together() -> void:
 				starting += 1
 			before[h] = arena.heads[h].state
 		most_starting = maxi(most_starting, starting)
-		most_sweeping = maxi(most_sweeping,
-			arena.heads.filter(func(h: SerpentHead) -> bool: return h.is_sweeping()).size())
 	check_eq(most_starting, 1, "one at a time")
-	check_eq(most_sweeping, 1, "never a wave on a maelstrom")
 	check(order.size() > 8, "they keep coming")
 	check_eq(order.slice(0, 5), [Strike.LUNGE, Strike.TAIL, Strike.WAVE, Strike.MAELSTROM,
 		Strike.LUNGE], "the four in turn")
+	arena.free()
+
+
+func test_a_wave_can_cross_a_maelstrom() -> void:
+	var arena := _arena()
+	arena.heads[0].start(Strike.MAELSTROM, arena)
+	arena.heads[1].spot = 0
+	arena.next_attack = 2
+	arena.next_head = 1
+	arena.turn_left = 0.0
+	arena.step(0.05, Vector2.ZERO, false)
+	check_eq(arena.heads[1].attack, Strike.WAVE, "not held back")
+	check(arena.heads[0].is_hittable() and arena.heads[1].is_hittable(), "both at once")
 	arena.free()
 
 

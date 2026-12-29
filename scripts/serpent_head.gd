@@ -1,6 +1,6 @@
 extends RefCounted
-## One head of the drowned serpent and its own fight: its health, its attacks and
-## its dive. It acts on the arena it is given (the player, the spirit, the floor)
+## One head of the drowned serpent and its own fight: its health and its attacks.
+## It stays under water until its turn, surfaces, strikes and sinks again. It acts on the arena it is given (the player, the spirit, the floor)
 ## and only announces its death; the serpent's arena decides what that means.
 
 signal died
@@ -12,9 +12,12 @@ const Health := preload("res://scripts/health.gd")
 const MAX_HEALTH := 40000
 const RADIUS := 34.0
 const LINGER := 2.0
-## A head that lunged stays stuck in the floor for longer.
-const STUCK := 3.0
-const DIVE_TIME := 0.8
+const RISE_TIME := 0.45
+const SINK_TIME := 0.45
+## A lunge: the dart out at the end of its warning, the bite, and the way home.
+const DART_TIME := 0.14
+const HOLD_TIME := 0.2
+const RETURN_TIME := 0.4
 const LUNGE_RADIUS := 60.0
 const LUNGE_WINDUP := 0.9
 const LUNGE_DAMAGE := 80
@@ -35,10 +38,17 @@ const BITE_EVERY := 0.6
 var health := Health.new(MAX_HEALTH)
 ## Where around the rim it surfaces, in degrees.
 var spot: int
+## Its place at the water's edge, and where the head is now.
+var base: Vector2
 var pos: Vector2
-## "idle", "windup", "active", "linger", "dive" or "dead".
-var state := "idle"
+## "hidden", "rise", "windup", "active", "linger", "sink" or "dead".
+var state := "hidden"
 var left := 0.0
+## How long the current state lasts in all.
+var span := 0.0
+## Which way it looks, 1 right or -1 left. Settled as it attacks, so it never
+## flips half way through a lunge.
+var facing := 1.0
 var attack := Strike.LUNGE
 ## The lunge's mark, one end of the tail, or the middle of the wave's gap.
 var at := Vector2.ZERO
@@ -47,7 +57,6 @@ var to := Vector2.ZERO
 var wave_x := 0.0
 var wave_dir := 1.0
 var bite := 0.0
-var _moved := false
 
 
 func _init(start_spot: int) -> void:
@@ -55,48 +64,62 @@ func _init(start_spot: int) -> void:
 	health.died.connect(_die)
 
 
+## Above the water, where it can be seen and hit.
 func is_hittable() -> bool:
-	return state != "dive" and state != "dead"
+	return state != "hidden" and state != "sink" and state != "dead"
 
 
-## Attacking with something that sweeps the floor.
-func is_sweeping() -> bool:
-	return (state == "windup" or state == "active") \
-		and (attack == Strike.WAVE or attack == Strike.MAELSTROM)
-
-
-## Back to waiting, for when the fight stops.
+## Back under, for when the fight stops.
 func calm() -> void:
 	if state != "dead":
-		state = "idle"
+		state = "hidden"
 
 
-## Begins one attack; its warning shows until it strikes.
+## Surfaces to make one attack.
 func start(kind: Strike, arena: Node2D) -> void:
 	attack = kind
-	state = "windup"
-	match kind:
+	_enter("rise", RISE_TIME / arena._haste())
+	place(arena)
+	facing = _toward(arena.FLOOR_AT.x)
+
+
+func _enter(next: String, time: float) -> void:
+	state = next
+	left = time
+	span = time
+
+
+func _toward(x: float) -> float:
+	return 1.0 if x >= base.x else -1.0
+
+
+## Takes aim; the warning shows until the strike.
+func _wind_up(arena: Node2D) -> void:
+	var time := 0.0
+	match attack:
 		Strike.LUNGE:
-			left = LUNGE_WINDUP
+			time = LUNGE_WINDUP
 			at = arena._clamp_to_arena(arena.target(), RADIUS)
+			if absf(at.x - base.x) > 20.0:
+				facing = _toward(at.x)
 		Strike.TAIL:
-			left = TAIL_WINDUP
+			time = TAIL_WINDUP
 			var along := Vector2.from_angle(arena.rng.randf_range(0.0, PI))
 			at = arena.target() - along * 500.0
 			to = arena.target() + along * 500.0
 		Strike.WAVE:
-			left = WAVE_WINDUP
+			time = WAVE_WINDUP
 			var middle: Vector2 = arena.FLOOR_AT
 			var radii: Vector2 = arena.FLOOR_RADII * arena.dry
-			wave_dir = 1.0 if pos.x <= middle.x else -1.0
+			wave_dir = 1.0 if base.x <= middle.x else -1.0
 			wave_x = middle.x - wave_dir * radii.x
 			# The gap is always within a short run of the player.
 			at = Vector2(wave_x, clampf(arena.target().y + arena.rng.randf_range(-90.0, 90.0),
 				middle.y - radii.y * 0.6, middle.y + radii.y * 0.6))
 		Strike.MAELSTROM:
-			left = PULL_WINDUP
+			time = PULL_WINDUP
 			bite = 0.0
-	left /= arena._haste()
+	_enter("windup", time / arena._haste())
 
 
 ## Whether a lunge or tail slam would hit a body at this point.
@@ -108,10 +131,13 @@ func covers(point: Vector2, player_radius: float) -> bool:
 
 
 func step(delta: float, arena: Node2D) -> void:
-	if state == "dead":
+	if state == "dead" or state == "hidden":
 		return
 	left -= delta
 	match state:
+		"rise":
+			if left <= 0.0:
+				_wind_up(arena)
 		"windup":
 			if left <= 0.0:
 				_land(arena)
@@ -122,40 +148,41 @@ func step(delta: float, arena: Node2D) -> void:
 				_pull(delta, arena)
 		"linger":
 			if left <= 0.0:
-				state = "dive"
-				left = DIVE_TIME / arena._haste()
-				_moved = false
-		"dive":
-			# It moves while it is under, half way through.
-			if not _moved and left <= DIVE_TIME / arena._haste() / 2:
-				_moved = true
-				spot = arena.free_spot(self)
+				_enter("sink", SINK_TIME / arena._haste())
+		"sink":
 			if left <= 0.0:
-				state = "idle"
+				state = "hidden"
 	place(arena)
 
 
-## Holds to the water's edge, which the tide moves, except when stuck in a lunge.
+## Holds to the water's edge, which the tide moves. A lunge darts out from
+## there and draws back.
 func place(arena: Node2D) -> void:
-	if attack == Strike.LUNGE and state == "linger":
-		pos = arena._clamp_to_arena(at, RADIUS)
-	elif state != "dead":
-		pos = arena.rim(spot)
+	if state == "dead":
+		return
+	base = arena.rim(spot)
+	pos = base
+	if attack != Strike.LUNGE:
+		return
+	var mark: Vector2 = arena._clamp_to_arena(at, RADIUS)
+	if state == "windup" and left < DART_TIME:
+		pos = base.lerp(mark, clampf(1.0 - left / DART_TIME, 0.0, 1.0))
+	elif state == "linger":
+		var back := clampf((span - left - HOLD_TIME) / RETURN_TIME, 0.0, 1.0)
+		pos = mark.lerp(base, smoothstep(0.0, 1.0, back))
 
 
 func _linger(time: float, arena: Node2D) -> void:
-	state = "linger"
-	left = time / arena._haste()
+	_enter("linger", time / arena._haste())
 	arena._open_weak_point()
 
 
 func _land(arena: Node2D) -> void:
 	match attack:
 		Strike.WAVE:
-			state = "active"
+			_enter("active", 0.0)
 		Strike.MAELSTROM:
-			state = "active"
-			left = PULL_TIME
+			_enter("active", PULL_TIME)
 		_:
 			arena._check_perfect_roll(covers(arena._roll_from, arena.PLAYER_RADIUS),
 				covers(arena.player_position, arena.PLAYER_RADIUS))
@@ -169,7 +196,7 @@ func _land(arena: Node2D) -> void:
 				return
 			var struck := at if lunge else (at + to) / 2
 			arena._add_effect("slam", struck, struck)
-			_linger(STUCK if lunge else LINGER, arena)
+			_linger(LINGER, arena)
 
 
 func _sweep_wave(delta: float, arena: Node2D) -> void:

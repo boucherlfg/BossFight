@@ -57,7 +57,7 @@ func reset() -> void:
 		head.place(self)
 		heads.append(head)
 	player_position = FLOOR_AT + Vector2(0, 40)
-	turn_left = TURN
+	turn_left = 0.8
 	next_head = 0
 	next_attack = 0
 	_tide_bit = false
@@ -133,7 +133,11 @@ func _roll_into_boss(start: Vector2) -> void:
 
 func _update_impact(delta: float) -> void:
 	if not impact.is_empty():
-		_focus(nearest_head(impact.pos))
+		var near := nearest_head(impact.pos)
+		_focus(near)
+		if near == -1:
+			# Every head is under: the impact finds nothing.
+			boss_position = Vector2(-10000, -10000)
 	super(delta)
 
 
@@ -175,31 +179,29 @@ func _update_turns(delta: float) -> void:
 	if turn_left > 0.0:
 		return
 	var attack := ORDER[next_attack % ORDER.size()]
-	# A wave and a maelstrom together could leave no way out.
-	if attack in [Strike.WAVE, Strike.MAELSTROM] \
-			and heads.any(func(h: SerpentHead) -> bool: return h.is_sweeping()):
-		return
 	for ahead in heads.size():
 		var index := (next_head + ahead) % heads.size()
-		if heads[index].state == "idle":
-			heads[index].start(attack, self)
+		var head := heads[index]
+		if head.state == "hidden":
+			head.spot = free_spot(head)
+			head.start(attack, self)
 			next_head = index + 1
 			next_attack += 1
 			turn_left = TURN / _haste()
 			return
 
 
-## A free place to surface, away from the other heads and the one just left.
+## A free place to surface, away from the heads that are up and the one just left.
 func free_spot(of: SerpentHead) -> int:
-	var free := SPOTS.filter(_is_clear)
+	var free := SPOTS.filter(_is_clear.bind(of))
 	return of.spot if free.is_empty() else free[rng.randi_range(0, free.size() - 1)]
 
 
-## No living head is at or beside this spot.
-func _is_clear(spot: int) -> bool:
+## Neither this head's last spot nor beside another head that is up.
+func _is_clear(spot: int, of: SerpentHead) -> bool:
 	for head in heads:
-		if head.state != "dead" \
-				and absf(angle_difference(deg_to_rad(spot), deg_to_rad(head.spot))) <= deg_to_rad(30):
+		var up := head == of or (head.state != "hidden" and head.state != "dead")
+		if up and absf(angle_difference(deg_to_rad(spot), deg_to_rad(head.spot))) <= deg_to_rad(30):
 			return false
 	return true
 
@@ -256,7 +258,7 @@ func _draw() -> void:
 		if not drawn_player and heads[i].pos.y > player_position.y:
 			_draw_fighters()
 			drawn_player = true
-		if heads[i].state != "dead":
+		if heads[i].state not in ["hidden", "dead"]:
 			_draw_head(i)
 	if not drawn_player:
 		_draw_fighters()
@@ -362,31 +364,76 @@ func _draw_splash(at: Vector2, size: float) -> void:
 	draw_set_transform(Vector2.ZERO)
 
 
+## Where a head's sprite is drawn this frame: its place plus the movement of
+## whatever it is doing. {at, angle, front, root, up}; a negative angle looks up.
+func head_pose(index: int) -> Dictionary:
+	var head := heads[index]
+	var angle := deg_to_rad(head.spot)
+	var front: bool = head.spot >= 240 and head.spot <= 300
+	# The far head leans in from behind, over its own neck.
+	var root := head.base + Vector2(120, -70) if front else FLOOR_AT + Vector2(
+		cos(angle) * (FLOOR_RADII.x * dry + 60.0), sin(angle) * (FLOOR_RADII.y * dry + 30.0))
+	var at: Vector2 = head.pos + Vector2(sin(anim_time * 1.7 + index * 2.0) * 6.0,
+		sin(anim_time * 2.5 + index * 2.0) * 5.0)
+	var tilt := sin(anim_time * 2.1 + index) * 0.06
+	var done := clampf(1.0 - head.left / head.span, 0.0, 1.0) if head.span > 0.0 else 1.0
+	var up := 1.0
+	match head.state:
+		"rise":
+			up = 1.0 - pow(1.0 - done, 3.0)
+		"sink":
+			up = 1.0 - done * done
+		"windup":
+			# Drawing back and up, then snapping out of it as it strikes.
+			var coil := smoothstep(0.0, 0.7, done)
+			if head.attack == Strike.LUNGE and head.left < SerpentHead.DART_TIME:
+				var out: float = 1.0 - head.left / SerpentHead.DART_TIME
+				coil *= 1.0 - out
+				tilt += 0.5 * out
+			at += Vector2(-head.facing * 34.0, -30.0) * coil
+			tilt -= 0.35 * coil
+		"linger":
+			var since := head.span - head.left
+			if head.attack == Strike.LUNGE:
+				tilt += 0.5 * (1.0 - clampf(since / (SerpentHead.HOLD_TIME
+					+ SerpentHead.RETURN_TIME), 0.0, 1.0))
+			else:
+				# A recoil that dies away.
+				at.y += sin(since * 14.0) * 12.0 * maxf(1.0 - since * 1.8, 0.0)
+		"active":
+			tilt -= 0.15 + sin(anim_time * 9.0) * 0.12
+	return {"at": root.lerp(at, up), "angle": 0.0 if front else tilt * head.facing,
+		"front": front, "root": root, "up": up}
+
+
 func _draw_head(index: int) -> void:
 	var head := heads[index]
-	var spot := head.spot
-	var angle := deg_to_rad(spot)
-	var root := FLOOR_AT + Vector2(cos(angle) * (FLOOR_RADII.x * dry + 60.0),
-		sin(angle) * (FLOOR_RADII.y * dry + 30.0))
-	var tint := Color.WHITE
-	var sunk := 0.0
-	if head.state == "dive":
-		# Down, then up again somewhere else.
-		var whole := SerpentHead.DIVE_TIME / _haste()
-		sunk = 1.0 - absf(2.0 * clampf(head.left / whole, 0.0, 1.0) - 1.0)
-		tint.a = 1.0 - sunk * 0.9
+	var pose := head_pose(index)
+	var at: Vector2 = pose.at
+	var root: Vector2 = pose.root
+	var tint := Color(1, 1, 1, clampf(pose.up * 3.0, 0.0, 1.0))
 	var whipped := effect_progress("whip")
 	if index == focused and whipped >= 0.0 and whipped < 0.5:
 		tint = Color(1.6, 1.6, 1.6, tint.a)
-	var at: Vector2 = head.pos + Vector2(0, sunk * 50.0 + sin(anim_time * 2.5 + index * 2.0) * 4.0)
-	var front := spot >= 240 and spot <= 300
-	var right := 1.0 if at.x < FLOOR_AT.x else -1.0
-	if front:
-		# The far head leans in from behind, over its own neck.
-		root = head.pos + Vector2(120, -70)
-	var behind := at + (Vector2(6, -66) if front else Vector2(-right * 40.0, -42))
-	_draw_splash(root, 34.0)
-	Art.serpent_neck(self, index, [root, root + Vector2(0, -110), behind + Vector2(
-		0.0 if front else -right * 50.0, -60), behind], tint)
-	var gaping: bool = head.state in ["windup", "active"]
-	Art.serpent_head(self, index, 2 if front else (1 if gaping else 0), at, right < 0.0, tint)
+	# The neck joins behind the skull, and turns with it.
+	var center := at + Vector2(0, -36)
+	var joint: Vector2 = center + (Vector2(6, -30) if pose.front
+		else Vector2(-head.facing * 40.0, -4).rotated(pose.angle))
+	var bend := Vector2(0, -60) if pose.front else Vector2(-head.facing * 70.0, -60)
+	var rise := Vector2(0, -110)
+	if head.state == "windup":
+		bend *= 1.5
+	var reach := head.pos.distance_to(head.base)
+	if reach > 60.0:
+		# Stretched out in a lunge, it straightens.
+		var straight := clampf((reach - 60.0) / 200.0, 0.0, 1.0)
+		rise = rise.lerp((joint - root) * 0.33 + Vector2(0, -60), straight)
+		bend = bend.lerp((root - joint) * 0.33 + Vector2(0, -60), straight)
+	_draw_splash(root, 34.0 + (1.0 - pose.up) * 30.0)
+	Art.serpent_neck(self, index, [root, root + rise, joint + bend, joint], tint,
+		anim_time * 4.0 + index * 2.0, 16.0 * (1.0 - clampf(reach / 250.0, 0.0, 0.8)))
+	# It gapes to strike and chomps while it sweeps.
+	var gaping: bool = head.state == "windup" \
+		or (head.state == "active" and sin(anim_time * 11.0) > -0.4)
+	Art.serpent_head(self, index, 2 if pose.front else (1 if gaping else 0), at,
+		head.facing < 0.0, tint, pose.angle)

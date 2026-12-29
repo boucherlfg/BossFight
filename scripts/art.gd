@@ -96,15 +96,37 @@ static func drowned_camp(canvas: CanvasItem) -> void:
 
 
 ## A serpent's neck along a curve of four points, thin at the water and thick
-## behind the head: every rim first, so that the segments read as one body.
-static func serpent_neck(canvas: CanvasItem, color: int, curve: Array, tint: Color) -> void:
+## behind the head. A ripple runs up it and fins stand on its joints; every rim
+## is drawn first, so that the segments read as one body.
+static func serpent_neck(canvas: CanvasItem, color: int, curve: Array, tint: Color,
+		phase: float, ripple: float) -> void:
+	var length: float = curve[0].distance_to(curve[1]) + curve[1].distance_to(curve[2]) \
+		+ curve[2].distance_to(curve[3])
+	var count := clampi(int(length / 10.0), 24, 80)
+	var points: Array[Vector2] = []
+	for i in count + 1:
+		var t := i / float(count)
+		var along: Vector2 = curve[0].bezier_derivative(curve[1], curve[2], curve[3], t)
+		var sway := sin(phase - t * 9.0) * ripple * sin(PI * t)
+		points.append(curve[0].bezier_interpolate(curve[1], curve[2], curve[3], t)
+			+ along.normalized().orthogonal() * sway)
+	var fin := Color(SERPENT_COLORS[color].lightened(0.3), tint.a)
+	for i in range(3, count - 1, 4):
+		var along := (points[i + 1] - points[i - 1]).normalized()
+		var side := along.orthogonal()
+		# The crest stays on the upper side.
+		if side.y > 0.0:
+			side = -side
+		var girth := 14.0 + 12.0 * i / count
+		canvas.draw_colored_polygon(PackedVector2Array([points[i] - along * 9.0 + side * 6.0,
+			points[i] + side * (girth + 12.0) - along * 8.0,
+			points[i] + along * 9.0 + side * 6.0]), fin)
 	var texture := SERPENT_BODIES[color]
 	for pass_offset: int in [0, 3]:
-		for i in 25:
-			var t := i / 24.0
+		for i in points.size():
+			var t := i / float(count)
 			var size := 0 if t < 0.35 else (1 if t < 0.7 else 2)
-			_sprite(canvas, texture, 6, pass_offset + size,
-				curve[0].bezier_interpolate(curve[1], curve[2], curve[3], t), tint)
+			_sprite(canvas, texture, 6, pass_offset + size, points[i], tint)
 
 
 ## A segment on its own, for a tail lying across the floor.
@@ -115,9 +137,9 @@ static func serpent_segment(canvas: CanvasItem, color: int, at: Vector2, size: i
 
 ## frame: 0 side, 1 side gaping, 2 front. The side view faces right unless mirrored.
 static func serpent_head(canvas: CanvasItem, color: int, frame: int, at: Vector2,
-		mirrored: bool, tint: Color) -> void:
+		mirrored: bool, tint: Color, angle := 0.0) -> void:
 	_shadow(canvas, at + Vector2(0, 14), 46)
-	_sprite(canvas, SERPENT_HEADS[color], 3, frame, at + Vector2(0, -36), tint, mirrored)
+	_sprite(canvas, SERPENT_HEADS[color], 3, frame, at + Vector2(0, -36), tint, mirrored, angle)
 
 
 static func hollow_tree(canvas: CanvasItem, at: Vector2, tint: Color) -> void:
@@ -313,11 +335,11 @@ static func _frame_at(progress: float, count: int) -> int:
 
 ## Draws one frame of a strip, centered on a point and snapped to the pixel grid.
 static func _sprite(canvas: CanvasItem, texture: Texture2D, frames: int, frame: int,
-		center: Vector2, tint := Color.WHITE, mirrored := false) -> void:
+		center: Vector2, tint := Color.WHITE, mirrored := false, angle := 0.0) -> void:
 	var size := Vector2(texture.get_width() / float(frames), texture.get_height())
 	var region := Rect2(Vector2(size.x * frame, 0), size)
 	var corner := (-size * SCALE / 2).snappedf(SCALE)
-	canvas.draw_set_transform(center.snappedf(SCALE), 0.0, Vector2(-1 if mirrored else 1, 1))
+	canvas.draw_set_transform(center.snappedf(SCALE), angle, Vector2(-1 if mirrored else 1, 1))
 	canvas.draw_texture_rect_region(texture, Rect2(corner, size * SCALE), region, tint)
 	canvas.draw_set_transform(Vector2.ZERO)
 
