@@ -24,6 +24,7 @@ const GHOST := preload("res://assets/ghost.png")
 const LANTERN := preload("res://assets/lantern.png")
 const THORNS := preload("res://assets/thorns.png")
 const CORE := preload("res://assets/core.png")
+const DOOR := preload("res://assets/door.png")
 const FOREST_ARENA := preload("res://assets/forest_arena.png")
 const FOREST_CAMP := preload("res://assets/forest_camp.png")
 
@@ -81,11 +82,8 @@ static func core(canvas: CanvasItem, at: Vector2) -> void:
 	_sprite(canvas, CORE, 2, int(Time.get_ticks_msec() / 250) % 2, at)
 
 
-## A stone door standing open on a dark forest.
 static func door(canvas: CanvasItem, at: Vector2) -> void:
-	canvas.draw_rect(Rect2(at - Vector2(90, 150), Vector2(180, 250)), Color(0.45, 0.47, 0.4))
-	canvas.draw_rect(Rect2(at - Vector2(66, 126), Vector2(132, 226)), Color(0.12, 0.12, 0.2))
-	_sprite(canvas, HOLLOW_TREE, 1, 0, at + Vector2(0, 10), Color(0.5, 0.5, 0.7))
+	_sprite(canvas, DOOR, 1, 0, at)
 
 
 static func old_man(canvas: CanvasItem, at: Vector2, time: float) -> void:

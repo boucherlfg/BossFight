@@ -57,6 +57,7 @@ var _power_was_pressed: bool
 
 func _init() -> void:
 	boss_max_health = MOTHER_HEALTH
+	drops_core = false
 	rage_time = MOTHER_RAGE_TIME
 
 

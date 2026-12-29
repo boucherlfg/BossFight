@@ -6,7 +6,6 @@ const SkillTree := preload("res://scripts/skill_tree.gd")
 const Camp := preload("res://scripts/camp.gd")
 const ForestArena := preload("res://scripts/forest_arena.gd")
 const ForestBrain := preload("res://scripts/forest_brain.gd")
-const CoreScreen := preload("res://scripts/core_screen.gd")
 const SkillTreeScreen := preload("res://scripts/skill_tree_screen.gd")
 
 const FIGHT_FRAMES := 900
@@ -17,6 +16,8 @@ var _arena: Arena
 var _frame := 0
 var _draws := 0
 var _camp_draws := 0
+var _victory: Arena
+var _victory_draws := 0
 var _forest: ForestArena
 var _forest_draws := 0
 var _seen := {}
@@ -62,14 +63,21 @@ func _process(_delta: float) -> bool:
 	elif _frame > FIGHT_FRAMES + 10 and _frame < FIGHT_FRAMES + 10 + FOREST_FRAMES * 3:
 		_play_forest(_frame - FIGHT_FRAMES - 11)
 	elif _frame == FIGHT_FRAMES + 10 + FOREST_FRAMES * 3:
-		var choice := CoreScreen.new()
-		root.add_child(choice)
-		choice.draw.connect(func() -> void: _camp_draws += 1)
+		# The guardian falls: its core on the floor, then the open door.
+		_victory = Arena.new()
+		root.add_child(_victory)
+		_victory.set_process(false)
+		_victory.draw.connect(func() -> void: _victory_draws += 1)
+		_victory.boss_health.damage(Arena.BOSS_HEALTH)
+		_victory.step(0.01, Vector2.ZERO, false)
 		var camp := Camp.new()
 		camp.forest = true
 		root.add_child(camp)
+	elif _frame == FIGHT_FRAMES + 15 + FOREST_FRAMES * 3:
+		_victory.core_taken = true
+		_victory.queue_redraw()
 	elif _frame > FIGHT_FRAMES + 20 + FOREST_FRAMES * 3:
-		var passed := _draws > FIGHT_FRAMES / 2 and _camp_draws > 0 and _forest_draws > 0 \
+		var passed := _draws > FIGHT_FRAMES / 2 and _camp_draws > 0 and _forest_draws > 0 and _victory_draws > 1 \
 			and _seen.size() == Arena.EFFECT_TIME.size()
 		print("drew %d frames, animations: %s" % [_draws, _seen.keys()])
 		quit(0 if passed else 1)

@@ -9,7 +9,8 @@ the skill tree and go back stronger.
 You start at the camp outside. Click or tap the old man (or press E near him)
 to spend your relics, and walk into the temple doorway to face the guardian.
 
-Beat the guardian to take its core, and a door leads to a haunted forest where
+Beat the guardian, walk over its core to take it, and go through the door that
+opens. It leads to a haunted forest where
 the Hollow Mother waits. There is no way back. Spend the core in the skill tree
 on one power, for good: Ember, Gale or Spirit (use it with E or its button).
 

@@ -3,7 +3,6 @@ extends Node2D
 
 const Arena := preload("res://scripts/arena.gd")
 const ForestArena := preload("res://scripts/forest_arena.gd")
-const CoreScreen := preload("res://scripts/core_screen.gd")
 const SaveGame := preload("res://scripts/save_game.gd")
 const SkillTree := preload("res://scripts/skill_tree.gd")
 const Camp := preload("res://scripts/camp.gd")
@@ -17,12 +16,9 @@ var skill_tree: SkillTree
 var camp: Camp
 var arena: Arena
 var screen: SkillTreeScreen
-var core_screen: CoreScreen
 var fullscreen_button: FullscreenButton
 var _summary := ""
 var _result_time := 0.0
-## Set when the guardian has just fallen.
-var _door_opening := false
 
 
 func _ready() -> void:
@@ -39,10 +35,7 @@ func _process(delta: float) -> void:
 	if _result_time > 0.0:
 		_result_time -= delta
 		if _result_time <= 0.0:
-			if _door_opening:
-				_show_core()
-			else:
-				show_camp()
+			show_camp()
 
 
 func show_camp() -> void:
@@ -65,6 +58,7 @@ func start_fight() -> void:
 	arena = ForestArena.new() if skill_tree.guardian_beaten else Arena.new()
 	arena.stats = skill_tree.stats()
 	arena.finished.connect(_on_fight_finished)
+	arena.exited.connect(show_camp)
 	add_child(arena)
 
 
@@ -95,21 +89,13 @@ func _on_fight_finished(damage_dealt: int) -> void:
 	_summary = "You dealt %d damage: +%d relics" % [damage_dealt, earned]
 	if arena.boss_health.is_dead():
 		if not skill_tree.guardian_beaten:
+			# No countdown: the player takes the core and walks out.
 			skill_tree.guardian_beaten = true
-			_door_opening = true
 			_summary = ""
 		else:
 			_summary = "The Hollow Mother is at rest. +%d relics" % earned
 	_save()
-	_result_time = RESULT_TIME
-
-
-func _show_core() -> void:
-	_door_opening = false
-	_clear()
-	core_screen = CoreScreen.new()
-	core_screen.entered.connect(show_camp)
-	add_child(core_screen)
+	_result_time = 0.0 if arena.boss_health.is_dead() and arena.drops_core else RESULT_TIME
 
 
 func _save() -> void:
@@ -117,10 +103,9 @@ func _save() -> void:
 
 
 func _clear() -> void:
-	for node: Node in [camp, arena, screen, core_screen]:
+	for node: Node in [camp, arena, screen]:
 		if node != null:
 			node.queue_free()
 	camp = null
 	arena = null
 	screen = null
-	core_screen = null

@@ -176,12 +176,16 @@ func test_beating_the_guardian_leads_to_the_forest() -> void:
 	tree.root.add_child(game)
 	game.set_process(false)
 	game.start_fight()
-	game.arena.boss_health.damage(Game.Arena.BOSS_HEALTH)
-	game.arena._report()
+	var fight := game.arena
+	fight.boss_health.damage(Game.Arena.BOSS_HEALTH)
+	fight._report()
 	check(SaveGame.load_tree(PATH).guardian_beaten, "saved at once")
 	game._process(Game.RESULT_TIME + 0.1)
-	check(game.core_screen != null and game.camp == null, "the door opens")
-	game.core_screen.door_button.pressed.emit()
+	check(game.arena == fight and game.camp == null, "still in the temple")
+	fight.player_position = fight.core_position
+	fight.step(1.0, Vector2.ZERO, false)
+	fight.player_position = Game.Arena.DOORWAY.get_center()
+	fight.step(0.01, Vector2.ZERO, false)
 	check(game.camp.forest and game.camp.has_core, "haunted forest, core in hand")
 	game.show_tree()
 	game.screen.buttons["spirit"].pressed.emit()
@@ -214,3 +218,33 @@ func test_an_older_save_keeps_its_power() -> void:
 	check_eq(skills.level("gale"), 1, "node owned")
 	check_eq(skills.cores(), 0, "no spare core")
 	DirAccess.remove_absolute(PATH)
+
+
+func test_core_must_be_walked_over_before_the_door_opens() -> void:
+	var arena := Game.Arena.new()
+	tree.root.add_child(arena)
+	arena.set_process(false)
+	var exits: Array = []
+	arena.exited.connect(func() -> void: exits.append(true))
+	arena.player_position = Vector2(100, 400)
+	arena.boss_health.damage(Game.Arena.BOSS_HEALTH)
+	arena._report()
+	var core := arena.core_position
+	arena.player_position = Game.Arena.DOORWAY.get_center()
+	arena.step(1.0, Vector2.ZERO, false)
+	check(not arena.core_taken and exits.is_empty(), "no door without the core")
+	arena.player_position = core + Vector2(-100, 0)
+	for i in 20:
+		arena.step(0.05, Vector2.RIGHT, false)
+	check(arena.core_taken, "picked up on the way past")
+	arena.player_position = Game.Arena.DOORWAY.get_center() + Vector2(0, 80)
+	for i in 20:
+		arena.step(0.05, Vector2.UP, false)
+	check_eq(exits.size(), 1, "walked out, once")
+	arena.free()
+
+
+func test_the_second_boss_drops_no_core() -> void:
+	var arena := _arena("ember")
+	check(not arena.drops_core, "no core")
+	arena.free()

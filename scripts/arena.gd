@@ -2,6 +2,8 @@ extends Node2D
 ## One fight: owns its state and draws it.
 
 signal finished(damage_dealt: int)
+## The player walked through the door that opens once the core is picked up.
+signal exited
 
 const Health := preload("res://scripts/health.gd")
 const BossBrain := preload("res://scripts/boss_brain.gd")
@@ -20,6 +22,11 @@ const RAGE_TIME := 60.0
 const DASH_TIME := 0.15
 const DASH_SPEED_FACTOR := 4.0
 const REVIVE_SAFE_TIME := 1.5
+## The core needs a moment to drop before it can be picked up.
+const CORE_DROP_TIME := 0.6
+const CORE_REACH := 30.0
+const DOOR_AT := Vector2(480, 93)
+const DOORWAY := Rect2(450, 60, 60, 36)
 ## A perfect roll: the next hit is stronger, and an impact is left behind.
 const PERFECT_BOOST := 1.5
 const IMPACT_DELAY := 0.25
@@ -47,6 +54,12 @@ var rage_limit: float
 var rng := RandomNumberGenerator.new()
 ## Relics earned on top of the damage, from criticals and combos.
 var bonus_relics: int
+## Only the first boss leaves a core behind.
+var drops_core := true
+var core_position: Vector2
+var core_age: float
+var core_taken: bool
+var _left: bool
 var combo: int
 var combo_left: float
 var bandage_count: int
@@ -109,6 +122,10 @@ func reset() -> void:
 	_reported = false
 	rage_limit = rage_time + stats.extra_time
 	bonus_relics = 0
+	core_position = Vector2.ZERO
+	core_age = 0.0
+	core_taken = false
+	_left = false
 	combo = 0
 	combo_left = 0.0
 	bandage_count = 0
@@ -150,6 +167,8 @@ func _process(delta: float) -> void:
 func step(delta: float, direction: Vector2, attacking: bool, dashing: bool = false) -> void:
 	_animate(delta)
 	if is_over():
+		if boss_health.is_dead() and drops_core:
+			_walk_after_victory(delta, direction, dashing)
 		queue_redraw()
 		return
 
@@ -201,8 +220,25 @@ func hurt_player(amount: int) -> void:
 		safe_time = REVIVE_SAFE_TIME
 
 
+## With the guardian gone, walk over its core, then through the door.
+func _walk_after_victory(delta: float, direction: Vector2, dashing: bool) -> void:
+	_recharge_dash(delta)
+	_move_player(delta, direction, dashing)
+	core_age += delta
+	if not core_taken:
+		core_taken = core_age >= CORE_DROP_TIME \
+			and player_position.distance_to(core_position) <= CORE_REACH
+	elif not _left and DOORWAY.has_point(player_position):
+		_left = true
+		exited.emit()
+
+
 func _report() -> void:
 	if not _reported:
+		if boss_health.is_dead() and drops_core:
+			core_position = boss_position
+			touch.give_up_shown = false
+			_add_effect("boulder", boss_position, boss_position)
 		_reported = true
 		queue_redraw()
 		finished.emit(damage_dealt)
@@ -415,6 +451,10 @@ func _draw() -> void:
 		_draw_telegraph()
 	_draw_ground_effects()
 
+	if boss_health.is_dead() and drops_core:
+		_draw_aftermath()
+		return
+
 	var winding := 0.0
 	if boss_brain.state == BossBrain.State.WINDUP:
 		winding = clampf(1.0 - boss_brain.time_left / BossBrain.WINDUP_TIME, 0.0, 1.0)
@@ -433,8 +473,16 @@ func _draw() -> void:
 		Art.boulder(self, boss_brain.target - Vector2(0, height), anim_time)
 
 	_draw_hud()
-	if boss_health.is_dead():
-		Art.core(self, boss_position + Vector2(0, sin(anim_time * 4.0) * 6.0))
+
+
+func _draw_aftermath() -> void:
+	if core_taken:
+		Art.door(self, DOOR_AT)
+	else:
+		Art.core(self, core_position + Vector2(0, sin(anim_time * 4.0) * 6.0))
+	_draw_player()
+	_draw_bar(Vector2(20, 24), player_health.ratio(), Color(0.45, 0.75, 0.3))
+	_draw_text("Go through the door" if core_taken else "Pick up the core", 500, 22)
 
 
 func _draw_player() -> void:

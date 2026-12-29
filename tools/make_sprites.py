@@ -596,7 +596,23 @@ def forest_camp():
     return image
 
 
+def door():
+    """An open stone doorway, with the night forest behind it."""
+    image = Image.new("RGBA", (24, 22))
+    d = ImageDraw.Draw(image)
+    d.rectangle([0, 0, 23, 21], fill=STONE, outline=INK)
+    d.line([(1, 1), (22, 1)], fill=STONE_LIGHT)
+    d.rectangle([5, 5, 18, 21], fill=(30, 30, 46, 255), outline=INK)
+    d.line([(9, 20), (9, 10), (7, 8)], fill=(14, 12, 20, 255))
+    d.line([(15, 20), (15, 12), (17, 9)], fill=(14, 12, 20, 255))
+    d.rectangle([10, 1, 13, 4], fill=GOLD, outline=GOLD_DARK)
+    for x, y in ((2, 8), (2, 9), (3, 9), (21, 15), (20, 15), (21, 16)):
+        image.putpixel((x, y), MOSS)
+    return image
+
+
 SPRITES = {
+    "door": door,
     "hollow_tree": hollow_tree, "ghost": ghost, "lantern": lantern, "thorns": thorns, "core": core,
     "forest_arena": forest_arena, "forest_camp": forest_camp,
     "fullscreen": fullscreen_icon,
