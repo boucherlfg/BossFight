@@ -9,7 +9,7 @@ enum Strike { LUNGE, TAIL, WAVE, MAELSTROM }
 
 const Health := preload("res://scripts/health.gd")
 
-const MAX_HEALTH := 40000
+const MAX_HEALTH := 60000
 const RADIUS := 34.0
 const LINGER := 2.0
 const RISE_TIME := 0.45

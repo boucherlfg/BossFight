@@ -55,14 +55,14 @@ func test_the_serpent_dies_only_with_its_third_head() -> void:
 	arena.boss_died.connect(func() -> void: deaths.append(true))
 	check_eq(arena.heads.size(), 3, "three heads")
 	for head in arena.heads:
-		check_eq(head.health.points, 40000, "40k each")
+		check_eq(head.health.points, 60000, "60k each")
 	_sever(arena, 0)
 	_sever(arena, 2)
 	check(deaths.is_empty() and not arena.is_over(), "one head left")
 	_sever(arena, 1)
 	check_eq(deaths.size(), 1, "announced once")
 	check(arena.is_over(), "over")
-	check_eq(arena.damage_dealt, 120000, "all of it paid")
+	check_eq(arena.damage_dealt, 180000, "all of it paid")
 	arena.free()
 
 
