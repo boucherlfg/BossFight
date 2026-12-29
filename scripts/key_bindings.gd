@@ -16,11 +16,11 @@ const DEFAULTS := {
 
 static var path := "user://keys.json"
 ## Only the actions that were changed: action to an array of physical keycodes.
-static var changed := {}
+static var overrides := {}
 
 
 static func keys_for(action: String) -> Array:
-	return changed.get(action, DEFAULTS[action])
+	return overrides.get(action, DEFAULTS[action])
 
 
 static func is_pressed(action: String) -> bool:
@@ -43,12 +43,12 @@ static func bind(action: String, key: int) -> void:
 			continue
 		var rest := keys_for(other).duplicate()
 		rest.erase(key)
-		changed[other] = rest if not rest.is_empty() else [previous]
-	changed[action] = [key]
+		overrides[other] = rest if not rest.is_empty() else [previous]
+	overrides[action] = [key]
 
 
 static func restore_defaults() -> void:
-	changed.clear()
+	overrides.clear()
 
 
 static func label(action: String) -> String:
@@ -60,11 +60,11 @@ static func label(action: String) -> String:
 static func save() -> void:
 	var file := FileAccess.open(path, FileAccess.WRITE)
 	if file != null:
-		file.store_string(JSON.stringify(changed))
+		file.store_string(JSON.stringify(overrides))
 
 
 static func load_saved() -> void:
-	changed.clear()
+	overrides.clear()
 	if not FileAccess.file_exists(path):
 		return
 	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
@@ -73,4 +73,4 @@ static func load_saved() -> void:
 	for action: String in ACTIONS:
 		var saved: Variant = data.get(action)
 		if saved is Array and not saved.is_empty():
-			changed[action] = saved.map(func(key: Variant) -> int: return int(key))
+			overrides[action] = saved.map(func(key: Variant) -> int: return int(key))

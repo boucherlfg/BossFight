@@ -128,7 +128,7 @@ func test_escape_cancels_and_keys_are_ignored_otherwise() -> void:
 	menu.start_capture("roll")
 	_press(menu, KEY_ESCAPE)
 	_press(menu, KEY_K)
-	check(KeyBindings.changed.is_empty(), "nothing changed")
+	check_eq(KeyBindings.overrides, {}, "nothing changed")
 	menu.free()
 	_restore_keys(real)
 
