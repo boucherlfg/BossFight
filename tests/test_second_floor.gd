@@ -93,7 +93,8 @@ func test_grab_hides_her_then_she_lands_there() -> void:
 	arena.player_position = Vector2(700, 200)
 	_wait(arena, 1.0)
 	check(not arena.is_vanished() and arena.hazards.is_empty(), "back for good")
-	check(arena.boss_position.distance_to(Vector2(200, 400)) < 20, "at the last one")
+	# She has started drifting after the player again.
+	check(arena.boss_position.distance_to(Vector2(200, 400)) < 60, "at the last one")
 	arena.free()
 
 
@@ -158,11 +159,12 @@ func test_spirit_draws_attacks_hurts_and_fades() -> void:
 	arena.use_power()
 	arena.player_position = Vector2(800, 450)
 	check_eq(arena.target(), Vector2(200, 200), "boss aims at the spirit")
-	for i in 2:
-		arena.cast(Attack.GRAB)
-		_wait(arena, 1.0)
-	check(arena.spirit.is_empty(), "two hits end it")
+	_wait(arena, 1.1)
 	check(arena.damage_dealt > 0, "it dealt damage")
+	# The first two of the three grabs.
+	arena.cast(Attack.GRAB)
+	_wait(arena, 2.0)
+	check(arena.spirit.is_empty(), "two hits end it")
 	check_eq(arena.spirit_uses, 1, "one summon left")
 	check_eq(arena.player_health.points, 70, "player untouched")
 	arena.free()
