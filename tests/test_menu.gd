@@ -90,16 +90,31 @@ func test_the_key_bindings_are_listed() -> void:
 	menu.free()
 
 
-func test_escape_opens_and_closes_the_menu_without_leaving_the_tree() -> void:
+func _escape() -> void:
+	var event := InputEventKey.new()
+	event.physical_keycode = KEY_ESCAPE
+	event.pressed = true
+	tree.root.push_input(event)
+
+
+func test_escape_leaves_the_skill_tree_before_it_opens_the_menu() -> void:
 	var game := _game()
 	game.show_tree()
-	var escape := InputEventKey.new()
-	escape.physical_keycode = KEY_ESCAPE
-	escape.pressed = true
-	game.screen._unhandled_key_input(escape)
-	game.menu._unhandled_key_input(escape)
-	check(game.menu.is_open(), "opened")
-	check(game.screen != null and not game.screen.is_queued_for_deletion(), "tree stays")
-	game.menu._unhandled_key_input(escape)
-	check(not game.menu.is_open(), "closed")
+	_escape()
+	check(game.screen == null and game.camp.visible, "tree closed")
+	check(not game.menu.is_open(), "menu stays shut")
+	_escape()
+	check(game.menu.is_open(), "opens from the camp")
+	_escape()
+	check(not game.menu.is_open(), "and closes")
+	_done(game)
+
+
+func test_escape_closes_the_menu_opened_over_the_skill_tree() -> void:
+	var game := _game()
+	game.show_tree()
+	game.menu.open()
+	_escape()
+	check(not game.menu.is_open(), "menu closed first")
+	check(game.screen != null, "tree still open")
 	_done(game)

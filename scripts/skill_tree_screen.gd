@@ -189,7 +189,9 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		scroll(KEY_PAN)
 	elif KeyBindings.matches("down", event):
 		scroll(-KEY_PAN)
-	elif event.physical_keycode in [KEY_ENTER, KEY_KP_ENTER] and not event.echo:
+	elif event.physical_keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_ESCAPE] and not event.echo:
+		# The screen hears keys before the menu does: Escape stops here.
+		get_viewport().set_input_as_handled()
 		close_requested.emit()
 
 
