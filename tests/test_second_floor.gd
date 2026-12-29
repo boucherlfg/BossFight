@@ -386,3 +386,33 @@ func test_power_button_fills_as_the_power_recharges() -> void:
 	_wait(spirit, 0.05)
 	check_eq(spirit.touch.power_fraction, 0.0, "none left")
 	spirit.free()
+
+
+func test_nothing_the_mother_made_outlives_her() -> void:
+	var arena := _arena("ember")
+	arena.cast(Attack.SEEDS)
+	_wait(arena, 1.2)
+	arena.cast(Attack.ROOTS)
+	arena.cast(Attack.POSSESS)
+	arena.cast(Attack.LANTERN)
+	arena.possessed_time = 2.0
+	arena.boss_health.damage(ForestArena.MOTHER_HEALTH)
+	arena.step(0.05, Vector2.ZERO, false)
+	check(arena.hazards.is_empty() and arena.thorns.is_empty(), "no warnings or thorns")
+	check(arena.wisp.is_empty() and not arena.is_dark(), "no wisp or darkness")
+	check_eq(arena.possessed_time, 0.0, "no curse")
+	arena.free()
+
+
+func test_a_killing_burst_ends_the_fight() -> void:
+	var arena := _arena("ember")
+	var endings: Array = []
+	arena.finished.connect(func(dealt: int) -> void: endings.append(dealt))
+	arena.cast(Attack.ROOTS)
+	arena.boss_health.damage(ForestArena.MOTHER_HEALTH - 1)
+	arena.stacks = 5
+	arena.use_power()
+	_wait(arena, 0.2)
+	check_eq(endings, [1], "reported once")
+	check(arena.hazards.is_empty(), "warnings gone")
+	arena.free()

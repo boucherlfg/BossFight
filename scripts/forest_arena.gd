@@ -96,6 +96,15 @@ func reset() -> void:
 	_power_was_pressed = false
 
 
+func _clear_boss_things() -> void:
+	super()
+	hazards.clear()
+	thorns.clear()
+	wisp = {}
+	lantern = {}
+	possessed_time = 0.0
+
+
 ## The grab hides her: she cannot be hit until it lands.
 func is_vanished() -> bool:
 	return hazards.any(func(h: Dictionary) -> bool: return h.kind == ForestBrain.Attack.GRAB)

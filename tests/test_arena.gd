@@ -133,3 +133,19 @@ func test_attack_button_refills_during_the_cooldown() -> void:
 	arena.step(0.5, Vector2.ZERO, false)
 	check_eq(arena.touch.ready_fraction, 1.0, "ready")
 	arena.free()
+
+
+func test_the_guardians_warning_disappears_with_it() -> void:
+	var arena := Arena.new()
+	tree.root.add_child(arena)
+	arena.set_process(false)
+	for i in 200:
+		if arena.boss_brain.state == Arena.BossBrain.State.WINDUP:
+			break
+		arena.player_health.points = arena.player_health.max_points
+		arena.step(0.05, Vector2.ZERO, false)
+	check(arena.boss_brain.state == Arena.BossBrain.State.WINDUP, "about to strike")
+	arena.boss_health.damage(Arena.BOSS_HEALTH)
+	arena.step(0.05, Vector2.ZERO, false)
+	check(arena.boss_brain.state != Arena.BossBrain.State.WINDUP, "no warning left")
+	arena.free()

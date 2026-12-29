@@ -171,6 +171,8 @@ func _process(delta: float) -> void:
 func step(delta: float, direction: Vector2, attacking: bool, dashing: bool = false) -> void:
 	_animate(delta)
 	if is_over():
+		# A power can end the fight between two steps.
+		_report()
 		if boss_health.is_dead() and drops_core:
 			_walk_after_victory(delta, direction, dashing)
 		queue_redraw()
@@ -238,6 +240,8 @@ func _walk_after_victory(delta: float, direction: Vector2, dashing: bool) -> voi
 
 func _report() -> void:
 	if not _reported:
+		if boss_health.is_dead():
+			_clear_boss_things()
 		if boss_health.is_dead() and drops_core:
 			core_position = boss_position
 			_add_effect("boulder", boss_position, boss_position)
@@ -255,6 +259,12 @@ func _update_touch() -> void:
 	touch.dash_fraction = 1.0 if dash_charges >= stats.dash_charges \
 		else 1.0 - clampf(dash_recharge / stats.dash_cooldown, 0.0, 1.0)
 	touch.queue_redraw()
+
+
+## Nothing the boss made outlives it: warnings, summons and curses.
+func _clear_boss_things() -> void:
+	boss_brain = BossBrain.new()
+	effects = effects.filter(func(e: Dictionary) -> bool: return e.kind != "charge")
 
 
 ## Charges come back one at a time.
