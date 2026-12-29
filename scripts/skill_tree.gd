@@ -78,8 +78,11 @@ const CORES: Array[String] = ["ember", "gale", "spirit"]
 
 var essence := 0
 var guardian_beaten := false
-## The unlocked power, empty until the core is spent. The choice is permanent.
+## The second guardian drops a second core.
+var mother_beaten := false
+## The unlocked powers, empty until a core is spent. The choices are permanent.
 var core := ""
+var second_core := ""
 var levels := {}
 
 
@@ -107,9 +110,18 @@ func cost(id: String) -> int:
 	return roundi(DEPTH_PRICES[depth(id)] * steps)
 
 
-## Cores in hand: the guardian drops one, and a power uses it up.
+## The powers chosen, in the order they were taken.
+func chosen() -> Array[String]:
+	var list: Array[String] = []
+	for name: String in [core, second_core]:
+		if name != "":
+			list.append(name)
+	return list
+
+
+## Cores in hand: each guardian drops one, and a power uses one up.
 func cores() -> int:
-	return 1 if guardian_beaten and core == "" else 0
+	return int(guardian_beaten) + int(mother_beaten) - chosen().size()
 
 
 func is_unlocked(id: String) -> bool:
@@ -121,18 +133,23 @@ func is_maxed(id: String) -> bool:
 	return level(id) >= SKILLS[id].max
 
 
-## Powers appear with the core, and only the chosen one's skills remain.
+## Powers appear with a core, and only the chosen ones' skills remain.
 func is_available(id: String) -> bool:
 	if CORES.has(id):
-		return guardian_beaten and (core == "" or core == id)
-	return not SKILLS[id].has("core") or SKILLS[id].core == core
+		return chosen().has(id) or cores() > 0
+	return not SKILLS[id].has("core") or chosen().has(SKILLS[id].core)
 
 
 func choose_core(choice: String) -> bool:
-	if core != "" or not CORES.has(choice):
+	if not CORES.has(choice) or chosen().has(choice):
 		return false
-	core = choice
-	guardian_beaten = true
+	if core == "":
+		core = choice
+		guardian_beaten = true
+	elif second_core == "" and mother_beaten:
+		second_core = choice
+	else:
+		return false
 	levels[choice] = 1
 	return true
 
@@ -225,6 +242,7 @@ func stats() -> Dictionary:
 		"weak_bonus": 0.25 * level("weak_damage"),
 		"weak_time": 0.8 + 0.4 * level("weak_time"),
 		"core": core,
+		"cores": chosen(),
 		"burn_dps": 1 + level("ember_burn"),
 		"trail_dps": 6 * level("ember_trail"),
 		"burst_damage": 12 + 8 * level("ember_burst"),

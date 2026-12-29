@@ -8,7 +8,7 @@ import math
 import random
 from pathlib import Path
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageChops, ImageDraw
 
 OUT = Path(__file__).resolve().parent.parent / "assets"
 
@@ -919,7 +919,280 @@ def vignette():
     return image
 
 
+# --- The third floor: a drowned moon temple and its three-headed serpent. ---
+
+SEA = dict(sky=[(5, 9, 24), (9, 18, 40), (14, 34, 58)], moon=(226, 244, 232), halo=(40, 90, 110),
+    water=(10, 44, 62), deep=(6, 26, 44), glint=(52, 128, 140), foam=(178, 244, 232),
+    stone=(112, 126, 128), light=(156, 172, 166), dark=(70, 82, 92), seam=(56, 68, 78),
+    moss=(62, 108, 80), glow=(96, 240, 222), gold=(176, 142, 70))
+SCALES = {
+    "teal": dict(scale=(32, 126, 112), shade=(16, 74, 78), belly=(206, 214, 164), fin=(52, 190, 170), eye=(255, 214, 80)),
+    "crimson": dict(scale=(176, 48, 62), shade=(108, 22, 46), belly=(238, 184, 150), fin=(240, 108, 76), eye=(255, 236, 120)),
+    "gold": dict(scale=(206, 156, 44), shade=(136, 92, 28), belly=(250, 232, 170), fin=(246, 204, 84), eye=(120, 250, 232)),
+}
+SEA_INK = (4, 14, 20, 255)
+BAYER4 = ((0, 8, 2, 10), (12, 4, 14, 6), (3, 11, 1, 9), (15, 7, 13, 5))
+
+
+def blend(a, b, t):
+    return tuple(int(x + (y - x) * t) for x, y in zip(a, b)) + (255,)
+
+
+def pool(image, x, y, rx, ry, color, strength):
+    """A dithered pool of light."""
+    px = image.load()
+    for j in range(max(0, y - ry), min(image.height, y + ry)):
+        for i in range(max(0, x - rx), min(image.width, x + rx)):
+            d = math.hypot((i - x) / rx, (j - y) / ry)
+            if d >= 1:
+                continue
+            step = int((1 - d) * 4 + (BAYER4[j % 4][i % 4] + 0.5) / 16)
+            if step:
+                px[i, j] = blend(px[i, j][:3], color, min(step * strength / 4, 1))
+
+
+def night_sea(seed):
+    p, rng = SEA, random.Random(seed)
+    image = Image.new("RGBA", (320, 180), p["water"])
+    d = ImageDraw.Draw(image)
+    for y in range(52):
+        band = y / 52 * 2
+        i = min(int(band), 1)
+        for x in range(320):
+            d.point((x, y), p["sky"][i + (int((band - i) * 16) > BAYER4[y % 4][x % 4])])
+    for _ in range(70):
+        d.point((rng.randrange(320), rng.randrange(36)), blend(p["sky"][0], p["moon"], rng.random()))
+    pool(image, 232, 18, 34, 26, p["halo"], 0.9)
+    d.ellipse([222, 8, 242, 28], fill=p["moon"])
+    for cx, cy, r in ((228, 14, 3), (236, 21, 2), (231, 23, 1)):
+        d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=blend(p["moon"], p["halo"], 0.3))
+    far = blend(p["sky"][2], p["deep"], 0.6)
+    for x, w, h in ((6, 16, 30), (30, 8, 18), (74, 22, 14), (108, 10, 24), (190, 14, 16),
+                    (262, 9, 27), (284, 24, 20), (310, 10, 33)):
+        d.rectangle([x, 52 - h, x + w, 52], fill=far)
+        for k in range(x, x + w, 4):
+            d.rectangle([k, 52 - h - rng.randrange(1, 5), k + 2, 52 - h], fill=far)
+        d.point((x + w // 2, 52 - h + 6), p["glow"])
+    for y in range(52, 180):
+        t = (y - 52) / 128
+        for x in range(320):
+            d.point((x, y), p["water"] if BAYER4[y % 4][x % 4] > t * 15 else p["deep"])
+    for _ in range(260):
+        x, y = rng.randrange(320), rng.randrange(54, 180)
+        d.line([(x, y), (x + rng.randrange(2, 9), y)], fill=blend(p["water"], p["glint"], rng.random()))
+    for y in range(54, 180, 3):
+        w = 3 + rng.randrange(14) * (180 - y) // 180
+        d.line([(232 - w, y), (232 + w - rng.randrange(8), y)], fill=blend(p["water"], p["moon"], 0.35))
+    return image
+
+
+def drowned_column(image, x, base, h, seed):
+    p, rng = SEA, random.Random(seed)
+    d = ImageDraw.Draw(image)
+    d.rectangle([x - 6, base - h, x + 6, base], fill=p["stone"], outline=p["seam"])
+    d.rectangle([x + 2, base - h + 1, x + 5, base - 1], fill=p["dark"])
+    d.line([(x - 4, base - h + 1), (x - 4, base - 1)], fill=p["light"])
+    d.polygon([(x - 7, base - h), (x - 7, base - h - 3), (x - 2, base - h - 6),
+               (x + 2, base - h - 2), (x + 7, base - h - 4), (x + 7, base - h)],
+              fill=p["stone"], outline=p["seam"])
+    for y in range(base - h + 8, base - 4, 11):
+        d.line([(x - 6, y), (x + 6, y)], fill=p["seam"])
+    for _ in range(26):
+        d.point((x + rng.randrange(-6, 4), base - rng.randrange(0, 14)), p["moss"])
+    d.rectangle([x - 1, base - h // 2 - 2, x + 1, base - h // 2 + 2], fill=p["glow"])
+    pool(image, x, base - h // 2, 14, 16, p["glow"], 0.3)
+    d.line([(x - 10, base + 1), (x + 10, base + 1)], fill=p["foam"])
+
+
+def motes(image, seed, count):
+    rng = random.Random(seed)
+    for _ in range(count):
+        x, y = rng.randrange(4, 316), rng.randrange(30, 176)
+        pool(image, x, y, 3, 3, SEA["glow"], 0.5)
+        image.putpixel((x, y), SEA["glow"] + (255,))
+
+
+def drowned_arena():
+    """The round floor. The game draws the tide over it."""
+    p, rng = SEA, random.Random(5)
+    image = night_sea(3)
+    for x, base, h, s in ((24, 92, 40, 1), (296, 94, 36, 2), (160, 66, 18, 3)):
+        drowned_column(image, x, base, h, s)
+    cx, cy, rx, ry = 160, 122, 132, 50
+    d = ImageDraw.Draw(image)
+    d.ellipse([cx - rx, cy - ry + 6, cx + rx, cy + ry + 6], fill=p["seam"])
+    d.ellipse([cx - rx, cy - ry, cx + rx, cy + ry], fill=p["stone"])
+    art = Image.new("RGBA", image.size)
+    a = ImageDraw.Draw(art)
+    for _ in range(420):
+        x, y = rng.randrange(320), rng.randrange(180)
+        a.rectangle([x, y, x + rng.randrange(1, 7), y + 1], fill=rng.choice([p["light"], p["dark"]]))
+    for f in (0.82, 0.55, 0.28):
+        a.ellipse([cx - rx * f, cy - ry * f, cx + rx * f, cy + ry * f], outline=p["seam"])
+    for k in range(16):
+        t = math.tau * k / 16
+        a.line([(cx + math.cos(t) * rx * 0.55, cy + math.sin(t) * ry * 0.55),
+                (cx + math.cos(t) * rx, cy + math.sin(t) * ry)], fill=p["seam"])
+    for k in range(230):
+        t = k / 230 * math.tau * 2.2
+        r = 0.06 + k / 230 * 0.46
+        x, y = cx + math.cos(t) * rx * r, cy + math.sin(t) * ry * r
+        a.rectangle([x - 1, y - 1, x + 1, y], fill=p["gold"] if k % 9 < 6 else p["glow"])
+    for _ in range(46):
+        t = rng.random() * math.tau
+        r = 0.7 + rng.random() * 0.3
+        x, y = int(cx + math.cos(t) * rx * r), int(cy + math.sin(t) * ry * r)
+        for _ in range(9):
+            a.point((x + rng.randrange(-4, 5), y + rng.randrange(-2, 3)), p["moss"])
+    mask = Image.new("L", image.size)
+    ImageDraw.Draw(mask).ellipse([cx - rx, cy - ry, cx + rx, cy + ry], fill=255)
+    image.alpha_composite(Image.composite(art, Image.new("RGBA", image.size),
+                                          ImageChops.multiply(mask, art.getchannel("A"))))
+    motes(image, 9, 24)
+    return image
+
+
+def drowned_camp():
+    """A dock over the sea: the old man at its left end, the temple door on the right.
+    Painted the other way round and then mirrored."""
+    p = SEA
+    image = night_sea(11)
+    for x, base, h, s in ((40, 96, 46, 1), (96, 74, 20, 2), (288, 110, 58, 3)):
+        drowned_column(image, x, base, h, s)
+    d = ImageDraw.Draw(image)
+    d.rectangle([0, 112, 70, 150], fill=p["stone"], outline=p["seam"])
+    d.rectangle([0, 150, 70, 156], fill=p["dark"], outline=p["seam"])
+    for x in range(12, 70, 18):
+        d.line([(x, 113), (x, 149)], fill=p["seam"])
+    d.line([(0, 131), (70, 131)], fill=p["seam"])
+    d.line([(0, 157), (72, 157)], fill=p["foam"])
+    for x in range(92, 270, 34):
+        d.rectangle([x, 140, x + 6, 160], fill=(58, 38, 30), outline=(26, 16, 18))
+        d.line([(x - 4, 161), (x + 10, 161)], fill=p["foam"])
+    d.rectangle([70, 140, 268, 145], fill=(70, 46, 34), outline=(26, 16, 18))
+    d.rectangle([70, 120, 268, 140], fill=(128, 90, 60), outline=(30, 18, 20))
+    rng = random.Random(4)
+    for x in range(78, 268, 9):
+        d.line([(x, 121), (x, 139)], fill=(78, 52, 38))
+        d.point((x - 4, 123 + rng.randrange(3)), (52, 34, 28))
+        d.point((x - 4, 136 + rng.randrange(3)), (52, 34, 28))
+    d.line([(71, 121), (267, 121)], fill=(166, 122, 82))
+    d.rectangle([8, 64, 56, 116], fill=p["dark"], outline=p["seam"])
+    d.pieslice([8, 44, 56, 84], 180, 360, fill=p["dark"], outline=p["seam"])
+    d.rectangle([17, 74, 47, 116], fill=(4, 12, 24))
+    d.pieslice([17, 60, 47, 88], 180, 360, fill=(4, 12, 24))
+    d.ellipse([28, 49, 36, 57], fill=p["glow"], outline=p["gold"])
+    pool(image, 32, 98, 18, 22, p["glow"], 0.35)
+    d = ImageDraw.Draw(image)
+    # The old man's line and lantern.
+    d.line([(244, 124), (288, 96)], fill=(160, 120, 80))
+    d.line([(288, 96), (291, 156)], fill=(180, 200, 200))
+    d.ellipse([285, 154, 297, 158], outline=p["foam"])
+    d.line([(258, 134), (258, 104), (263, 102)], fill=(62, 40, 34), width=2)
+    pool(image, 263, 108, 26, 24, (255, 170, 80), 0.55)
+    d = ImageDraw.Draw(image)
+    d.ellipse([260, 104, 267, 113], fill=(255, 190, 96), outline=(150, 70, 40))
+    for y in range(160, 178, 3):
+        d.line([(260, y), (266, y)], fill=blend(p["water"], (255, 170, 80), 0.6))
+    motes(image, 21, 30)
+    return image.transpose(Image.FLIP_LEFT_RIGHT)
+
+
+def side_head(p, gape):
+    """Seen from the side, facing right: long snout, horns, frill and whiskers."""
+    s = Image.new("RGBA", (56, 44))
+    d = ImageDraw.Draw(s)
+    d.polygon([(16, 14), (2, 4), (8, 16), (0, 20), (10, 22), (4, 32), (20, 26)], fill=p["fin"], outline=SEA_INK)
+    for line in ([(20, 12), (8, 2), (4, 4)], [(26, 10), (18, 0)]):
+        d.line(line, fill=SEA_INK, width=4)
+        d.line(line, fill=p["belly"], width=2)
+    d.polygon([(16, 26), (30, 28 + gape // 3), (48, 27 + gape), (44, 31 + gape), (28, 33 + gape // 2), (16, 33)], fill=p["shade"], outline=SEA_INK)
+    if gape:
+        d.polygon([(22, 26), (50, 24), (46, 27 + gape), (30, 28 + gape // 3)], fill=(84, 12, 40))
+    d.polygon([(14, 14), (24, 9), (36, 10), (42, 15), (53, 18), (54, 23), (50, 26), (32, 26), (16, 29), (12, 22)], fill=p["scale"], outline=SEA_INK)
+    d.line([(18, 27), (32, 24), (50, 24)], fill=p["belly"])
+    for x in (34, 39, 44, 49):
+        d.polygon([(x - 1, 26), (x + 1, 26), (x, 30)], fill=(240, 244, 224))
+    if gape:
+        for x in (36, 42):
+            d.polygon([(x - 1, 27 + gape), (x + 1, 27 + gape), (x, 23 + gape)], fill=(240, 244, 224))
+    d.polygon([(25, 14), (35, 13), (33, 19), (27, 19)], fill=p["eye"], outline=SEA_INK)
+    d.line([(31, 14), (31, 18)], fill=(20, 8, 12))
+    d.line([(23, 11), (37, 11)], fill=p["shade"], width=2)
+    d.point((50, 19), SEA_INK)
+    d.line([(46, 25), (52, 33), (50, 39), (54, 42)], fill=p["fin"])
+    d.line([(40, 26), (42, 35), (36, 40)], fill=p["fin"])
+    return s
+
+
+def front_head(p):
+    """Seen from in front and a little above: the snout comes towards the viewer."""
+    s = Image.new("RGBA", (56, 52))
+    d = ImageDraw.Draw(s)
+    sides = (lambda x: x, lambda x: 55 - x)
+    for m in sides:
+        d.polygon([(m(x), y) for x, y in ((17, 14), (3, 9), (9, 18), (1, 22), (10, 26), (5, 34), (19, 28))], fill=p["fin"], outline=SEA_INK)
+        horn = [(m(x), y) for x, y in ((20, 11), (13, 3), (6, 1))]
+        d.line(horn, fill=SEA_INK, width=4)
+        d.line(horn, fill=p["belly"], width=2)
+    d.polygon([(18, 30), (37, 30), (36, 45), (31, 49), (24, 49), (19, 45)], fill=p["shade"], outline=SEA_INK)
+    d.polygon([(21, 34), (34, 34), (32, 44), (23, 44)], fill=(84, 12, 40))
+    d.polygon([(25, 40), (30, 40), (29, 45), (26, 45)], fill=(190, 70, 90))
+    d.polygon([(21, 6), (34, 6), (42, 14), (41, 23), (36, 28), (35, 36), (31, 39),
+               (24, 39), (20, 36), (19, 28), (14, 23), (13, 14)], fill=p["scale"], outline=SEA_INK)
+    d.polygon([(24, 8), (31, 8), (31, 30), (29, 33), (26, 33), (24, 30)], fill=blend(p["scale"], p["belly"], 0.35))
+    for k, y in enumerate((5, 10, 15)):
+        d.polygon([(25, y + 3), (27.5, y - 4 + k), (30, y + 3)], fill=p["fin"], outline=SEA_INK)
+    for m in sides:
+        def at(*points):
+            return [(m(x), y) for x, y in points]
+        d.polygon(at((15, 17), (23, 20), (22, 25), (17, 23)), fill=p["eye"], outline=SEA_INK)
+        d.line(at((20, 20), (20, 23)), fill=(20, 8, 12))
+        d.line(at((13, 15), (24, 19)), fill=p["shade"], width=2)
+        d.line(at((23, 35), (24, 36)), fill=SEA_INK, width=2)
+        d.polygon(at((21, 38), (23, 38), (22, 43)), fill=(240, 244, 224))
+        d.polygon(at((24, 46), (26, 46), (25, 43)), fill=(240, 244, 224))
+        d.line(at((20, 34), (12, 38), (10, 45), (6, 47)), fill=p["fin"])
+    return s
+
+
+def serpent_head(color):
+    """Frames: side with the mouth shut, side gaping, front."""
+    frames = []
+    for gape in (0, 9):
+        frame = Image.new("RGBA", (56, 52))
+        frame.alpha_composite(side_head(SCALES[color], gape), (0, 4))
+        frames.append(frame)
+    frames.append(front_head(SCALES[color]))
+    return strip(frames)
+
+
+def serpent_body(color):
+    """Discs that make up a neck, in three sizes: outlines first, so that a row
+    of them shows one rim, then the scaled fill."""
+    p = SCALES[color]
+    outlines, fills = [], []
+    for r in (6, 8, 10):
+        outline = Image.new("RGBA", (24, 24))
+        ImageDraw.Draw(outline).ellipse([11 - r, 11 - r, 13 + r, 13 + r], fill=SEA_INK)
+        outlines.append(outline)
+        fill = Image.new("RGBA", (24, 24))
+        d = ImageDraw.Draw(fill)
+        d.ellipse([12 - r, 12 - r, 12 + r, 12 + r], fill=p["shade"])
+        d.ellipse([11 - r * 0.8, 10 - r * 0.8, 11 + r * 0.8, 10 + r * 0.8], fill=p["scale"])
+        d.line([(12 - r * 0.4, 12 + r * 0.62), (12 + r * 0.4, 12 + r * 0.62)], fill=p["belly"])
+        fills.append(fill)
+    return strip(outlines + fills)
+
+
 SPRITES = {
+    "drowned_arena": drowned_arena, "drowned_camp": drowned_camp,
+    "serpent_head_teal": lambda: serpent_head("teal"),
+    "serpent_head_crimson": lambda: serpent_head("crimson"),
+    "serpent_head_gold": lambda: serpent_head("gold"),
+    "serpent_body_teal": lambda: serpent_body("teal"),
+    "serpent_body_crimson": lambda: serpent_body("crimson"),
+    "serpent_body_gold": lambda: serpent_body("gold"),
     "vignette": vignette,
     "icon_fury": icon_fury, "icon_exposed": icon_exposed, "icon_trail": icon_trail,
     "icon_taunt": icon_taunt, "icon_stand": icon_stand, "icon_perfect": icon_perfect,

@@ -15,7 +15,7 @@ const Art := preload("res://scripts/art.gd")
 const BOSS_EFFECTS := {
 	"combo": "Combo: hits in a row. Each one adds damage.",
 	"weak": "Weak point: just after attacking, it takes more damage.",
-	"fury": "Fury: below half health, it grows fiercer.",
+	"fury": "Fury: wounded or a head short, it grows fiercer.",
 	"burn": "Burn: Ember stacks hurt it over time. Burst spends them.",
 	"stun": "Stun: your Gust stops it from acting.",
 	"exposed": "Exposed: while stunned, it takes more damage.",

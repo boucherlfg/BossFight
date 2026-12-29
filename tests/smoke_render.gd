@@ -7,6 +7,9 @@ const Camp := preload("res://scripts/camp.gd")
 const ForestArena := preload("res://scripts/forest_arena.gd")
 const ForestBrain := preload("res://scripts/forest_brain.gd")
 const SkillTreeScreen := preload("res://scripts/skill_tree_screen.gd")
+const SerpentArena := preload("res://scripts/serpent_arena.gd")
+
+const SERPENT_FRAMES := 900
 
 const FIGHT_FRAMES := 900
 ## Frames for each core's fight against the second boss.
@@ -21,6 +24,9 @@ var _victory_draws := 0
 var _forest: ForestArena
 var _forest_draws := 0
 var _seen := {}
+var _serpent: SerpentArena
+var _serpent_frame := 0
+var _serpent_draws := 0
 
 
 func _process(_delta: float) -> bool:
@@ -92,8 +98,12 @@ func _process(_delta: float) -> bool:
 	elif _frame == FIGHT_FRAMES + 15 + FOREST_FRAMES * 3:
 		_victory.core_taken = true
 		_victory.queue_redraw()
-	elif _frame > FIGHT_FRAMES + 20 + FOREST_FRAMES * 3:
+	elif _frame > FIGHT_FRAMES + 20 + FOREST_FRAMES * 3 and _serpent_frame < SERPENT_FRAMES:
+		_play_serpent(_serpent_frame)
+		_serpent_frame += 1
+	elif _serpent_frame >= SERPENT_FRAMES:
 		var passed := _draws > FIGHT_FRAMES / 2 and _camp_draws > 0 and _forest_draws > 0 and _victory_draws > 1 \
+			and _serpent_draws > 0 \
 			and _seen.size() == Arena.EFFECT_TIME.size()
 		print("drew %d frames, animations: %s" % [_draws, _seen.keys()])
 		quit(0 if passed else 1)
@@ -132,6 +142,43 @@ func _play_forest(frame: int) -> void:
 		_seen[effect.kind] = true
 	var rolling := local % 90 < 10
 	_forest.step(1.0 / 30.0, Vector2.RIGHT if rolling else Vector2.ZERO, true, rolling)
+
+
+## The third boss with two powers, losing its heads one by one, and its dock.
+func _play_serpent(frame: int) -> void:
+	if frame == 0:
+		var skills := SkillTree.new()
+		for id: String in SkillTree.SKILLS:
+			skills.levels[id] = 1
+		skills.guardian_beaten = true
+		skills.choose_core("spirit")
+		skills.mother_beaten = true
+		skills.choose_core("gale")
+		_serpent = SerpentArena.new()
+		_serpent.stats = skills.stats()
+		root.add_child(_serpent)
+		_referee(_serpent)
+		_serpent.set_process(false)
+		_serpent.draw.connect(func() -> void: _serpent_draws += 1)
+		_serpent.touch.visible = true
+		var camp := Camp.new()
+		camp.drowned = true
+		camp.stats = skills.stats()
+		root.add_child(camp)
+		camp.player_position = Camp.DOCK_OLD_MAN + Vector2(40, 0)
+		var screen := SkillTreeScreen.new()
+		screen.skill_tree = skills
+		root.add_child(screen)
+	if frame % 300 == 299:
+		for head in _serpent.heads:
+			if head.state != "dead":
+				head.health.damage(head.health.points)
+				break
+	_serpent.elapsed = 0.0
+	_serpent.player_health.points = _serpent.player_health.max_points
+	_serpent.use_power(0)
+	_serpent.use_power(1)
+	_serpent.step(1.0 / 30.0, Vector2.RIGHT, frame % 20 == 0, frame % 90 == 0)
 
 
 func _referee(arena: Arena) -> void:

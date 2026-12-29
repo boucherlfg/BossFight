@@ -7,13 +7,20 @@ not meant to win. Every point of damage you deal becomes relics; spend them in
 the skill tree and go back stronger.
 
 You start at the camp outside, where a training dummy lets you try your attacks,
-rolls and power. Click or tap the old man (or press E near him)
+rolls and power. Click or tap the old man (or press 1 near him)
 to spend your relics, and walk into the temple doorway to face the guardian.
 
 Beat the guardian, walk over its core to take it, and go through the door that
 opens. It leads to a haunted forest where
 the Hollow Mother waits. There is no way back. Spend the core in the skill tree
-on one power, for good: Ember, Gale or Spirit (use it with E or its button).
+on one power, for good: Ember, Gale or Spirit (use it with 1 or its button).
+
+The Mother drops a second core. Take it through the door to a drowned moon temple,
+where you choose a second power (2 or its button) and face a sea serpent with three
+heads of 40,000 health each. The heads take turns: a lunge, a tail slam, a tidal
+wave with one gap to slip through, and a maelstrom that drags you in. After each
+attack a head dives and surfaces elsewhere. Every head you destroy brings the tide
+in, shrinking the floor for good, and makes the others faster and harder hitting.
 
 - Skill tree: drag, scroll or use the movement keys to go down it
 - Move: WASD / ZQSD (physical keys) or arrows

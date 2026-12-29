@@ -10,7 +10,8 @@ static func save_tree(tree: SkillTree, path: String) -> void:
 		push_warning("Cannot write save: %s" % path)
 		return
 	file.store_string(JSON.stringify({"essence": tree.essence, "levels": tree.levels,
-		"guardian_beaten": tree.guardian_beaten, "core": tree.core}))
+		"guardian_beaten": tree.guardian_beaten, "core": tree.core,
+		"mother_beaten": tree.mother_beaten, "second_core": tree.second_core}))
 
 
 ## A missing or damaged save gives a fresh tree.
@@ -27,19 +28,25 @@ static func load_tree(path: String) -> SkillTree:
 	var beaten: Variant = json.data.get("guardian_beaten")
 	tree.guardian_beaten = beaten is bool and beaten
 	var core: Variant = json.data.get("core")
+	var mother: Variant = json.data.get("mother_beaten")
+	tree.mother_beaten = mother is bool and mother
 	var chosen: bool = core is String and SkillTree.CORES.has(core)
 	if chosen:
 		tree.core = core
 		tree.guardian_beaten = true
+	var second: Variant = json.data.get("second_core")
+	if chosen and second is String and SkillTree.CORES.has(second) and second != core:
+		tree.second_core = second
+		tree.mother_beaten = true
 	var levels: Variant = json.data.get("levels")
 	if levels is Dictionary:
 		for id: String in SkillTree.SKILLS:
 			var value: Variant = levels.get(id)
 			if value is float:
 				tree.levels[id] = clampi(int(value), 0, SkillTree.SKILLS[id].max)
-	# The power's node is owned if and only if it is the chosen one.
+	# A power's node is owned if and only if it is one of those chosen.
 	for id in SkillTree.CORES:
 		tree.levels.erase(id)
-	if chosen:
-		tree.levels[tree.core] = 1
+	for id in tree.chosen():
+		tree.levels[id] = 1
 	return tree

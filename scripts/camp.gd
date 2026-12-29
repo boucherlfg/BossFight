@@ -16,12 +16,22 @@ const PLAYER_RADIUS := 14.0
 const PLAYER_SPEED := 180.0
 const SPAWN := Vector2(480, 420)
 const OLD_MAN := Vector2(300, 320)
+## The drowned camp: the old man at the end of a dock, the door on a landing.
+## Only these two can be walked on; the water around them is solid.
+const DOCK_WALK := Rect2(170, 345, 600, 60)
+const LANDING_WALK := Rect2(750, 330, 190, 105)
+const DOCK_OLD_MAN := Vector2(250, 366)
+const DOCK_DOORWAY := Rect2(830, 326, 70, 18)
+const DOCK_SPAWN := Vector2(640, 375)
+const DOCK_DUMMY := Vector2(490, 366)
 const CAMPFIRE := Vector2(375, 345)
 const TALK_DISTANCE := 70.0
 const DOORWAY := Rect2(715, 215, 70, 30)
 ## The old man, and his speech bubble above him: clicking either opens the tree.
 const OLD_MAN_AREA := Rect2(272, 280, 56, 72)
 const BUBBLE := Rect2(110, 170, 380, 100)
+const DROWNED_LORE := "The water keeps what the temple forgot."
+const DROWNED_LATER_LORE := "Three heads, and one hunger between them."
 const CTA := Rect2(225, 232, 150, 30)
 const FIRST_LORE := "That idol was not carved to keep you out..."
 const LATER_LORE := "Every blow you land wakes the old magic."
@@ -34,6 +44,8 @@ const NUMBER_TIME := 0.8
 ## Set these before adding the camp to the tree.
 ## The second floor: a haunted forest.
 var forest := false
+## The third floor: a dock over a drowned temple.
+var drowned := false
 ## The guardian's core has not been spent yet.
 var has_core := false
 ## Back from a fight: the old man has something else to say.
@@ -48,6 +60,7 @@ var numbers: Array[Dictionary] = []
 var _counted := 0
 var _crits_counted := 0
 var _power_was_pressed := true
+var _power2_was_pressed := true
 
 var touch: TouchControls
 var player_position := SPAWN
@@ -60,10 +73,14 @@ var _entered := false
 
 
 func _ready() -> void:
+	if drowned:
+		player_position = DOCK_SPAWN
 	touch = TouchControls.new()
 	add_child(touch)
 	practice = Practice.new()
 	add_child(practice)
+	if drowned:
+		practice.dummy_at = DOCK_DUMMY
 	set_stats(stats)
 
 
@@ -76,7 +93,7 @@ func set_stats(new_stats: Dictionary) -> void:
 	_counted = 0
 	_crits_counted = 0
 	touch.dash_unlocked = stats.dash
-	touch.power_label = Practice.POWER_NAMES.get(stats.core, "")
+	Practice.label_powers(touch, stats)
 
 
 ## Call when coming back to the camp from another screen.
@@ -86,12 +103,33 @@ func resume() -> void:
 
 
 func is_near_old_man() -> bool:
-	return player_position.distance_to(OLD_MAN) <= TALK_DISTANCE
+	return player_position.distance_to(old_man_at()) <= TALK_DISTANCE
+
+
+func old_man_at() -> Vector2:
+	return DOCK_OLD_MAN if drowned else OLD_MAN
+
+
+func doorway() -> Rect2:
+	return DOCK_DOORWAY if drowned else DOORWAY
+
+
+## The nearest place to stand: the clearing, or on the water's edge the dock and
+## the landing.
+func _on_land(point: Vector2) -> Vector2:
+	if not drowned:
+		var inner := BOUNDS.grow(-PLAYER_RADIUS)
+		return point.clamp(inner.position, inner.end)
+	var best := point.clamp(DOCK_WALK.position, DOCK_WALK.end)
+	var other := point.clamp(LANDING_WALK.position, LANDING_WALK.end)
+	return best if best.distance_to(point) <= other.distance_to(point) else other
 
 
 func lore() -> String:
 	if has_core:
 		return CORE_LORE
+	if drowned:
+		return DROWNED_LATER_LORE if returned else DROWNED_LORE
 	if forest:
 		return FOREST_LATER_LORE if returned else FOREST_LORE
 	return LATER_LORE if returned else FIRST_LORE
@@ -99,7 +137,8 @@ func lore() -> String:
 
 ## A click or a tap (touches arrive as mouse clicks too).
 func click(at: Vector2) -> void:
-	if OLD_MAN_AREA.has_point(at) or (is_near_old_man() and BUBBLE.has_point(at)):
+	var moved := old_man_at() - OLD_MAN
+	if OLD_MAN_AREA.has_point(at - moved) or (is_near_old_man() and BUBBLE.has_point(at - moved)):
 		shop_requested.emit()
 
 
@@ -122,14 +161,19 @@ func _process(delta: float) -> void:
 	if touch.take_power() or (power and not _power_was_pressed):
 		use_power()
 	_power_was_pressed = power
+	var power2 := KeyBindings.is_pressed("power2")
+	if touch.take_power2() or (power2 and not _power2_was_pressed):
+		use_power(1)
+	_power2_was_pressed = power2
 	step(delta, direction, interacting, attacking,
 		touch.take_dash() or KeyBindings.is_pressed("roll"))
 
 
 ## Near the old man the power key talks to him instead.
-func use_power() -> void:
-	if not is_near_old_man():
-		practice.use_power()
+func use_power(slot: int = 0) -> void:
+	# Only the first power's key doubles as the talk key.
+	if slot > 0 or not is_near_old_man():
+		practice.use_power(slot)
 
 
 ## One tick, independent of the Input singleton.
@@ -146,7 +190,7 @@ func step(delta: float, direction: Vector2, interacting: bool, attacking: bool =
 
 	if pressed and near:
 		shop_requested.emit()
-	elif DOORWAY.has_point(player_position) and not _entered:
+	elif doorway().has_point(player_position) and not _entered:
 		_entered = true
 		temple_entered.emit()
 
@@ -156,8 +200,7 @@ func _practise(delta: float, direction: Vector2, attacking: bool, rolling: bool)
 	practice.stats.speed = move_speed
 	practice.player_position = player_position
 	practice.step(delta, direction, attacking, rolling)
-	var inner := BOUNDS.grow(-PLAYER_RADIUS)
-	player_position = practice.player_position.clamp(inner.position, inner.end)
+	player_position = _on_land(practice.player_position)
 	if direction != Vector2.ZERO or attacking:
 		facing = practice.facing
 	stride = practice.stride
@@ -178,6 +221,9 @@ func _practise(delta: float, direction: Vector2, attacking: bool, rolling: bool)
 	touch.power_ready = practice.touch.power_ready
 	touch.power_fraction = practice.touch.power_fraction
 	touch.power_count = practice.touch.power_count
+	touch.power2_ready = practice.touch.power2_ready
+	touch.power2_fraction = practice.touch.power2_fraction
+	touch.power2_count = practice.touch.power2_count
 	touch.queue_redraw()
 
 
@@ -195,12 +241,15 @@ func _read_direction() -> Vector2:
 
 
 func _draw() -> void:
-	if forest:
+	if drowned:
+		Art.drowned_camp(self)
+	elif forest:
 		Art.forest_camp(self)
 	else:
 		Art.camp(self, anim_time)
-	Art.campfire(self, CAMPFIRE, anim_time)
-	Art.old_man(self, OLD_MAN, anim_time)
+	if not drowned:
+		Art.campfire(self, CAMPFIRE, anim_time)
+	Art.old_man(self, old_man_at(), anim_time)
 	_draw_practice()
 
 	Art.abilities(self, touch.abilities(), Practice.ABILITIES_AT)
@@ -216,7 +265,7 @@ func _draw_practice() -> void:
 			Art.slam_burst(self, effect.from, effect.age / Practice.EFFECT_TIME.slam)
 	var whipped := practice.effect_progress("whip")
 	var shake := signf(sin(anim_time * 60.0)) * 3.0 if whipped >= 0.0 else 0.0
-	Art.dummy(self, Practice.DUMMY_AT, shake)
+	Art.dummy(self, practice.dummy_at, shake)
 	var tint := Color(1, 1, 1, 0.45 if practice.dash_time > 0.0 else 1.0)
 	Art.explorer(self, player_position, facing, stride, tint)
 	if not practice.spirit.is_empty():
@@ -233,14 +282,16 @@ func _draw_practice() -> void:
 			Art.power(self, effect.kind, effect.from, progress)
 	for number in numbers:
 		_draw_text(str(number.amount),
-			Practice.DUMMY_AT + Vector2(0, -40 - 40 * number.age / NUMBER_TIME),
+			practice.dummy_at + Vector2(0, -40 - 40 * number.age / NUMBER_TIME),
 			28 if number.crit else 20)
 	# The dummy wears its effects under its feet.
 	var worn := practice.boss_effects()
-	Art.effects(self, worn, Practice.DUMMY_AT + Vector2(3 - worn.size() * 24, 38))
+	Art.effects(self, worn, practice.dummy_at + Vector2(3 - worn.size() * 24, 38))
 
 
 func _draw_bubble() -> void:
+	# The bubble follows him to wherever he sits.
+	draw_set_transform(old_man_at() - OLD_MAN)
 	var paper := Color(0.93, 0.88, 0.72)
 	draw_rect(BUBBLE, paper)
 	draw_colored_polygon(PackedVector2Array([Vector2(288, 270), Vector2(312, 270),
@@ -248,6 +299,7 @@ func _draw_bubble() -> void:
 	_draw_plain(lore(), Vector2(300, 204), 16, Color(0.15, 0.1, 0.05))
 	draw_rect(CTA, Color(0.45, 0.27, 0.13))
 	_draw_plain("Open skill tree", CTA.get_center() + Vector2(0, 6), 16, paper)
+	draw_set_transform(Vector2.ZERO)
 
 
 func _draw_plain(text: String, center: Vector2, size: int, color: Color) -> void:

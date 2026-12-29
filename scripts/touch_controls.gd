@@ -12,6 +12,7 @@ const ATTACK_RADIUS := 75.0
 const DASH_CENTER := Vector2(890, 270)
 const DASH_RADIUS := 48.0
 const POWER_CENTER := Vector2(730, 330)
+const POWER2_CENTER := Vector2(770, 222)
 
 var dash_unlocked := false
 var dash_ready := true
@@ -26,6 +27,12 @@ var dash_count := 0
 ## Uses left of a power that has a limit, or 0.
 var power_count := 0
 var _power_pressed := false
+## The second core's power, with the same fields.
+var power2_label := ""
+var power2_ready := false
+var power2_fraction := 1.0
+var power2_count := 0
+var _power2_pressed := false
 var action_label := "ATTACK"
 var action_shown := true
 ## How recharged the attack is, from 0 (just used) to 1 (ready).
@@ -77,10 +84,13 @@ func abilities() -> Array[Dictionary]:
 	if dash_unlocked:
 		list.append({"icon": "roll", "fraction": dash_fraction, "ready": dash_ready,
 			"count": dash_count})
+	var icons := {"BURST": "ember", "GUST": "gale", "SPIRIT": "spirit"}
 	if power_label != "":
-		var icons := {"BURST": "ember", "GUST": "gale", "SPIRIT": "spirit"}
 		list.append({"icon": icons[power_label], "fraction": power_fraction,
 			"ready": power_ready, "count": power_count})
+	if power2_label != "":
+		list.append({"icon": icons[power2_label], "fraction": power2_fraction,
+			"ready": power2_ready, "count": power2_count})
 	return list
 
 
@@ -95,6 +105,13 @@ func take_dash() -> bool:
 func take_power() -> bool:
 	var pressed := _power_pressed
 	_power_pressed = false
+	return pressed
+
+
+## True once per tap on the second power button.
+func take_power2() -> bool:
+	var pressed := _power2_pressed
+	_power2_pressed = false
 	return pressed
 
 
@@ -118,6 +135,8 @@ func _press(finger: int, at: Vector2) -> void:
 		_dash_pressed = true
 	elif power_label != "" and at.distance_to(POWER_CENTER) <= DASH_RADIUS:
 		_power_pressed = true
+	elif power2_label != "" and at.distance_to(POWER2_CENTER) <= DASH_RADIUS:
+		_power2_pressed = true
 	elif action_shown and at.distance_to(ATTACK_CENTER) <= ATTACK_RADIUS:
 		attack_finger = finger
 		_action_tapped = true
@@ -152,15 +171,19 @@ func _draw() -> void:
 		var label := "ROLL" if dash_count < 2 else "ROLL %d" % dash_count
 		_draw_label(label, DASH_CENTER + Vector2(0, 6))
 	if power_label != "":
-		draw_circle(POWER_CENTER, DASH_RADIUS, Color(0.5, 0.9, 0.85, 0.1))
-		_draw_fill(power_fraction, POWER_CENTER, DASH_RADIUS,
-			Color(0.5, 0.9, 0.85, 0.45 if power_ready else 0.2))
-		draw_arc(POWER_CENTER, DASH_RADIUS, 0, TAU, 48,
-			Color(0.6, 1.0, 0.95, 0.7 if power_ready else 0.2), 3)
-		_draw_label(power_label, POWER_CENTER + Vector2(0, 6))
+		_draw_power(POWER_CENTER, power_label, power_fraction, power_ready)
+	if power2_label != "":
+		_draw_power(POWER2_CENTER, power2_label, power2_fraction, power2_ready)
 	var window := DisplayServer.window_get_size()
 	if window.x < window.y:
 		_draw_label("Turn your phone sideways", Vector2(480, 140), 48)
+
+
+func _draw_power(center: Vector2, label: String, fraction: float, ready: bool) -> void:
+	draw_circle(center, DASH_RADIUS, Color(0.5, 0.9, 0.85, 0.1))
+	_draw_fill(fraction, center, DASH_RADIUS, Color(0.5, 0.9, 0.85, 0.45 if ready else 0.2))
+	draw_arc(center, DASH_RADIUS, 0, TAU, 48, Color(0.6, 1.0, 0.95, 0.7 if ready else 0.2), 3)
+	_draw_label(label, center + Vector2(0, 6))
 
 
 ## The filled part of a button, as a polygon: the circle cut by a level that

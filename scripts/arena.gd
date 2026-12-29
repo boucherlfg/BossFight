@@ -77,7 +77,9 @@ var rng := RandomNumberGenerator.new()
 var bonus_relics: int
 ## Critical hits landed, so that their numbers can be told apart.
 var crits: int
-## Only the first boss leaves a core behind.
+## 0 for the temple, 1 for the forest, 2 for the drowned temple.
+var floor_number := 0
+## Every guardian but the last leaves a core behind.
 var drops_core := true
 var core_position: Vector2
 var core_age: float
@@ -654,7 +656,7 @@ func _draw_hud() -> void:
 	# Under the bars and text, over everything else.
 	Art.vignette(self, vignette_color())
 	_draw_bar(Vector2(20, 24), player_health.ratio(), Color(0.45, 0.75, 0.3))
-	_draw_bar(BOSS_BAR, boss_health.ratio(), Color(0.85, 0.35, 0.2))
+	_draw_boss_bar()
 	Art.abilities(self, touch.abilities(), ABILITIES_AT)
 	var counter := timer_text()
 	if is_rage_near() and not is_over():
@@ -669,6 +671,10 @@ func _draw_hud() -> void:
 	# A death has a screen of its own.
 	if _won:
 		_draw_text("YOU WIN!", 270, 40)
+
+
+func _draw_boss_bar() -> void:
+	_draw_bar(BOSS_BAR, boss_health.ratio(), Color(0.85, 0.35, 0.2))
 
 
 func _draw_ground_effects() -> void:

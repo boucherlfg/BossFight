@@ -51,6 +51,15 @@ const ICON_SIZE := 42.0
 const FOREST_ARENA := preload("res://assets/forest_arena.png")
 const FOREST_CAMP := preload("res://assets/forest_camp.png")
 
+const DROWNED_ARENA := preload("res://assets/drowned_arena.png")
+const DROWNED_CAMP := preload("res://assets/drowned_camp.png")
+## Per head: teal, crimson, gold.
+const SERPENT_HEADS: Array[Texture2D] = [preload("res://assets/serpent_head_teal.png"),
+	preload("res://assets/serpent_head_crimson.png"), preload("res://assets/serpent_head_gold.png")]
+const SERPENT_BODIES: Array[Texture2D] = [preload("res://assets/serpent_body_teal.png"),
+	preload("res://assets/serpent_body_crimson.png"), preload("res://assets/serpent_body_gold.png")]
+const SERPENT_COLORS: Array[Color] = [Color(0.2, 0.65, 0.56), Color(0.78, 0.2, 0.27), Color(0.86, 0.66, 0.18)]
+
 const TORCHES: Array[Vector2] = [
 	Vector2(30, 66), Vector2(930, 66), Vector2(30, 492), Vector2(930, 492),
 ]
@@ -76,6 +85,39 @@ static func forest(canvas: CanvasItem) -> void:
 
 static func forest_camp(canvas: CanvasItem) -> void:
 	canvas.draw_texture_rect(FOREST_CAMP, Rect2(0, 0, 960, 540), false)
+
+
+static func drowned_arena(canvas: CanvasItem) -> void:
+	canvas.draw_texture_rect(DROWNED_ARENA, Rect2(0, 0, 960, 540), false)
+
+
+static func drowned_camp(canvas: CanvasItem) -> void:
+	canvas.draw_texture_rect(DROWNED_CAMP, Rect2(0, 0, 960, 540), false)
+
+
+## A serpent's neck along a curve of four points, thin at the water and thick
+## behind the head: every rim first, so that the segments read as one body.
+static func serpent_neck(canvas: CanvasItem, color: int, curve: Array, tint: Color) -> void:
+	var texture := SERPENT_BODIES[color]
+	for pass_offset: int in [0, 3]:
+		for i in 25:
+			var t := i / 24.0
+			var size := 0 if t < 0.35 else (1 if t < 0.7 else 2)
+			_sprite(canvas, texture, 6, pass_offset + size,
+				curve[0].bezier_interpolate(curve[1], curve[2], curve[3], t), tint)
+
+
+## A segment on its own, for a tail lying across the floor.
+static func serpent_segment(canvas: CanvasItem, color: int, at: Vector2, size: int) -> void:
+	_sprite(canvas, SERPENT_BODIES[color], 6, size, at)
+	_sprite(canvas, SERPENT_BODIES[color], 6, 3 + size, at)
+
+
+## frame: 0 side, 1 side gaping, 2 front. The side view faces right unless mirrored.
+static func serpent_head(canvas: CanvasItem, color: int, frame: int, at: Vector2,
+		mirrored: bool, tint: Color) -> void:
+	_shadow(canvas, at + Vector2(0, 14), 46)
+	_sprite(canvas, SERPENT_HEADS[color], 3, frame, at + Vector2(0, -36), tint, mirrored)
 
 
 static func hollow_tree(canvas: CanvasItem, at: Vector2, tint: Color) -> void:

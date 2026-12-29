@@ -7,6 +7,9 @@ const DUMMY_AT := Vector2(760, 400)
 const DUMMY_RADIUS := 18.0
 const ENDLESS := 1000000000
 
+## Where the dummy stands. The camp may move it.
+var dummy_at := DUMMY_AT
+
 
 func _ready() -> void:
 	super()
@@ -18,7 +21,7 @@ func _ready() -> void:
 
 func reset() -> void:
 	super()
-	boss_position = DUMMY_AT
+	boss_position = dummy_at
 	boss_radius = DUMMY_RADIUS
 	boss_health = Health.new(ENDLESS)
 	rage_limit = INF

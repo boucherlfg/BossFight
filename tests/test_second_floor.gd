@@ -263,9 +263,11 @@ func test_core_must_be_walked_over_before_the_door_opens() -> void:
 	arena.free()
 
 
-func test_the_second_boss_drops_no_core() -> void:
+func test_the_second_boss_drops_a_core_too() -> void:
 	var arena := _arena("ember")
-	check(not arena.drops_core, "no core")
+	arena.boss_health.damage(ForestArena.TREE_HEALTH)
+	arena.boss_health.damage(ForestArena.GHOST_HEALTH)
+	check(arena.drops_core and arena.core_position != Vector2.ZERO, "a second core")
 	arena.free()
 
 

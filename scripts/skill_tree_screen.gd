@@ -115,20 +115,29 @@ func _arrange() -> void:
 	var rows: Array[int] = []
 	for id: String in buttons:
 		buttons[id].visible = skill_tree.is_available(id) and skill_tree.is_unlocked(id)
-		if buttons[id].visible and not rows.has(LAYOUT[id].y):
-			rows.append(LAYOUT[id].y)
+		if buttons[id].visible and not rows.has(_row(id)):
+			rows.append(_row(id))
 	rows.sort()
 	root_button.position = cell_position(Vector2i(1, 0))
 	for id: String in buttons:
 		if buttons[id].visible:
 			# Row 0 of the canvas belongs to the explorer.
-			var cell := Vector2i(LAYOUT[id].x, rows.find(LAYOUT[id].y) + 1)
+			var cell := Vector2i(LAYOUT[id].x, rows.find(_row(id)) + 1)
 			buttons[id].position = cell_position(cell)
 	_center()
 	# A control is only drawn while its own rectangle is on screen, so the canvas
 	# must cover the whole tree for the links to stay visible while scrolling.
 	canvas.size = Vector2(VIEW.size.x, content_rect().end.y + MARGIN)
 	canvas.queue_redraw()
+
+
+## The order of a skill's row. A second power, or the choice of one, sits with its
+## upgrades below the first power's.
+func _row(id: String) -> int:
+	var first := skill_tree.core
+	var second: bool = (SkillTree.CORES.has(id) and first != "" and id != first) \
+		or (SkillTree.SKILLS[id].has("core") and SkillTree.SKILLS[id].core == skill_tree.second_core)
+	return 23 + LAYOUT[id].y if second else LAYOUT[id].y * 10
 
 
 ## Slides what is visible to the middle of the screen, however wide it is.

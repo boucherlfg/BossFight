@@ -53,7 +53,14 @@ var lantern := {}
 var possessed_time: float
 var pause_time: float
 # Powers.
-var power_cooldown: float
+## Time left before each power can be used again, by name.
+var cooldowns := {}
+## The first power's cooldown.
+var power_cooldown: float:
+	get:
+		return cooldowns.get(stats.core, 0.0)
+	set(value):
+		cooldowns[stats.core] = value
 var stacks: int
 var stack_time: float
 var stun_time: float
@@ -72,16 +79,28 @@ var _mend: float
 var _trail: float
 var _thorn_wait: float
 var _power_was_pressed: bool
+var _power2_was_pressed: bool
 
 
 func _init() -> void:
 	boss_max_health = TREE_HEALTH
-	drops_core = false
+	floor_number = 1
 
 
 func _ready() -> void:
 	super()
-	touch.power_label = POWER_NAMES.get(stats.core, "")
+	label_powers(touch, stats)
+
+
+static func has_power(of: Dictionary, name: String) -> bool:
+	return name in of.cores
+
+
+## Names the power buttons after the powers in hand.
+static func label_powers(controls: Node2D, of: Dictionary) -> void:
+	var cores: Array = of.cores
+	controls.power_label = POWER_NAMES[cores[0]] if cores.size() > 0 else ""
+	controls.power2_label = POWER_NAMES[cores[1]] if cores.size() > 1 else ""
 
 
 func reset() -> void:
@@ -101,7 +120,7 @@ func reset() -> void:
 	spirit = {}
 	possessed_time = 0.0
 	pause_time = PAUSE
-	power_cooldown = 0.0
+	cooldowns = {}
 	stacks = 0
 	stack_time = 0.0
 	stun_time = 0.0
@@ -114,6 +133,7 @@ func reset() -> void:
 	_trail = 0.0
 	_thorn_wait = 0.0
 	_power_was_pressed = false
+	_power2_was_pressed = false
 
 
 func _clear_boss_things() -> void:
@@ -153,6 +173,10 @@ func _process(delta: float) -> void:
 	if touch.take_power() or (pressed and not _power_was_pressed):
 		use_power()
 	_power_was_pressed = pressed
+	var second := KeyBindings.is_pressed("power2")
+	if touch.take_power2() or (second and not _power2_was_pressed):
+		use_power(1)
+	_power2_was_pressed = second
 	super(delta)
 
 
@@ -161,43 +185,58 @@ func step(delta: float, direction: Vector2, attacking: bool, dashing: bool = fal
 		possessed_time -= delta
 		direction = -direction
 	if not is_over():
-		power_cooldown = maxf(power_cooldown - delta, 0.0)
+		for name: String in cooldowns:
+			cooldowns[name] = maxf(cooldowns[name] - delta, 0.0)
 		wind_time = maxf(wind_time - delta, 0.0)
 		idle_time += delta
 	super(delta, direction, attacking, dashing)
-	touch.power_ready = _power_ready()
-	touch.power_fraction = power_fraction()
-	touch.power_count = spirit_uses if stats.core == "spirit" else 0
+	_show_powers()
 
 
-## How recharged the power is. A spirit that is out refills as it fades, and
-## with none left the button stays empty.
-func power_fraction() -> float:
-	match stats.core:
+## Tells the power buttons how recharged they are.
+func _show_powers() -> void:
+	var cores: Array = stats.cores
+	if cores.size() > 0:
+		touch.power_ready = _power_ready(cores[0])
+		touch.power_fraction = power_fraction(cores[0])
+		touch.power_count = spirit_uses if cores[0] == "spirit" else 0
+	if cores.size() > 1:
+		touch.power2_ready = _power_ready(cores[1])
+		touch.power2_fraction = power_fraction(cores[1])
+		touch.power2_count = spirit_uses if cores[1] == "spirit" else 0
+
+
+## How recharged a power is. With no spirit left the button stays empty.
+func power_fraction(name: String) -> float:
+	var left: float = cooldowns.get(name, 0.0)
+	match name:
 		"ember":
-			return 1.0 - clampf(power_cooldown / stats.burst_cooldown, 0.0, 1.0)
+			return 1.0 - clampf(left / stats.burst_cooldown, 0.0, 1.0)
 		"gale":
-			return 1.0 - clampf(power_cooldown / stats.gust_cooldown, 0.0, 1.0)
+			return 1.0 - clampf(left / stats.gust_cooldown, 0.0, 1.0)
 		"spirit":
 			if spirit_uses <= 0:
 				return 0.0
-			return 1.0 - clampf(power_cooldown / stats.spirit_cooldown, 0.0, 1.0)
+			return 1.0 - clampf(left / stats.spirit_cooldown, 0.0, 1.0)
 	return 1.0
 
 
-func use_power() -> void:
-	if is_over() or not _power_ready():
+## Uses the power in the given slot: 0 for the first core's, 1 for the second's.
+func use_power(slot: int = 0) -> void:
+	var cores: Array = stats.cores
+	if is_over() or slot >= cores.size() or not _power_ready(cores[slot]):
 		return
-	match stats.core:
+	var name: String = cores[slot]
+	match name:
 		"ember":
 			_damage_boss(stacks * stats.burst_damage)
 			_heal_player(stacks * stats.cauterize)
 			stacks = mini(stacks, stats.kindling)
 			stack_time = STACK_TIME
-			power_cooldown = stats.burst_cooldown
+			cooldowns[name] = stats.burst_cooldown
 			_add_effect("burst", boss_position, boss_position)
 		"gale":
-			power_cooldown = stats.gust_cooldown
+			cooldowns[name] = stats.gust_cooldown
 			stun_time = stats.stun_time
 			wind_time = WIND_TIME
 			thorns.clear()
@@ -207,19 +246,20 @@ func use_power() -> void:
 			_add_effect("gust", player_position, player_position)
 		"spirit":
 			spirit_uses -= 1
-			power_cooldown = stats.spirit_cooldown
+			cooldowns[name] = stats.spirit_cooldown
 			spirit = {"pos": player_position, "hp": stats.spirit_hp, "left": SPIRIT_TIME, "tick": stats.spirit_interval}
 			_add_effect("summon", player_position, player_position)
 
 
-func _power_ready() -> bool:
-	match stats.core:
+func _power_ready(name: String) -> bool:
+	var recharged: bool = cooldowns.get(name, 0.0) == 0.0
+	match name:
 		"ember":
-			return stacks > 0 and power_cooldown == 0.0 and not is_vanished()
+			return stacks > 0 and recharged and not is_vanished()
 		"gale":
-			return power_cooldown == 0.0
+			return recharged
 		"spirit":
-			return spirit_uses > 0 and spirit.is_empty() and power_cooldown == 0.0
+			return spirit_uses > 0 and spirit.is_empty() and recharged
 	return false
 
 
@@ -247,7 +287,7 @@ func _attack() -> void:
 	if idle_time >= 1.5:
 		damage *= 1.0 + 0.5 * stats.focus
 	_hit_boss(damage)
-	if stats.core == "ember":
+	if has_power(stats, "ember"):
 		stacks = mini(stacks + 1, stats.max_stacks)
 		stack_time = STACK_TIME
 	_start_cooldown(boss_position)
@@ -530,6 +570,9 @@ func _draw() -> void:
 	for thorn in thorns:
 		Art.thorns(self, thorn)
 	_draw_ground_effects()
+	if _won and drops_core:
+		_draw_aftermath()
+		return
 	if not is_dark():
 		_draw_mother()
 	_draw_player()

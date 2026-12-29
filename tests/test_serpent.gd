@@ -1,0 +1,288 @@
+extends "res://tests/test_case.gd"
+
+const SerpentArena := preload("res://scripts/serpent_arena.gd")
+const SerpentHead := preload("res://scripts/serpent_head.gd")
+const SkillTree := preload("res://scripts/skill_tree.gd")
+const SaveGame := preload("res://scripts/save_game.gd")
+const Game := preload("res://scripts/game.gd")
+const Camp := preload("res://scripts/camp.gd")
+const Strike := SerpentHead.Strike
+
+const PATH := "user://test_serpent.json"
+
+
+func _two_powers(first: String = "ember", second: String = "gale") -> SkillTree:
+	var skills := SkillTree.new()
+	skills.guardian_beaten = true
+	skills.choose_core(first)
+	skills.mother_beaten = true
+	skills.choose_core(second)
+	return skills
+
+
+## A fight where the heads wait, and the player has health to spare.
+func _arena() -> SerpentArena:
+	var arena := SerpentArena.new()
+	arena.stats = _two_powers().stats()
+	tree.root.add_child(arena)
+	referee(arena)
+	arena.set_process(false)
+	arena.turn_left = 1000.0
+	arena.player_health.max_points = 1000
+	arena.player_health.points = 1000
+	arena.player_position = SerpentArena.FLOOR_AT
+	return arena
+
+
+func _wait(arena: SerpentArena, seconds: float) -> void:
+	for i in ceili(seconds / 0.05):
+		arena.step(0.05, Vector2.ZERO, false)
+
+
+func _sever(arena: SerpentArena, index: int) -> void:
+	arena._focus(index)
+	arena._damage_boss(SerpentHead.MAX_HEALTH)
+
+
+func _inside_floor(arena: SerpentArena, point: Vector2) -> bool:
+	return ((point - SerpentArena.FLOOR_AT) / (SerpentArena.FLOOR_RADII * arena.dry)).length() <= 1.001
+
+
+func test_the_serpent_dies_only_with_its_third_head() -> void:
+	var arena := _arena()
+	var deaths: Array = []
+	arena.boss_died.connect(func() -> void: deaths.append(true))
+	check_eq(arena.heads.size(), 3, "three heads")
+	for head in arena.heads:
+		check_eq(head.health.points, 40000, "40k each")
+	_sever(arena, 0)
+	_sever(arena, 2)
+	check(deaths.is_empty() and not arena.is_over(), "one head left")
+	_sever(arena, 1)
+	check_eq(deaths.size(), 1, "announced once")
+	check(arena.is_over(), "over")
+	check_eq(arena.damage_dealt, 120000, "all of it paid")
+	arena.free()
+
+
+func test_each_head_lost_brings_the_tide_in_and_angers_the_rest() -> void:
+	var arena := _arena()
+	arena.player_position = SerpentArena.FLOOR_AT + Vector2(0, 130)
+	check_eq(arena.dry, SerpentArena.DRY[0], "full floor")
+	_sever(arena, 0)
+	_wait(arena, 1.5)
+	check_eq(arena.dry, SerpentArena.DRY[1], "smaller")
+	check(_inside_floor(arena, arena.player_position), "shoved onto dry ground")
+	check_eq(arena.player_health.points, 1000 - SerpentArena.TIDE_DAMAGE, "bitten once")
+	check_eq(arena._strength(100), 130, "harder")
+	check(arena._haste() > 1.0, "faster")
+	check_eq(arena.boss_effects()[-1].icon, "fury", "shown")
+	_sever(arena, 1)
+	_wait(arena, 1.5)
+	check_eq(arena.dry, SerpentArena.DRY[2], "smaller still")
+	check_eq(arena._strength(100), 160, "harder again")
+	arena.free()
+
+
+func test_water_is_solid_for_walking_and_rolling() -> void:
+	var arena := _arena()
+	for heading: Vector2 in [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN, Vector2(1, 1)]:
+		arena.player_position = SerpentArena.FLOOR_AT
+		for i in 80:
+			arena.step(0.05, heading, false, i % 20 == 0)
+			if not _inside_floor(arena, arena.player_position):
+				check(false, "walked into the water")
+		check(arena.player_position != SerpentArena.FLOOR_AT, "but did walk")
+	arena.free()
+
+
+func test_every_head_can_be_reached_from_dry_ground_wherever_it_surfaces() -> void:
+	var arena := _arena()
+	for dry: float in SerpentArena.DRY:
+		arena.dry = dry
+		for spot in SerpentArena.SPOTS:
+			var at := arena.rim(spot)
+			var stand := arena._clamp_to_arena(at, SerpentArena.PLAYER_RADIUS)
+			var gap := stand.distance_to(at) - SerpentHead.RADIUS - SerpentArena.PLAYER_RADIUS
+			check(gap <= arena.stats.range, "in reach at %d" % spot)
+	arena.free()
+
+
+func test_a_lunge_lands_on_its_mark_stays_stuck_then_dives_elsewhere() -> void:
+	var arena := _arena()
+	var head := arena.heads[0]
+	var from := head.spot
+	head.start(Strike.LUNGE, arena)
+	_wait(arena, SerpentHead.LUNGE_WINDUP + 0.1)
+	check_eq(arena.player_health.points, 1000 - SerpentHead.LUNGE_DAMAGE, "bitten")
+	check(head.pos.distance_to(SerpentArena.FLOOR_AT) < 1.0, "stuck where it struck")
+	_wait(arena, SerpentHead.STUCK)
+	check_eq(head.state, "dive", "under")
+	check(not head.is_hittable(), "out of reach")
+	_wait(arena, SerpentHead.DIVE_TIME + 0.1)
+	check_eq(head.state, "idle", "back up")
+	check(head.spot != from, "somewhere else")
+	check(head.pos.distance_to(arena.rim(head.spot)) < 1.0, "at the water's edge")
+	arena.free()
+
+
+func test_a_tail_slam_covers_its_strip() -> void:
+	var arena := _arena()
+	var head := arena.heads[0]
+	head.start(Strike.TAIL, arena)
+	check(head.covers(arena.player_position, 14.0), "aimed at the player")
+	var aside := (head.to - head.at).normalized().orthogonal() * 70.0
+	check(not head.covers(arena.player_position + aside, 14.0), "safe beside it")
+	_wait(arena, SerpentHead.TAIL_WINDUP + 0.1)
+	check_eq(arena.player_health.points, 1000 - SerpentHead.TAIL_DAMAGE, "crushed")
+	arena.free()
+
+
+func test_a_wave_spares_only_those_in_its_gap() -> void:
+	var arena := _arena()
+	var head := arena.heads[0]
+	head.start(Strike.WAVE, arena)
+	arena.player_position = Vector2(480, head.at.y)
+	_wait(arena, 4.0)
+	check_eq(arena.player_health.points, 1000, "through the gap")
+	check(head.state != "active", "gone by")
+	head.state = "idle"
+	head.spot = 180
+	head.place(arena)
+	head.start(Strike.WAVE, arena)
+	arena.player_position = Vector2(480, head.at.y + (70.0 if head.at.y <= 354 else -70.0))
+	_wait(arena, 4.0)
+	check_eq(arena.player_health.points, 1000 - SerpentHead.WAVE_DAMAGE, "caught once")
+	arena.free()
+
+
+func test_a_maelstrom_drags_the_player_into_its_jaws() -> void:
+	var arena := _arena()
+	var head := arena.heads[0]
+	head.start(Strike.MAELSTROM, arena)
+	_wait(arena, SerpentHead.PULL_WINDUP + 1.0)
+	check(arena.player_position.x < 440, "dragged left")
+	_wait(arena, 2.5)
+	check(arena.player_health.points < 1000, "bitten")
+	check(head.state != "active", "lets go")
+	arena.free()
+
+
+func test_the_heads_take_turns_and_never_sweep_together() -> void:
+	var arena := _arena()
+	arena.turn_left = 0.0
+	arena.safe_time = 1000.0
+	var order: Array = []
+	var before := ["idle", "idle", "idle"]
+	var most_sweeping := 0
+	var most_starting := 0
+	for i in 600:
+		arena.step(0.05, Vector2.ZERO, false)
+		var starting := 0
+		for h in 3:
+			if arena.heads[h].state == "windup" and before[h] != "windup":
+				order.append(arena.heads[h].attack)
+				starting += 1
+			before[h] = arena.heads[h].state
+		most_starting = maxi(most_starting, starting)
+		most_sweeping = maxi(most_sweeping,
+			arena.heads.filter(func(h: SerpentHead) -> bool: return h.is_sweeping()).size())
+	check_eq(most_starting, 1, "one at a time")
+	check_eq(most_sweeping, 1, "never a wave on a maelstrom")
+	check(order.size() > 8, "they keep coming")
+	check_eq(order.slice(0, 5), [Strike.LUNGE, Strike.TAIL, Strike.WAVE, Strike.MAELSTROM,
+		Strike.LUNGE], "the four in turn")
+	arena.free()
+
+
+func test_two_powers_each_with_its_own_cooldown() -> void:
+	var arena := _arena()
+	arena.stacks = 1
+	arena.use_power(0)
+	check_eq(arena.cooldowns.ember, 12.0, "burst")
+	check_eq(arena.cooldowns.get("gale", 0.0), 0.0, "gust untouched")
+	arena.use_power(1)
+	check_eq(arena.cooldowns.gale, 20.0, "gust")
+	arena.step(0.05, Vector2.ZERO, false)
+	check_eq(arena.touch.abilities().slice(-2).map(func(a: Dictionary) -> String: return a.icon),
+		["ember", "gale"], "both shown")
+	var taps := InputEventScreenTouch.new()
+	taps.pressed = true
+	taps.position = arena.touch.POWER2_CENTER
+	arena.touch.handle(taps)
+	check(arena.touch.take_power2(), "a second button")
+	arena.free()
+
+
+func test_the_second_core_waits_for_the_mother() -> void:
+	var skills := SkillTree.new()
+	skills.guardian_beaten = true
+	skills.choose_core("spirit")
+	check(not skills.choose_core("ember"), "no second yet")
+	skills.mother_beaten = true
+	check_eq(skills.cores(), 1, "another core")
+	check(skills.is_available("spirit_uses"), "first kept")
+	check(skills.can_buy("ember") and skills.can_buy("gale"), "either of the others")
+	check(skills.buy("ember"), "taken")
+	check(not skills.can_buy("gale"), "for good")
+	skills.essence = 100000
+	check(skills.buy("ember_burn") and skills.buy("spirit_uses"), "both branches")
+	check_eq(skills.stats().cores, ["spirit", "ember"], "in order")
+	SaveGame.save_tree(skills, PATH)
+	var loaded := SaveGame.load_tree(PATH)
+	check_eq(loaded.chosen(), ["spirit", "ember"], "saved")
+	check(loaded.mother_beaten and loaded.level("ember") == 1, "and owned")
+	DirAccess.remove_absolute(PATH)
+
+
+func test_beating_the_mother_leads_to_the_serpent() -> void:
+	DirAccess.remove_absolute(PATH)
+	var game := Game.new()
+	game.save_path = PATH
+	tree.root.add_child(game)
+	game.set_process(false)
+	game.skill_tree.choose_core("ember")
+	game.start_fight()
+	var fight := game.arena
+	fight.boss_health.damage(fight.boss_health.points)
+	fight.boss_health.damage(fight.boss_health.points)
+	check(SaveGame.load_tree(PATH).mother_beaten, "saved at once")
+	fight.step(1.0, Vector2.ZERO, false)
+	fight.player_position = fight.core_position
+	fight.step(1.0, Vector2.ZERO, false)
+	fight.player_position = Game.Arena.DOORWAY.get_center()
+	fight.step(0.01, Vector2.ZERO, false)
+	check(game.camp != null and game.camp.drowned and game.camp.has_core, "on the dock, core in hand")
+	game.show_tree()
+	game.screen.buttons["gale"].pressed.emit()
+	check_eq(game.skill_tree.second_core, "gale", "chosen")
+	game.close_tree()
+	game.start_fight()
+	check(game.arena is SerpentArena, "the serpent")
+	game.free()
+	DirAccess.remove_absolute(PATH)
+
+
+func test_the_dock_is_the_only_way_over_the_water() -> void:
+	var camp := Camp.new()
+	camp.drowned = true
+	tree.root.add_child(camp)
+	camp.set_process(false)
+	var entries: Array = []
+	camp.temple_entered.connect(func() -> void: entries.append(true))
+	for i in 60:
+		camp.step(0.05, Vector2.DOWN, false)
+	check(camp.player_position.y <= Camp.DOCK_WALK.end.y, "no swimming")
+	var met := false
+	for i in 120:
+		camp.step(0.05, Vector2.LEFT, false)
+		met = met or camp.is_near_old_man()
+	check(met, "the old man is at the left end")
+	check(camp.player_position.x >= Camp.DOCK_WALK.position.x, "the dock ends")
+	for i in 200:
+		if camp.player_position.x < 865.0:
+			camp.step(0.05, Vector2.RIGHT, false)
+	for i in 30:
+		camp.step(0.05, Vector2.UP, false)
+	check_eq(entries.size(), 1, "the door is on the right")
+	camp.free()
