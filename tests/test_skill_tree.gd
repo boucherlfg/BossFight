@@ -97,3 +97,11 @@ func test_last_stand_says_what_it_does() -> void:
 	skills.levels.stand_health = 5
 	check(skills.description("stand_health").begins_with("Under 50% health:"), "maxed")
 	check_eq(skills.description("blade"), "+10 damage", "others are unchanged")
+
+
+func test_perfect_roll_says_what_it_does() -> void:
+	var skills := SkillTree.new()
+	check_eq(skills.description("perfect_damage"),
+		"Last instant dodge: 25 blast,\nnext hit +50%, roll refunded", "before buying")
+	skills.levels = {"perfect_damage": 3}
+	check(skills.description("perfect_damage").contains("75 blast"), "upgraded")

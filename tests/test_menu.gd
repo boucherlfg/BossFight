@@ -131,3 +131,17 @@ func test_the_menu_button_leaves_the_skill_tree_like_escape() -> void:
 	game.menu.open_button.pressed.emit()
 	check(not game.menu.is_open(), "and closes")
 	_done(game)
+
+
+func test_the_effects_page_explains_every_effect_icon() -> void:
+	var menu := Menu.new()
+	menu.open()
+	menu.effects_button.pressed.emit()
+	check(menu.effects_page.visible and not menu.main_page.visible, "effects page")
+	var abilities := ["whip", "roll", "ember", "gale", "spirit"]
+	for icon: String in Menu.Art.ICONS:
+		if icon not in abilities:
+			check(menu.effect_labels.has(icon), icon + " is explained")
+	menu.effects_back_button.pressed.emit()
+	check(menu.main_page.visible and not menu.effects_page.visible, "back")
+	menu.free()

@@ -159,9 +159,12 @@ func reward(damage_dealt: int, bonus: int = 0) -> int:
 	return earned
 
 
-## What a skill's button says it does. Most are fixed; Last Stand spells out
-## its effect with the numbers as they stand.
+## What a skill's button says it does. Most are fixed; Perfect Roll and Last Stand
+## spell out their effects with the numbers as they stand.
 func description(id: String) -> String:
+	if id == "perfect_damage":
+		return "Last instant dodge: %d blast,\nnext hit +50%%, roll refunded" \
+			% (25 * maxi(level(id), 1))
 	if id != "stand_health":
 		return SKILLS[id].text
 	var owned := level(id)

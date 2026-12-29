@@ -20,7 +20,7 @@ on one power, for good: Ember, Gale or Spirit (use it with E or its button).
 - Attack: press Space near the boss to crack your whip, once per press
 - Dodge roll: Shift (once unlocked)
 - Menu: the icon in the top right, Esc or P. It holds Give up (also R), Key bindings
-  and Reset progression. Key bindings lists every key
+  Effects and Reset progression. Effects explains every effect icon
 - Full screen: F or the icon in the bottom right corner (on iPhone, use Share, then
   "Add to Home Screen")
 
