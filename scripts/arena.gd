@@ -64,7 +64,6 @@ var stats: Dictionary = SkillTree.new().stats()
 var touch: TouchControls
 ## Changed by later floors before reset().
 var boss_max_health := BOSS_HEALTH
-var rage_time := RAGE_TIME
 var boss_radius := BOSS_RADIUS
 ## Starts true, so that a key already down has to be let go first.
 var _attack_was_held := true
@@ -155,7 +154,7 @@ func reset() -> void:
 	_over = false
 	_won = false
 	death_age = 0.0
-	rage_limit = rage_time + stats.extra_time
+	rage_limit = RAGE_TIME + stats.extra_time
 	bonus_relics = 0
 	crits = 0
 	core_position = Vector2.ZERO

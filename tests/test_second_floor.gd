@@ -575,3 +575,9 @@ func test_a_faded_spirit_still_waits_for_the_cooldown() -> void:
 	arena.use_power()
 	check_eq(arena.spirit_uses, 0, "now")
 	arena.free()
+
+
+func test_the_forest_rages_as_soon_as_the_temple() -> void:
+	var arena := _arena("ember")
+	check_eq(arena.rage_limit, 60.0, "a minute")
+	arena.free()

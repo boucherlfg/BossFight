@@ -8,7 +8,6 @@ const GHOST_HEALTH := 50000
 ## Below half health, either form attacks faster and hits harder.
 const FURY_HASTE := 1.35
 const FURY_DAMAGE := 1.4
-const MOTHER_RAGE_TIME := 120.0
 const TREE_AT := Vector2(600, 290)
 const TREE_RADIUS := 48.0
 const GHOST_RADIUS := 30.0
@@ -78,7 +77,6 @@ var _power_was_pressed: bool
 func _init() -> void:
 	boss_max_health = TREE_HEALTH
 	drops_core = false
-	rage_time = MOTHER_RAGE_TIME
 
 
 func _ready() -> void:

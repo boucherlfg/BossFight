@@ -187,3 +187,12 @@ func test_bonus_relics_add_to_the_reward_unmultiplied() -> void:
 	var skills := SkillTree.new()
 	skills.levels = {"greed": 2, "appraiser": 2}
 	check_eq(skills.reward(100, 30), 230, "doubled damage plus bonus")
+
+
+func test_both_hourglasses_stack_up_to_75_extra_seconds() -> void:
+	var arena := _arena()
+	check_eq(arena.rage_limit, 60.0, "a minute to begin with")
+	arena.free()
+	var longest := _arena({"hourglass": 3, "sandglass": 3})
+	check_eq(longest.rage_limit, 135.0, "fully upgraded")
+	longest.free()
