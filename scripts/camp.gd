@@ -176,6 +176,7 @@ func _practise(delta: float, direction: Vector2, attacking: bool, rolling: bool)
 	touch.dash_fraction = practice.touch.dash_fraction
 	touch.power_ready = practice.touch.power_ready
 	touch.power_fraction = practice.touch.power_fraction
+	touch.power_count = practice.touch.power_count
 	touch.queue_redraw()
 
 
@@ -227,13 +228,15 @@ func _draw_practice() -> void:
 			Art.strike(self, effect.from, progress)
 		elif effect.kind == "crit":
 			Art.crit(self, effect.from, progress)
+		elif effect.kind in Practice.POWER_EFFECTS:
+			Art.power(self, effect.kind, effect.from, progress)
 	for number in numbers:
 		_draw_text(str(number.amount),
 			Practice.DUMMY_AT + Vector2(0, -40 - 40 * number.age / NUMBER_TIME),
 			28 if number.crit else 20)
 	# The dummy wears its effects under its feet.
 	var worn := practice.boss_effects()
-	Art.boss_effects(self, worn, Practice.DUMMY_AT + Vector2(worn.size() * 24 - 3, 38))
+	Art.effects(self, worn, Practice.DUMMY_AT + Vector2(3 - worn.size() * 24, 38))
 
 
 func _draw_bubble() -> void:

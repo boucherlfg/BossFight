@@ -498,3 +498,33 @@ func test_burn_and_stun_show_on_the_boss() -> void:
 	gale.use_power()
 	check_eq(gale.boss_effects()[-1].icon, "stun", "stunned")
 	gale.free()
+
+
+func test_every_effect_has_an_icon() -> void:
+	var ember := _arena("ember", {"ember_trail": 1})
+	ember.fires.append({"pos": ember.boss_position, "left": 3.0})
+	ember.possessed_time = 1.0
+	ember.step(0.05, Vector2.ZERO, false)
+	check_eq(ember.boss_effects()[-1].icon, "trail", "standing in fire")
+	check_eq(ember.player_effects()[-1].icon, "possessed", "cursed")
+	ember.free()
+	var gale := _arena("gale", {"gale_exposed": 1})
+	gale.use_power()
+	check_eq(gale.boss_effects()[-1].icon, "exposed", "open to harm")
+	gale.free()
+	var spirit := _arena("spirit")
+	spirit.use_power()
+	spirit.step(0.05, Vector2.ZERO, false)
+	check_eq(spirit.boss_effects()[-1].icon, "taunt", "drawn to the spirit")
+	check_eq(spirit.touch.abilities()[-1].count, 1, "one summon left")
+	spirit.free()
+
+
+func test_each_power_has_its_own_burst_of_colour() -> void:
+	var kinds := {"ember": "burst", "gale": "gust", "spirit": "summon"}
+	for core: String in kinds:
+		var arena := _arena(core)
+		arena.stacks = 1
+		arena.use_power()
+		check(arena.effect_progress(kinds[core]) >= 0.0, kinds[core])
+		arena.free()

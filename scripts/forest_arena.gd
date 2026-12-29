@@ -62,6 +62,8 @@ var fires: Array[Dictionary] = []
 var spirit := {}
 var spirit_uses: int
 var _burn: float
+## The boss is standing in the fire a roll left behind.
+var in_fire: bool
 ## Healing still short of a whole point.
 var _mend: float
 var _trail: float
@@ -104,6 +106,7 @@ func reset() -> void:
 	idle_time = 0.0
 	spirit_uses = stats.spirit_uses
 	_burn = 0.0
+	in_fire = false
 	_mend = 0.0
 	_trail = 0.0
 	_thorn_wait = 0.0
@@ -126,10 +129,6 @@ func is_vanished() -> bool:
 
 func is_dark() -> bool:
 	return not lantern.is_empty()
-
-
-func is_furious() -> bool:
-	return boss_health.ratio() <= 0.5
 
 
 func _haste() -> float:
@@ -164,6 +163,7 @@ func step(delta: float, direction: Vector2, attacking: bool, dashing: bool = fal
 	super(delta, direction, attacking, dashing)
 	touch.power_ready = _power_ready()
 	touch.power_fraction = power_fraction()
+	touch.power_count = spirit_uses if stats.core == "spirit" else 0
 
 
 ## How recharged the power is. A spirit that is out refills as it fades, and
@@ -191,7 +191,7 @@ func use_power() -> void:
 			stacks = mini(stacks, stats.kindling)
 			stack_time = STACK_TIME
 			power_cooldown = BURST_COOLDOWN
-			_add_effect("strike", boss_position, boss_position)
+			_add_effect("burst", boss_position, boss_position)
 		"gale":
 			power_cooldown = stats.gust_cooldown
 			stun_time = stats.stun_time
@@ -199,10 +199,11 @@ func use_power() -> void:
 			if ghost_phase:
 				var away := player_position.direction_to(boss_position)
 				boss_position = _clamp_to_arena(boss_position + away * 120.0, boss_radius)
-			_add_effect("slam", player_position, player_position)
+			_add_effect("gust", player_position, player_position)
 		"spirit":
 			spirit_uses -= 1
 			spirit = {"pos": player_position, "hp": stats.spirit_hp, "left": SPIRIT_TIME, "tick": stats.spirit_interval}
+			_add_effect("summon", player_position, player_position)
 
 
 func _power_ready() -> bool:
@@ -457,7 +458,9 @@ func _update_fire(delta: float) -> void:
 		fire.left -= delta
 	fires = fires.filter(func(f: Dictionary) -> bool: return f.left > 0.0)
 	# Overlapping flames do not add up.
-	if fires.any(func(f: Dictionary) -> bool: return f.pos.distance_to(boss_position) <= boss_radius + 20.0):
+	in_fire = fires.any(func(f: Dictionary) -> bool:
+		return f.pos.distance_to(boss_position) <= boss_radius + 20.0)
+	if in_fire:
 		_trail += stats.trail_dps * delta
 	var whole := floori(_burn) + floori(_trail)
 	_burn -= floorf(_burn)
@@ -535,10 +538,6 @@ func _draw() -> void:
 		draw_circle(wisp.pos, 7, Color(0.85, 1.0, 0.8))
 
 	_draw_hud()
-	if stats.core == "spirit":
-		_draw_text("Spirits: %d" % spirit_uses, 100, 16)
-	if possessed_time > 0.0:
-		_draw_text("POSSESSED - controls reversed", 130, 22)
 
 
 func boss_effects() -> Array[Dictionary]:
@@ -547,6 +546,19 @@ func boss_effects() -> Array[Dictionary]:
 		list.append({"icon": "burn", "fraction": stack_time / STACK_TIME, "count": stacks})
 	if stun_time > 0.0:
 		list.append({"icon": "stun", "fraction": stun_time / stats.stun_time, "count": 0})
+		if stats.exposed > 0.0:
+			list.append({"icon": "exposed", "fraction": stun_time / stats.stun_time, "count": 0})
+	if in_fire:
+		list.append({"icon": "trail", "fraction": 1.0, "count": 0})
+	if not spirit.is_empty():
+		list.append({"icon": "taunt", "fraction": spirit.left / SPIRIT_TIME, "count": 0})
+	return list
+
+
+func player_effects() -> Array[Dictionary]:
+	var list := super()
+	if possessed_time > 0.0:
+		list.append({"icon": "possessed", "fraction": possessed_time / POSSESSED_TIME, "count": 0})
 	return list
 
 

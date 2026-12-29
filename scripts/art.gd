@@ -29,12 +29,22 @@ const DUMMY := preload("res://assets/dummy.png")
 const FALLEN := preload("res://assets/fallen.png")
 const CRIT := preload("res://assets/crit.png")
 const RELIC := preload("res://assets/relic.png")
+const BURST := preload("res://assets/burst.png")
+const GUST := preload("res://assets/gust.png")
+const SUMMON := preload("res://assets/summon.png")
 const ICONS := {
 	"whip": preload("res://assets/icon_whip.png"), "roll": preload("res://assets/icon_roll.png"),
 	"ember": preload("res://assets/icon_ember.png"), "gale": preload("res://assets/icon_gale.png"),
 	"spirit": preload("res://assets/icon_spirit.png"),
 	"burn": preload("res://assets/icon_ember.png"), "stun": preload("res://assets/icon_stun.png"),
 	"weak": preload("res://assets/icon_weak.png"), "combo": preload("res://assets/icon_combo.png"),
+	"fury": preload("res://assets/icon_fury.png"),
+	"exposed": preload("res://assets/icon_exposed.png"),
+	"trail": preload("res://assets/icon_trail.png"),
+	"taunt": preload("res://assets/icon_taunt.png"),
+	"stand": preload("res://assets/icon_stand.png"),
+	"perfect": preload("res://assets/icon_perfect.png"),
+	"possessed": preload("res://assets/icon_possessed.png"),
 }
 const ICON_SIZE := 42.0
 const FOREST_ARENA := preload("res://assets/forest_arena.png")
@@ -119,7 +129,8 @@ static func abilities(canvas: CanvasItem, list: Array[Dictionary], at: Vector2) 
 			Color.WHITE if ability.ready else Color(0.65, 0.65, 0.65))
 		canvas.draw_rect(box, Color(1.0, 0.85, 0.45) if ability.ready
 			else Color(0.4, 0.35, 0.3), false, 2.0)
-		if ability.count > 1:
+		# Summons left matter even when it is the last.
+		if ability.count > (0 if ability.icon == "spirit" else 1):
 			var corner := box.end - Vector2(12, 3)
 			canvas.draw_string_outline(ThemeDB.fallback_font, corner, str(ability.count),
 				HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 4, Color.BLACK)
@@ -129,7 +140,7 @@ static func abilities(canvas: CanvasItem, list: Array[Dictionary], at: Vector2) 
 
 ## What is working on the boss, in a row that ends at the given right edge. Each
 ## box drains as its time runs out. See Arena.boss_effects() for the list.
-static func boss_effects(canvas: CanvasItem, list: Array[Dictionary], top_right: Vector2) -> void:
+static func effects(canvas: CanvasItem, list: Array[Dictionary], top_right: Vector2) -> void:
 	for i in list.size():
 		var effect := list[i]
 		var at := top_right - Vector2((list.size() - i) * (ICON_SIZE + 6) - 6, 0)
@@ -164,6 +175,17 @@ static func explorer(canvas: CanvasItem, at: Vector2, facing: float, stride: flo
 	_shadow(canvas, at + Vector2(0, 15), 14)
 	var frame := int(stride * 0.5) % 4
 	_sprite(canvas, EXPLORER, 4, frame, at + Vector2(0, -12), tint, facing < 0)
+
+
+## The moment a core's power goes off: kind is "burst", "gust" or "summon".
+static func power(canvas: CanvasItem, kind: String, at: Vector2, progress: float) -> void:
+	match kind:
+		"burst":
+			_sprite(canvas, BURST, 4, _frame_at(progress, 4), at)
+		"gust":
+			_sprite(canvas, GUST, 4, _frame_at(progress, 4), at)
+		"summon":
+			_sprite(canvas, SUMMON, 4, _frame_at(progress, 4), at + Vector2(0, -36))
 
 
 ## A critical hit: a golden burst with its name rising out of it.

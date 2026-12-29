@@ -788,7 +788,129 @@ def icon_combo():
     return ability_icon(draw)
 
 
+def icon_fury():
+    def draw(d):
+        for top, color in ((1, (255, 120, 70, 255)), (5, (220, 56, 44, 255))):
+            d.polygon([(5, top), (10, top + 4), (8, top + 5), (5, top + 3), (2, top + 5),
+                       (0, top + 4)], fill=color, outline=INK)
+    return ability_icon(draw)
+
+
+def icon_exposed():
+    """A split shield."""
+    def draw(d):
+        steel = (190, 200, 210, 255)
+        d.polygon([(1, 1), (9, 1), (9, 6), (5, 10), (1, 6)], fill=steel, outline=INK)
+        d.line([(6, 1), (4, 4), (6, 6), (4, 10)], fill=(232, 72, 56, 255))
+    return ability_icon(draw)
+
+
+def icon_trail():
+    """Flames along the ground."""
+    def draw(d):
+        for x, top in ((0, 4), (4, 1), (7, 5)):
+            d.polygon([(x + 2, top), (x + 3, 8), (x, 8)], fill=(232, 98, 40, 255))
+            d.line([(x + 1, 7), (x + 2, 7)], fill=(255, 214, 90, 255))
+        d.line([(0, 9), (10, 9)], fill=(255, 214, 90, 255))
+    return ability_icon(draw)
+
+
+def icon_taunt():
+    """An eye, turned towards the spirit."""
+    def draw(d):
+        d.polygon([(0, 5), (3, 2), (7, 2), (10, 5), (7, 8), (3, 8)],
+                  fill=(240, 232, 200, 255), outline=INK)
+        d.rectangle([4, 4, 6, 6], fill=(70, 170, 220, 255))
+        d.point([(5, 5)], fill=INK)
+    return ability_icon(draw)
+
+
+def icon_stand():
+    """A heart held together."""
+    def draw(d):
+        d.polygon([(1, 2), (3, 1), (5, 3), (7, 1), (9, 2), (9, 5), (5, 10), (1, 5)],
+                  fill=(224, 62, 66, 255), outline=INK)
+        d.line([(5, 3), (4, 5), (6, 6), (5, 9)], fill=(255, 224, 220, 255))
+    return ability_icon(draw)
+
+
+def icon_perfect():
+    def draw(d):
+        d.polygon([(5, 0), (6, 4), (10, 5), (6, 6), (5, 10), (4, 6), (0, 5), (4, 4)],
+                  fill=(190, 240, 255, 255))
+        d.point([(5, 5), (2, 2), (8, 2), (2, 8), (8, 8)], fill=(255, 255, 255, 255))
+    return ability_icon(draw)
+
+
+def icon_possessed():
+    def draw(d):
+        d.ellipse([1, 1, 9, 9], fill=(150, 220, 110, 255), outline=INK)
+        for x in (3, 6):
+            d.rectangle([x, 4, x + 1, 5], fill=INK)
+        d.line([(3, 7), (4, 8), (5, 7), (6, 8), (7, 7)], fill=INK)
+    return ability_icon(draw)
+
+
+def burst():
+    """Ember's burst: a ball of fire that opens into a ring."""
+    frames = []
+    for i, radius in enumerate((8, 12, 15, 17)):
+        image = Image.new("RGBA", (44, 44))
+        d = ImageDraw.Draw(image)
+        rng = random.Random(40 + i)
+        for n in range(14):
+            angle = math.tau * n / 14 + rng.random() * 0.3
+            tip = radius + rng.randint(-2, 2)
+            x, y = 22 + math.cos(angle) * tip, 22 + math.sin(angle) * tip
+            size = 4 - i // 2
+            d.ellipse([x - size, y - size, x + size, y + size], fill=(232, 90, 34, 255))
+            d.ellipse([x - size + 2, y - size + 2, x + size - 1, y + size - 1],
+                      fill=(255, 190, 60, 255))
+        if i < 2:
+            inner = radius - 3
+            d.ellipse([22 - inner, 22 - inner, 22 + inner, 22 + inner], fill=(255, 190, 60, 255))
+            d.ellipse([26 - inner, 26 - inner, 18 + inner, 18 + inner], fill=(255, 246, 200, 255))
+        frames.append(image)
+    return strip(frames)
+
+
+def gust():
+    """Gale's gust: curls of wind racing outwards."""
+    frames = []
+    for i, radius in enumerate((10, 18, 25, 30)):
+        image = Image.new("RGBA", (64, 64))
+        d = ImageDraw.Draw(image)
+        alpha = 255 - i * 45
+        for arm in range(4):
+            start = arm * 90 + i * 35
+            box = [32 - radius, 32 - radius, 32 + radius, 32 + radius]
+            d.arc(box, start, start + 70, fill=(220, 255, 250, alpha), width=2)
+            inner = [box[0] + 5, box[1] + 5, box[2] - 5, box[3] - 5]
+            d.arc(inner, start + 25, start + 75, fill=(130, 220, 210, alpha), width=1)
+        frames.append(image)
+    return strip(frames)
+
+
+def summon():
+    """The spirit's arrival: a circle on the ground and light rising from it."""
+    frames = []
+    pale, blue = (220, 250, 255, 255), (110, 200, 240, 255)
+    for i in range(4):
+        image = Image.new("RGBA", (32, 40))
+        d = ImageDraw.Draw(image)
+        reach = 8 + i * 2
+        d.ellipse([16 - reach, 34 - reach // 3, 16 + reach, 34 + reach // 3], outline=blue)
+        for n, x in enumerate((7, 12, 16, 21, 25)):
+            top = 30 - i * 8 - (n % 2) * 5
+            d.line([(x, top), (x, top + 9 - i)], fill=pale if n % 2 else blue)
+        frames.append(image)
+    return strip(frames)
+
+
 SPRITES = {
+    "icon_fury": icon_fury, "icon_exposed": icon_exposed, "icon_trail": icon_trail,
+    "icon_taunt": icon_taunt, "icon_stand": icon_stand, "icon_perfect": icon_perfect,
+    "icon_possessed": icon_possessed, "burst": burst, "gust": gust, "summon": summon,
     "icon_weak": icon_weak, "icon_stun": icon_stun, "icon_combo": icon_combo,
     "relic": relic, "core_icon": core_icon,
     "crit": crit,

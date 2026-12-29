@@ -126,6 +126,8 @@ func _play_forest(frame: int) -> void:
 	_forest.player_health.points = _forest.player_health.max_points
 	_forest.player_position = _forest.boss_position + Vector2(-60, 0)
 	_forest.use_power()
+	for effect in _forest.effects:
+		_seen[effect.kind] = true
 	var rolling := local % 90 < 10
 	_forest.step(1.0 / 30.0, Vector2.RIGHT if rolling else Vector2.ZERO, true, rolling)
 

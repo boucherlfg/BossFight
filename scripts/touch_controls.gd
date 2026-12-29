@@ -23,6 +23,8 @@ var dash_fraction := 1.0
 var power_fraction := 1.0
 ## Rolls in hand, written on the button when more than one can be stored.
 var dash_count := 0
+## Uses left of a power that has a limit, or 0.
+var power_count := 0
 var _power_pressed := false
 var action_label := "ATTACK"
 var action_shown := true
@@ -78,7 +80,7 @@ func abilities() -> Array[Dictionary]:
 	if power_label != "":
 		var icons := {"BURST": "ember", "GUST": "gale", "SPIRIT": "spirit"}
 		list.append({"icon": icons[power_label], "fraction": power_fraction,
-			"ready": power_ready, "count": 0})
+			"ready": power_ready, "count": power_count})
 	return list
 
 

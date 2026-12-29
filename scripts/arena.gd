@@ -19,6 +19,9 @@ const BOUNDS := Rect2(20, 60, 920, 460)
 const BOSS_BAR := Vector2(550, 24)
 ## The boss's effects end under the right end of its health bar.
 const EFFECTS_END := Vector2(850, 50)
+## The player's effects, in a row under the cooldowns.
+const PLAYER_EFFECTS_AT := Vector2(20, 98)
+const POWER_EFFECTS: Array[String] = ["burst", "gust", "summon"]
 ## The cooldown icons, under the player's health.
 const ABILITIES_AT := Vector2(20, 50)
 const PLAYER_RADIUS := 14.0
@@ -41,7 +44,8 @@ const PERFECT_BOOST := 1.5
 const IMPACT_DELAY := 0.25
 const IMPACT_RADIUS := 150.0
 ## How long each animation lasts, in seconds.
-const EFFECT_TIME := {"whip": 0.2, "strike": 0.2, "slam": 0.45, "charge": 0.22, "boulder": 0.45, "hurt": 0.3, "crit": 0.45}
+const EFFECT_TIME := {"whip": 0.2, "strike": 0.2, "slam": 0.45, "charge": 0.22, "boulder": 0.45, "hurt": 0.3, "crit": 0.45,
+	"burst": 0.5, "gust": 0.55, "summon": 0.6}
 
 const ATTACK_COLORS := {
 	BossBrain.Attack.SLAM: Color(1.0, 0.2, 0.2, 0.3),
@@ -425,7 +429,7 @@ func _roll_into_boss(start: Vector2) -> void:
 
 
 func _update_boss(delta: float) -> void:
-	var enraged := boss_health.ratio() <= 0.5
+	var enraged := is_furious()
 	var haste := BossBrain.ENRAGED_HASTE if enraged else 1.0
 	if boss_brain.state == BossBrain.State.CHASE:
 		boss_position = _clamp_to_arena(
@@ -555,6 +559,8 @@ func _draw_player() -> void:
 			Art.strike(self, effect.from, effect.age / EFFECT_TIME.strike)
 		elif effect.kind == "crit":
 			Art.crit(self, effect.from, effect.age / EFFECT_TIME.crit)
+		elif effect.kind in POWER_EFFECTS:
+			Art.power(self, effect.kind, effect.from, effect.age / EFFECT_TIME[effect.kind])
 
 
 ## What is working on the boss: {icon, fraction of its time left, count}.
@@ -564,6 +570,23 @@ func boss_effects() -> Array[Dictionary]:
 		list.append({"icon": "combo", "fraction": combo_left / stats.combo_window, "count": combo})
 	if weak_left > 0.0:
 		list.append({"icon": "weak", "fraction": weak_left / stats.weak_time, "count": 0})
+	if is_furious():
+		list.append({"icon": "fury", "fraction": 1.0, "count": 0})
+	return list
+
+
+## Below half health the boss is faster.
+func is_furious() -> bool:
+	return boss_health.ratio() <= 0.5
+
+
+## What is working on the player, listed like boss_effects().
+func player_effects() -> Array[Dictionary]:
+	var list: Array[Dictionary] = []
+	if in_last_stand():
+		list.append({"icon": "stand", "fraction": 1.0, "count": 0})
+	if boosted:
+		list.append({"icon": "perfect", "fraction": 1.0, "count": 0})
 	return list
 
 
@@ -578,13 +601,9 @@ func _draw_hud() -> void:
 		var width := ThemeDB.fallback_font.get_string_size(tally, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
 		draw_texture(Art.RELIC, Vector2(480 + width / 2 + 4, 64))
 		_draw_text(tally, 80, 18)
-	Art.boss_effects(self, boss_effects(), EFFECTS_END)
-	var notes: Array[String] = []
-	if in_last_stand():
-		notes.append("LAST STAND")
-	if boosted:
-		notes.append("PERFECT!")
-	_draw_text("   ".join(notes), 495, 18)
+	var worn := boss_effects()
+	Art.effects(self, worn, EFFECTS_END - Vector2(worn.size() * (Art.ICON_SIZE + 6) - 6, 0))
+	Art.effects(self, player_effects(), PLAYER_EFFECTS_AT)
 	# A death has a screen of its own.
 	if _won:
 		_draw_text("YOU WIN!", 270, 40)
