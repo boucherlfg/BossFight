@@ -59,3 +59,22 @@ func test_every_step_down_the_tree_costs_more() -> void:
 			check(skills.cost(id) > skills.cost(parent), id)
 	check_eq(skills.cost("blade"), 50, "first step")
 	check_eq(skills.cost("frenzy"), 2500, "fifth step")
+
+
+func test_long_tracks_have_more_levels_and_get_steep() -> void:
+	var skills := SkillTree.new()
+	var prices: Array = []
+	skills.essence = 100000
+	while not skills.is_maxed("blade"):
+		prices.append(skills.cost("blade"))
+		skills.buy("blade")
+	check_eq(prices, [50, 100, 150, 200, 253, 380, 570, 854], "price of each level")
+	check_eq(skills.stats().damage, 86, "damage")
+
+
+func test_which_tracks_are_long() -> void:
+	var expected := {"blade": 8, "vitality": 8, "combo_max": 6, "crit_power": 6,
+		"combo_power": 5, "appraiser": 5, "crit_relics": 5, "combo_relics": 5,
+		"haste": 3, "frenzy": 3, "armor": 3}
+	for id: String in expected:
+		check_eq(SkillTree.SKILLS[id].max, expected[id], id)
