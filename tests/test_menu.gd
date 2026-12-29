@@ -87,3 +87,18 @@ func test_the_key_bindings_are_listed() -> void:
 	menu.back_button.pressed.emit()
 	check(menu.main_page.visible and not menu.keys_page.visible, "back")
 	menu.free()
+
+
+func test_escape_opens_and_closes_the_menu_without_leaving_the_tree() -> void:
+	var game := _game()
+	game.show_tree()
+	var escape := InputEventKey.new()
+	escape.physical_keycode = KEY_ESCAPE
+	escape.pressed = true
+	game.screen._unhandled_key_input(escape)
+	game.menu._unhandled_key_input(escape)
+	check(game.menu.is_open(), "opened")
+	check(game.screen != null and not game.screen.is_queued_for_deletion(), "tree stays")
+	game.menu._unhandled_key_input(escape)
+	check(not game.menu.is_open(), "closed")
+	_done(game)

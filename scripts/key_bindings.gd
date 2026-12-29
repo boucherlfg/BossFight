@@ -10,7 +10,7 @@ const KEYS := {
 	"up": [KEY_W, KEY_UP], "down": [KEY_S, KEY_DOWN],
 	"left": [KEY_A, KEY_LEFT], "right": [KEY_D, KEY_RIGHT],
 	"attack": [KEY_SPACE], "roll": [KEY_SHIFT], "power": [KEY_E], "give_up": [KEY_R],
-	"menu": [KEY_P], "fullscreen": [KEY_F],
+	"menu": [KEY_ESCAPE, KEY_P], "fullscreen": [KEY_F],
 }
 
 
