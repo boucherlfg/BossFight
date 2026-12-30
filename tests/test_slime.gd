@@ -370,3 +370,30 @@ func test_a_roll_carries_the_slime_across_the_floor() -> void:
 	check(large.pos.x > 500.0, "past where the player stood")
 	check_eq(arena.player_health.points, health - SlimeArena.ROLL_DAMAGE, "run over, once")
 	arena.free()
+
+
+func test_the_guardian_circles_instead_of_walking_straight_at_the_player() -> void:
+	var golem := GolemArena.new()
+	tree.root.add_child(golem)
+	referee(golem)
+	golem.set_process(false)
+	golem.boss_position = Vector2(480, 180)
+	golem.player_position = Vector2(480, 180 + GolemArena.ORBIT_DISTANCE)
+	var from := golem.boss_position
+	golem._walk(0.2, 1.0)
+	check(absf(golem.boss_position.x - from.x) > 30.0, "off to one side")
+	check(absf(golem.boss_position.distance_to(golem.player_position)
+		- GolemArena.ORBIT_DISTANCE) < 10.0, "still at arm's length")
+	golem.boss_position = Vector2(480, 180)
+	golem.player_position = Vector2(480, 470)
+	golem._walk(0.2, 1.0)
+	check(golem.boss_position.y > 200.0, "closes in from afar")
+	# Pressed to a wall, it goes back the other way.
+	golem.boss_position = Vector2(GolemArena.BOUNDS.position.x + GolemArena.BOSS_RADIUS, 290)
+	golem.player_position = golem.boss_position + Vector2(GolemArena.ORBIT_DISTANCE, 0)
+	golem.orbit = 1.0
+	for i in 2:
+		golem._walk(0.1, 1.0)
+	check(golem.boss_position.distance_to(Vector2(
+		GolemArena.BOUNDS.position.x + GolemArena.BOSS_RADIUS, 290)) > 0.0, "not stuck")
+	golem.free()

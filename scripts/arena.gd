@@ -672,8 +672,7 @@ func _update_boss(delta: float) -> void:
 	var enraged := is_furious()
 	var haste := BossBrain.ENRAGED_HASTE if enraged else 1.0
 	if boss_brain.state == BossBrain.State.CHASE:
-		boss_position = _clamp_to_arena(
-			_approach(boss_position, target(), BOSS_SPEED * haste * delta), BOSS_RADIUS)
+		_walk(delta, haste)
 
 	var landed := boss_brain.step(delta, boss_position, target(), enraged)
 	if landed == BossBrain.Attack.NONE:
@@ -699,6 +698,12 @@ func _update_boss(delta: float) -> void:
 		_open_weak_point()
 	if landed == BossBrain.Attack.CHARGE:
 		boss_position = _clamp_to_arena(boss_brain.target, BOSS_RADIUS)
+
+
+## The guardian's steps between attacks.
+func _walk(delta: float, haste: float) -> void:
+	boss_position = _clamp_to_arena(
+		_approach(boss_position, target(), BOSS_SPEED * haste * delta), BOSS_RADIUS)
 
 
 ## What one of the boss's blows really deals.
