@@ -436,7 +436,7 @@ func test_haunting_pace_and_soul_siphon() -> void:
 	arena.use_power()
 	_wait(arena, 1.8)
 	check_eq(arena.damage_dealt, 15, "three strikes instead of one")
-	check_eq(arena.player_health.points, 19, "60% healed")
+	check_eq(arena.player_health.points, 14, "30% healed")
 	arena.free()
 
 
@@ -464,13 +464,16 @@ func test_a_decoys_blow_is_seen_to_cross_the_floor() -> void:
 	arena.free()
 
 
-func test_kinship_only_while_a_spirit_is_out() -> void:
-	var arena := _arena("spirit", {"spirit_kinship": 3, "blade": 1})
+func test_kinship_adds_damage_for_every_spirit_out() -> void:
+	var arena := _arena("spirit", {"spirit_kinship": 3, "spirit_uses": 1, "blade": 1})
 	_strike(arena)
 	check_eq(arena.damage_dealt, 16, "alone")
 	arena.use_power()
 	_strike(arena)
-	check_eq(arena.damage_dealt, 16 + 21, "with the spirit")
+	check_eq(arena.damage_dealt, 16 + 18, "15% with one spirit")
+	arena.use_power()
+	_strike(arena)
+	check_eq(arena.damage_dealt, 16 + 18 + 21, "30% with two")
 	arena.free()
 
 

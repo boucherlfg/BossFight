@@ -323,8 +323,8 @@ func _power_ready(name: String) -> bool:
 
 
 func _hit_boss(base: float) -> void:
-	if not spirit.is_empty():
-		base *= 1.0 + stats.kinship
+	# More for every spirit standing.
+	base *= 1.0 + stats.kinship * spirits.size()
 	super(base)
 
 

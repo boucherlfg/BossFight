@@ -14,18 +14,18 @@ const SKILLS := {
 	"knots": {"name": "Knotted Leather", "text": "+8 damage", "max": 3, "requires": "haste"},
 	"gilded": {"name": "Cornered Fury", "text": "+8 damage", "max": 5, "requires": "razor"},
 	"double_chance": {"name": "Double Lash", "text": "+10% chance to\nstrike twice", "max": 5, "requires": "blade"},
-	"double_strikes": {"name": "Flurry", "text": "a double lash strikes\n1 more time", "max": 3, "requires": "double_chance"},
+	"double_strikes": {"name": "Flurry", "text": "double lash strikes\n1 more time", "max": 3, "requires": "double_chance"},
 	"bleed_damage": {"name": "Bleeding Edge", "text": "criticals bleed\n+4 damage a second", "max": 5, "requires": "crit_chance"},
-	"bleed_time": {"name": "Deep Cuts", "text": "bleeding lasts\n1 s longer", "max": 5, "requires": "bleed_damage"},
-	"crit_vulnerable": {"name": "Open Wound", "text": "criticals add 2\nvulnerable stacks", "max": 4, "requires": "crit_chance"},
+	"bleed_time": {"name": "Deep Cuts", "text": "bleeding edge lasts +1 s", "max": 5, "requires": "bleed_damage"},
+	"crit_vulnerable": {"name": "Open Wound", "text": "criticals add 2 vulnerable", "max": 4, "requires": "crit_chance"},
 	"finisher_damage": {"name": "Finisher", "text": "", "max": 5, "requires": "blade"},
 	"finisher_threshold": {"name": "Headsman", "text": "finisher starts at\n10% more health", "max": 5, "requires": "finisher_damage"},
 	"patient": {"name": "Patient Strike", "text": "+50% on a hit after\n2 s without attacking", "max": 3, "requires": "haste"},
 	"stone_recharge": {"name": "Stone Skin", "text": "", "max": 5, "requires": "armor"},
 	"stone_stacks": {"name": "Layered Stone", "text": "+1 stone shield", "max": 3, "requires": "stone_recharge"},
-	"blood_price": {"name": "Blood Price", "text": "criticals heal\n2 more health", "max": 5, "requires": "bandage_heal"},
+	"blood_price": {"name": "Blood Price", "text": "criticals heal +2 health", "max": 5, "requires": "bandage_heal"},
 	"grudge": {"name": "Grudge", "text": "+15% damage for 4 s\nafter being hit", "max": 3, "requires": "finisher_damage"},
-	"sure_footing": {"name": "Sure Footing", "text": "shoves, waves and pulls\nmove you 25% less", "max": 3, "requires": "speed"},
+	"sure_footing": {"name": "Sure Footing", "text": "forced displacements\naffect you 25% less", "max": 3, "requires": "speed"},
 	"tailwind": {"name": "Tailwind", "text": "+20% speed for 1.5 s\nafter a dash", "max": 3, "requires": "dash"},
 	# Of use only once there is a power, and priced as if further down.
 	"attunement": {"name": "Attunement", "text": "powers recharge\n8% faster", "max": 5, "requires": "", "needs_power": true, "depth": 2},
@@ -36,15 +36,15 @@ const SKILLS := {
 	"armor": {"name": "Leather Jacket", "text": "-10% damage taken", "max": 3, "requires": "vitality"},
 	"revive": {"name": "Lucky Idol", "text": "survive death once", "max": 1, "requires": "grace"},
 	"speed": {"name": "Trail Boots", "text": "+10% move speed", "max": 3, "requires": ""},
-	"dash": {"name": "Dodge Dash", "text": "dodge through hits", "max": 1, "requires": "speed"},
+	"dash": {"name": "Dodge Dash", "text": "fast movement that\nbypasses hits", "max": 1, "requires": "speed"},
 	"dash_cooldown": {"name": "Second Breath", "text": "dash cooldown -30%", "max": 3, "requires": "dash"},
-	"dash_charges": {"name": "Tumbler", "text": "+1 dash charge", "max": 2, "requires": "dash_cooldown"},
-	"dash_damage": {"name": "Battering Dash", "text": "+8 damage dashing into it", "max": 3, "requires": "dash_charges"},
+	"dash_charges": {"name": "Tumbler", "text": "+1 dash use", "max": 2, "requires": "dash_cooldown"},
+	"dash_damage": {"name": "Battering Dash", "text": "dash deals +8 damage\non contact", "max": 3, "requires": "dash_charges"},
 	"crit_chance": {"name": "Lucky Strike", "text": "+5% critical chance", "max": 3, "requires": "blade"},
-	"crit_power": {"name": "Critical Crack", "text": "critical x2, then +0.5", "max": 6, "requires": "crit_chance"},
+	"crit_power": {"name": "Critical Crack", "text": "+0.5x critical multiplier", "max": 6, "requires": "crit_chance"},
 	"combo_power": {"name": "Combo", "text": "+4% damage per combo", "max": 5, "requires": "haste"},
 	"combo_max": {"name": "Long Chain", "text": "+3 max combo", "max": 6, "requires": "combo_power"},
-	"combo_time": {"name": "Steady Rhythm", "text": "+0.5s before reset", "max": 3, "requires": "combo_max"},
+	"combo_time": {"name": "Steady Rhythm", "text": "+0.5s before combo reset", "max": 3, "requires": "combo_max"},
 	"stand_health": {"name": "Last Stand", "text": "a boost when nearly dead", "max": 5, "requires": "vitality"},
 	"stand_damage": {"name": "Desperation", "text": "+25% damage in last stand", "max": 3, "requires": "stand_health"},
 	"stand_resist": {"name": "Iron Will", "text": "+15% resist in last stand", "max": 3, "requires": "stand_damage"},
@@ -52,39 +52,39 @@ const SKILLS := {
 	"bandage_heal": {"name": "Clean Dressing", "text": "+3 health per bandage", "max": 3, "requires": "bandage_hits"},
 	"grace": {"name": "Second Wind", "text": "+0.3s untouchable after a hit", "max": 3, "requires": "bandage_hits"},
 	"ward_block": {"name": "Sacred Ward", "text": "blocks 50 / 75 / 100%", "max": 3, "requires": "revive"},
-	"ward_chance": {"name": "Devotion", "text": "+10% ward chance", "max": 3, "requires": "ward_block"},
+	"ward_chance": {"name": "Devotion", "text": "+5% sacred ward chance", "max": 3, "requires": "ward_block"},
 	"hourglass": {"name": "Old Man's Hourglass", "text": "+10s before\ninstant death", "max": 5, "requires": "revive"},
 	"sandglass": {"name": "Endless Sands", "text": "+15s before\ninstant death", "max": 5, "requires": "hourglass"},
 	"perfect_damage": {"name": "Perfect Dash", "text": "+60 impact damage", "max": 3, "requires": "dash"},
 	"perfect_window": {"name": "Keen Timing", "text": "+0.07s to dodge late", "max": 3, "requires": "perfect_damage"},
-	"weak_damage": {"name": "Weak Point", "text": "+5 vulnerable after its attacks", "max": 3, "requires": "reach"},
+	"weak_damage": {"name": "Weak Point", "text": "+5 vulnerable on bosses\nafter they attack", "max": 3, "requires": "reach"},
 	"weak_time": {"name": "Patient Eye", "text": "+0.4s weak point", "max": 3, "requires": "weak_damage"},
-	"ember": {"name": "Ember", "text": "hits burn, then burst", "max": 1, "requires": ""},
+	"ember": {"name": "Ember", "text": "hits add burn damage,\nand can explode", "max": 1, "requires": ""},
 	"gale": {"name": "Gale", "text": "a bow whose arrows stun", "max": 1, "requires": ""},
-	"spirit": {"name": "Spirit", "text": "a decoy that fights", "max": 1, "requires": ""},
+	"spirit": {"name": "Spirit", "text": "a spirit that fights\nfor you and taunts", "max": 1, "requires": ""},
 	"ember_burn": {"name": "Hotter Flame", "text": "+1 burn damage per stack", "max": 3, "requires": "ember", "core": "ember"},
-	"ember_trail": {"name": "Fire Trail", "text": "dashes leave fire", "max": 3, "requires": "ember", "core": "ember"},
-	"ember_burst": {"name": "Inferno", "text": "+8 burst per stack", "max": 3, "requires": "ember", "core": "ember"},
-	"ember_quick": {"name": "Quick Fuse", "text": "burst cooldown -2s", "max": 3, "requires": "ember", "core": "ember"},
-	"spirit_quick": {"name": "Quick Calling", "text": "summon recharge -4s", "max": 3, "requires": "spirit", "core": "spirit"},
-	"gale_stun": {"name": "Heavy Gust", "text": "+0.4s stun", "max": 3, "requires": "gale", "core": "gale"},
+	"ember_trail": {"name": "Fire Trail", "text": "dashes leave fire that\nadds burn damage", "max": 3, "requires": "ember", "core": "ember"},
+	"ember_burst": {"name": "Inferno", "text": "+8 damage per stack\nwhen exploding", "max": 3, "requires": "ember", "core": "ember"},
+	"ember_quick": {"name": "Quick Fuse", "text": "explosion cooldown -2s", "max": 3, "requires": "ember", "core": "ember"},
+	"spirit_quick": {"name": "Quick Calling", "text": "spirit recharge -4s", "max": 3, "requires": "spirit", "core": "spirit"},
+	"gale_stun": {"name": "Heavy Gust", "text": "+0.3s stun", "max": 3, "requires": "gale", "core": "gale"},
 	"gale_multi": {"name": "Multi-shot", "text": "+25% shot damage", "max": 3, "requires": "gale", "core": "gale"},
 	"gale_quiver": {"name": "Full Quiver", "text": "+1 wind shot per gust", "max": 5, "requires": "gale", "core": "gale"},
 	"gale_focus": {"name": "Focused Shot", "text": "rest 1.5s: +50% hit", "max": 3, "requires": "gale", "core": "gale"},
-	"spirit_uses": {"name": "More Spirits", "text": "+1 summon charge", "max": 3, "requires": "spirit", "core": "spirit"},
-	"spirit_hp": {"name": "Sturdy Spirit", "text": "decoys survive\n1 more hit", "max": 3, "requires": "spirit", "core": "spirit"},
+	"spirit_uses": {"name": "More Spirits", "text": "+1 spirit use", "max": 3, "requires": "spirit", "core": "spirit"},
+	"spirit_hp": {"name": "Sturdy Spirit", "text": "spirits survive\n1 more hit", "max": 3, "requires": "spirit", "core": "spirit"},
 	"spirit_damage": {"name": "Fierce Spirit", "text": "+3 spirit damage", "max": 3, "requires": "spirit", "core": "spirit"},
 	"ember_deep": {"name": "Deeper Burn", "text": "+1 max burn stack", "max": 5, "requires": "ember_burn", "core": "ember"},
 	"ember_wildfire": {"name": "Wildfire", "text": "+33% burn at full stacks", "max": 3, "requires": "ember_burn", "core": "ember"},
-	"ember_cauterize": {"name": "Cauterize", "text": "burst heals 2 per stack", "max": 3, "requires": "ember_trail", "core": "ember"},
-	"ember_kindling": {"name": "Kindling", "text": "burst keeps 1 stack", "max": 3, "requires": "ember_burst", "core": "ember"},
+	"ember_cauterize": {"name": "Cauterize", "text": "explosion heals +2 per stack", "max": 3, "requires": "ember_trail", "core": "ember"},
+	"ember_kindling": {"name": "Kindling", "text": "explosion keeps 1 stack", "max": 3, "requires": "ember_burst", "core": "ember"},
 	"gale_exposed": {"name": "Exposed", "text": "+4 vulnerable while stunned", "max": 3, "requires": "gale_stun", "core": "gale"},
 	"gale_squall": {"name": "Quick Squall", "text": "gust cooldown -3s", "max": 3, "requires": "gale_stun", "core": "gale"},
 	"gale_eye": {"name": "Eye of the Storm", "text": "heal 3% of stun damage", "max": 3, "requires": "gale_multi", "core": "gale"},
 	"gale_sharp": {"name": "Sharpshooter", "text": "deal more damage\nat long range", "max": 3, "requires": "gale_focus", "core": "gale"},
 	"spirit_pace": {"name": "Haunting Pace", "text": "spirit attacks 25% faster", "max": 3, "requires": "spirit_uses", "core": "spirit"},
-	"spirit_kinship": {"name": "Kinship", "text": "+10% damage with spirit", "max": 3, "requires": "spirit_uses", "core": "spirit"},
-	"spirit_siphon": {"name": "Soul Siphon", "text": "decoys heal you for\n20% of their damage", "max": 3, "requires": "spirit_hp", "core": "spirit"},
+	"spirit_kinship": {"name": "Kinship", "text": "you deal +5% damage\nper spirit", "max": 3, "requires": "spirit_uses", "core": "spirit"},
+	"spirit_siphon": {"name": "Soul Siphon", "text": "spirits heal you for\n+10% of their damage", "max": 3, "requires": "spirit_hp", "core": "spirit"},
 	"spirit_gift": {"name": "Parting Gift", "text": "a dying decoy\nblasts for +40", "max": 3, "requires": "spirit_damage", "core": "spirit"},
 	"reach": {"name": "Long Whip", "text": "+25 attack range", "max": 2, "requires": "haste"},
 }
@@ -275,6 +275,11 @@ func description(id: String) -> String:
 			20 * maxi(level(id), 1), 25 + 10 * level("finisher_threshold")]
 	if id == "stone_recharge":
 		return "A shield blocks a hit,\nback after %d s" % (20 - 3 * (maxi(level(id), 1) - 1))
+	if id == "ward_block":
+		return "%d%% chance to block\n%d%% damage" % [
+			5 + 5 * level("ward_chance"), [50, 75, 100][clampi(level(id) - 1, 0, 2)]]
+	if id == "gale_sharp":
+		return "more damage the further you\nshoot from (max %d%%)" % (20 * maxi(level(id), 1))
 	if id != "stand_health":
 		return SKILLS[id].text
 	var owned := level(id)
@@ -293,7 +298,7 @@ func _attuned() -> float:
 
 ## Chance for the Sacred Ward to trigger: none until it is bought.
 func _ward_chance() -> float:
-	return 0.15 + 0.1 * level("ward_chance") if level("ward_block") > 0 else 0.0
+	return 0.05 + 0.05 * level("ward_chance") if level("ward_block") > 0 else 0.0
 
 
 ## Every damage upgrade adds a fixed amount: none multiplies the others.
@@ -356,7 +361,7 @@ func stats() -> Dictionary:
 		"burn_dps": 1 + level("ember_burn"),
 		"trail_dps": 6 * level("ember_trail"),
 		"burst_damage": 12 + 8 * level("ember_burst"),
-		"stun_time": 0.8 + 0.4 * level("gale_stun"),
+		"stun_time": 0.8 + 0.3 * level("gale_stun"),
 		"multi": level("gale_multi"),
 		"focus": level("gale_focus"),
 		"wind_shots": 4 + level("gale_quiver"),
@@ -374,7 +379,7 @@ func stats() -> Dictionary:
 		"storm_heal": 0.03 * level("gale_eye"),
 		"sharp": 0.2 * level("gale_sharp"),
 		"spirit_interval": 1.0 / (1.0 + 0.25 * level("spirit_pace")),
-		"kinship": 0.1 * level("spirit_kinship"),
-		"siphon": 0.2 * level("spirit_siphon"),
+		"kinship": 0.05 * level("spirit_kinship"),
+		"siphon": 0.1 * level("spirit_siphon"),
 		"gift_damage": 40 * level("spirit_gift"),
 	}

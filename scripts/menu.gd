@@ -428,7 +428,7 @@ static func _power_lines(core: String, stats: Dictionary) -> Array:
 				"Recharge: %d s" % stats.spirit_cooldown, "Hits a decoy takes: %d" % stats.spirit_hp,
 				"Decoy damage: %d" % stats.spirit_damage,
 				"Strikes every %.2f s" % stats.spirit_interval]
-			extras = [[stats.kinship, "Your damage beside one: +%d%%" % roundi(stats.kinship * 100)],
+			extras = [[stats.kinship, "Your damage per spirit: +%d%%" % roundi(stats.kinship * 100)],
 				[stats.siphon, "Heals %d%% of their damage" % roundi(stats.siphon * 100)],
 				[stats.gift_damage, "Dying blast: %d" % stats.gift_damage]]
 	for extra: Array in extras:

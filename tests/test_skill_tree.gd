@@ -143,3 +143,19 @@ func test_the_end_of_the_timer_is_called_instant_death() -> void:
 	for id: String in ["hourglass", "sandglass"]:
 		var text := skills.description(id)
 		check(text.contains("instant death") and not text.contains("rage"), id)
+
+
+func test_sacred_ward_says_its_chance_and_share() -> void:
+	var skills := SkillTree.new()
+	check_eq(skills.description("ward_block"), "5% chance to block\n50% damage", "before buying")
+	skills.levels = {"ward_block": 3, "ward_chance": 3}
+	check_eq(skills.description("ward_block"), "20% chance to block\n100% damage", "upgraded")
+	check(is_equal_approx(skills.stats().ward_chance, 0.2), "and does it")
+
+
+func test_the_edited_numbers_are_in_effect() -> void:
+	var skills := SkillTree.new()
+	skills.levels = {"gale_stun": 3, "spirit_siphon": 3, "spirit_kinship": 2}
+	check(is_equal_approx(skills.stats().stun_time, 1.7), "0.3 s a level")
+	check(is_equal_approx(skills.stats().siphon, 0.3), "10% a level")
+	check(is_equal_approx(skills.stats().kinship, 0.1), "5% a level")
