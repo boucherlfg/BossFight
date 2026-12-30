@@ -165,6 +165,7 @@ func test_every_skill_can_be_reached_with_the_keys_and_stays_in_view() -> void:
 			for way: Vector2 in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
 				screen.picked = from
 				screen.steer(way)
+				screen._process(1.0)
 				var button: Button = screen.root_button if screen.picked == "" \
 					else screen.buttons[screen.picked]
 				check(view.encloses(Rect2(screen.screen_point(button.position),
@@ -176,6 +177,38 @@ func test_every_skill_can_be_reached_with_the_keys_and_stays_in_view() -> void:
 			if screen.buttons[id].visible:
 				check(seen.has(id), id + " reached")
 		screen.free()
+
+
+func test_the_frame_glides_from_one_skill_to_the_next() -> void:
+	var screen := _screen({}, "")
+	screen.steer(Vector2.DOWN)
+	var from := screen.cursor.position
+	check_eq(from, screen.buttons.vitality.position - Vector2(6, 6), "first appears in place")
+	screen.steer(Vector2.UP)
+	var to := screen.root_button.position - Vector2(6, 6)
+	check_eq(screen.cursor.position, from, "not a jump")
+	screen._process(0.03)
+	var on_the_way := screen.cursor.position
+	check(on_the_way != from and on_the_way != to, "on its way")
+	check(on_the_way.distance_to(to) < from.distance_to(to), "getting closer")
+	screen._process(1.0)
+	check_eq(screen.cursor.position, to, "there")
+	screen.free()
+
+
+func test_the_view_glides_to_a_pick_out_of_sight() -> void:
+	var screen := _screen(_everything())
+	screen.pan(Vector2(100000, 0))
+	var start := screen.canvas.position
+	screen.picked = ""
+	screen.steer(Vector2.RIGHT)
+	check_eq(screen.canvas.position, start, "not a jump")
+	screen._process(0.03)
+	screen._process(2.0)
+	var button: Button = screen.root_button if screen.picked == "" else screen.buttons[screen.picked]
+	check(Rect2(SkillTreeScreen.VIEW).encloses(Rect2(screen.screen_point(button.position),
+		button.size * screen.zoom())), "brought into view")
+	screen.free()
 
 
 func _everything() -> Dictionary:

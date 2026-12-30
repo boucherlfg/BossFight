@@ -57,6 +57,11 @@ var _pressing := false
 var _dragged := false
 var _press_at := Vector2.ZERO
 var _last_at := Vector2.ZERO
+## How fast the frame and the view catch up with the pick: higher is snappier.
+const GLIDE_SPEED := 14.0
+
+## How far the view still has to glide to bring the pick into it.
+var _glide := Vector2.ZERO
 ## Fingers on the screen, by index: two of them pinch.
 var _fingers := {}
 
@@ -186,6 +191,8 @@ func pan(by: Vector2) -> void:
 	var content := content_rect()
 	var middle := (VIEW.size / 2 - canvas.position - by) / zoom()
 	middle = middle.clamp(content.position, content.end)
+	# Moving or zooming by hand takes over from a glide.
+	_glide = Vector2.ZERO
 	canvas.position = VIEW.size / 2 - middle * zoom()
 
 
@@ -323,19 +330,38 @@ func steer(way: Vector2) -> void:
 	_show_picked()
 
 
-## Frames the picked skill and brings it into view.
+## Frames the picked skill and brings it into view, both gliding there.
 func _show_picked() -> void:
+	# A frame not yet on show appears in place.
+	if not cursor.visible:
+		cursor.position = _cursor_goal()
 	cursor.visible = true
-	cursor.position = _node(picked).position - Vector2(6, 6)
-	var area := Rect2(screen_point(_node(picked).position) - VIEW.position, BUTTON_SIZE * zoom())
+	# Judged from where the view is heading, not from where it has got to.
+	var area := Rect2(screen_point(_node(picked).position) - VIEW.position + _glide,
+		BUTTON_SIZE * zoom())
 	var inside := Rect2(Vector2.ZERO, VIEW.size).grow(-PICK_MARGIN)
-	var shift := Vector2.ZERO
 	for axis in 2:
 		if area.position[axis] < inside.position[axis]:
-			shift[axis] = inside.position[axis] - area.position[axis]
+			_glide[axis] += inside.position[axis] - area.position[axis]
 		elif area.end[axis] > inside.end[axis]:
-			shift[axis] = inside.end[axis] - area.end[axis]
-	canvas.position += shift
+			_glide[axis] += inside.end[axis] - area.end[axis]
+
+
+func _cursor_goal() -> Vector2:
+	return _node(picked).position - Vector2(6, 6)
+
+
+func _process(delta: float) -> void:
+	# The same ease whatever the frame rate.
+	var share := 1.0 - exp(-GLIDE_SPEED * delta)
+	var step := _glide if _glide.length() * (1.0 - share) < 0.5 else _glide * share
+	canvas.position += step
+	_glide -= step
+	if not cursor.visible:
+		return
+	var goal := _cursor_goal()
+	cursor.position = goal if cursor.position.distance_to(goal) * (1.0 - share) < 0.5 \
+		else cursor.position.lerp(goal, share)
 
 
 func buy_picked() -> void:
