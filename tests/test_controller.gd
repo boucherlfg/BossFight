@@ -45,13 +45,22 @@ func _feed(event: InputEvent) -> void:
 
 
 func test_the_buttons_drive_their_actions() -> void:
-	var wanted := {"attack": JOY_BUTTON_A, "roll": JOY_BUTTON_B, "power": JOY_BUTTON_DPAD_LEFT,
-		"power2": JOY_BUTTON_DPAD_RIGHT, "menu": JOY_BUTTON_START, "skills": JOY_BUTTON_BACK}
+	var wanted := {"attack": JOY_BUTTON_A, "power": JOY_BUTTON_X, "power2": JOY_BUTTON_B,
+		"up": JOY_BUTTON_DPAD_UP, "left": JOY_BUTTON_DPAD_LEFT, "menu": JOY_BUTTON_START,
+		"skills": JOY_BUTTON_BACK}
 	for action: String in wanted:
 		check(not KeyBindings.is_pressed(action), action + " at rest")
 		_feed(_button(wanted[action]))
 		check(KeyBindings.is_pressed(action), action + " held")
 		_feed(_button(wanted[action], false))
+
+
+func test_the_right_trigger_dashes() -> void:
+	_feed(_motion(JOY_AXIS_TRIGGER_RIGHT, 0.2))
+	check(not KeyBindings.is_pressed("roll"), "barely touched")
+	_feed(_motion(JOY_AXIS_TRIGGER_RIGHT, 1.0))
+	check(KeyBindings.is_pressed("roll"), "pulled")
+	_feed(_motion(JOY_AXIS_TRIGGER_RIGHT, 0.0))
 
 
 func test_the_left_stick_moves_and_drift_does_not() -> void:

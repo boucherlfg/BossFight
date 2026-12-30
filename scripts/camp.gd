@@ -103,6 +103,8 @@ func set_stats(new_stats: Dictionary) -> void:
 ## Call when coming back to the camp from another screen.
 func resume() -> void:
 	_was_interacting = true
+	_power_was_pressed = true
+	_power2_was_pressed = true
 	touch.reset()
 
 

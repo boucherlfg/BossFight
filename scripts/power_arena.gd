@@ -56,6 +56,13 @@ func _ready() -> void:
 	label_powers(touch, stats)
 
 
+## B both leaves a menu and casts: still held, it must not do both.
+func swallow_held() -> void:
+	super()
+	_power_was_pressed = true
+	_power2_was_pressed = true
+
+
 static func has_power(of: Dictionary, name: String) -> bool:
 	return name in of.cores
 

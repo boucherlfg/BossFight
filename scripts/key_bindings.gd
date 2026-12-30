@@ -12,16 +12,21 @@ const KEYS := {
 	"attack": [KEY_SPACE], "roll": [KEY_SHIFT], "power": [KEY_1, KEY_KP_1], "power2": [KEY_2, KEY_KP_2], "give_up": [KEY_R],
 	"menu": [KEY_ESCAPE], "skills": [KEY_K], "fullscreen": [KEY_F8],
 }
-## Controller buttons. Moving is the left stick's job, as the D-pad casts powers.
+## Controller buttons. The left stick moves too.
 const PAD := {
-	"attack": JOY_BUTTON_A, "roll": JOY_BUTTON_B, "power": JOY_BUTTON_DPAD_LEFT,
-	"power2": JOY_BUTTON_DPAD_RIGHT, "menu": JOY_BUTTON_START, "skills": JOY_BUTTON_BACK,
+	"up": JOY_BUTTON_DPAD_UP, "down": JOY_BUTTON_DPAD_DOWN, "left": JOY_BUTTON_DPAD_LEFT,
+	"right": JOY_BUTTON_DPAD_RIGHT, "attack": JOY_BUTTON_A, "power": JOY_BUTTON_X,
+	"power2": JOY_BUTTON_B, "menu": JOY_BUTTON_START, "skills": JOY_BUTTON_BACK,
 }
+## Actions on a trigger, which reads as an axis.
+const PAD_AXES := {"roll": JOY_AXIS_TRIGGER_RIGHT}
 const PAD_LABELS := {
-	"up": "left stick", "down": "left stick", "left": "left stick", "right": "left stick",
-	"attack": "A / Cross", "roll": "B / Circle", "power": "D-pad left", "power2": "D-pad right",
-	"menu": "Start", "skills": "Back / Share",
+	"up": "left stick / D-pad", "down": "left stick / D-pad", "left": "left stick / D-pad",
+	"right": "left stick / D-pad", "attack": "A / Cross", "roll": "Right trigger",
+	"power": "X / Square", "power2": "B / Circle", "menu": "Start", "skills": "Back / Share",
 }
+## How far a trigger is pulled before it counts.
+const PULLED := 0.5
 ## Stick movement smaller than this is drift.
 const DEADZONE := 0.25
 
@@ -33,6 +38,10 @@ static func is_pressed(action: String) -> bool:
 	if PAD.has(action):
 		for device in _pads():
 			if Input.is_joy_button_pressed(device, PAD[action]):
+				return true
+	if PAD_AXES.has(action):
+		for device in _pads():
+			if Input.get_joy_axis(device, PAD_AXES[action]) > PULLED:
 				return true
 	return false
 

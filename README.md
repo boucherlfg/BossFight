@@ -39,9 +39,10 @@ the door that opens. There is no way back.
 - Full screen: F8 or the icon in the bottom right corner (on iPhone, use Share,
   then "Add to Home Screen")
 
-A controller works too: left stick to move, A to attack, talk and confirm, B to
-dash or go back, D-pad left and right for the powers, Start for the menu, Back
-for the skill tree at camp and the bumpers to zoom it.
+A controller works too: left stick or D-pad to move, A to attack, talk and
+confirm, right trigger to dash, X and B for the powers (B also goes back in
+menus), Start for the menu, Back for the skill tree at camp and the bumpers to
+zoom it.
 
 On a phone or tablet, hold the device sideways. Drag on the left half to move,
 and tap the Attack, Dash and Power buttons.

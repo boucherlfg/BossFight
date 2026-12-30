@@ -85,7 +85,7 @@ func test_the_key_bindings_are_listed() -> void:
 	check(menu.keys_page.visible and not menu.main_page.visible, "bindings page")
 	check_eq(menu.binding_labels.attack.text, "Attack / Talk: Space    (controller: A / Cross)",
 		"one key")
-	check_eq(menu.binding_labels.up.text, "Move up: W / Up    (controller: left stick)",
+	check_eq(menu.binding_labels.up.text, "Move up: W / Up    (controller: left stick / D-pad)",
 		"two keys")
 	check_eq(menu.binding_labels.size(), KeyBindings.ACTIONS.size(), "all of them")
 	menu.back_button.pressed.emit()
