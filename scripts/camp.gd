@@ -278,6 +278,8 @@ func _draw_practice() -> void:
 			Art.strike(self, effect.from, progress)
 		elif effect.kind == "crit":
 			Art.crit(self, effect.from, progress)
+		elif effect.kind == "bolt":
+			Art.bolt(self, effect.from, effect.to, progress)
 		elif effect.kind in Practice.POWER_EFFECTS:
 			Art.power(self, effect.kind, effect.from, progress)
 	for number in numbers:

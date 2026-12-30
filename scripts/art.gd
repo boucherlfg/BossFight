@@ -309,6 +309,19 @@ static func strike(canvas: CanvasItem, at: Vector2, progress: float) -> void:
 	_sprite(canvas, SPARK, 3, _frame_at(progress, 3), at)
 
 
+## A decoy's blow: a ghostly orb that flies from it, trailing, and bursts on
+## what it hits.
+static func bolt(canvas: CanvasItem, from: Vector2, to: Vector2, progress: float) -> void:
+	var flight := clampf(progress / 0.7, 0.0, 1.0)
+	if progress >= 0.7:
+		strike(canvas, to, (progress - 0.7) / 0.3)
+		return
+	for i in 5:
+		var at := from.lerp(to, maxf(flight - i * 0.07, 0.0))
+		canvas.draw_circle(at, 8.0 - i * 1.3, Color(0.55, 0.9, 1.0, 0.85 - i * 0.16))
+	canvas.draw_circle(from.lerp(to, flight), 4.0, Color.WHITE)
+
+
 ## The stone idol. raise lifts its fists (0 to 1) before it strikes.
 static func guardian(canvas: CanvasItem, at: Vector2, radius: float, raise: float,
 		enraged: bool, flash: float, time: float) -> void:

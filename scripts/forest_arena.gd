@@ -612,7 +612,7 @@ func _update_spirit(delta: float) -> void:
 			_aim_spirit(ghost.pos)
 			if not is_vanished():
 				_spirit_strike(stats.spirit_damage)
-				_add_effect("strike", boss_position, boss_position)
+				_add_effect("bolt", ghost.pos + Vector2(0, -16), boss_position)
 
 
 ## A boss with more than one body picks here which one a spirit reaches.

@@ -394,6 +394,18 @@ func test_a_decoys_healing_is_shown_on_the_player() -> void:
 	arena.free()
 
 
+func test_a_decoys_blow_is_seen_to_cross_the_floor() -> void:
+	var arena := _arena("spirit")
+	arena.player_position = Vector2(200, 400)
+	arena.use_power()
+	_wait(arena, 1.05)
+	var bolts := arena.effects.filter(func(e: Dictionary) -> bool: return e.kind == "bolt")
+	check_eq(bolts.size(), 1, "one blow")
+	check_eq(bolts[0].from, Vector2(200, 384), "from the decoy")
+	check_eq(bolts[0].to, arena.boss_position, "to the boss")
+	arena.free()
+
+
 func test_kinship_only_while_a_spirit_is_out() -> void:
 	var arena := _arena("spirit", {"spirit_kinship": 3, "blade": 1})
 	_strike(arena)

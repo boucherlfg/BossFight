@@ -57,7 +57,7 @@ const NUMBER_TIME := 0.8
 const SHAKE := 6.0
 
 const EFFECT_TIME := {"whip": 0.2, "strike": 0.2, "slam": 0.45, "charge": 0.22, "boulder": 0.45, "hurt": 0.3, "crit": 0.45,
-	"burst": 0.5, "gust": 0.55, "summon": 0.6}
+	"burst": 0.5, "gust": 0.55, "summon": 0.6, "bolt": 0.3}
 
 const ATTACK_COLORS := {
 	BossBrain.Attack.SLAM: Color(1.0, 0.2, 0.2, 0.3),
@@ -667,6 +667,8 @@ func _draw_player() -> void:
 			Art.strike(self, effect.from, effect.age / EFFECT_TIME.strike)
 		elif effect.kind == "crit":
 			Art.crit(self, effect.from, effect.age / EFFECT_TIME.crit)
+		elif effect.kind == "bolt":
+			Art.bolt(self, effect.from, effect.to, effect.age / EFFECT_TIME.bolt)
 		elif effect.kind in POWER_EFFECTS:
 			Art.power(self, effect.kind, effect.from, effect.age / EFFECT_TIME[effect.kind])
 
