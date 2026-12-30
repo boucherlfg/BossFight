@@ -36,7 +36,7 @@ const LAYOUT := {
 	"stand_health": Vector2i(0, 10), "stand_damage": Vector2i(0, 11), "stand_resist": Vector2i(0, 12),
 	"vitality": Vector2i(1, 9), "armor": Vector2i(1, 10), "revive": Vector2i(1, 11),
 	"hourglass": Vector2i(1, 12), "sandglass": Vector2i(1, 13), "appraiser": Vector2i(3, 12),
-	"bandage_hits": Vector2i(2, 10), "bandage_heal": Vector2i(2, 11),
+	"bandage_hits": Vector2i(2, 10), "bandage_heal": Vector2i(2, 11), "grace": Vector2i(3, 11),
 	"ward_block": Vector2i(2, 12), "ward_chance": Vector2i(2, 13),
 	# Movement.
 	"speed": Vector2i(1, 14), "dash": Vector2i(1, 15), "reach": Vector2i(1, 16),

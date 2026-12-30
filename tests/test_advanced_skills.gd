@@ -29,6 +29,25 @@ func _hit(arena: Arena) -> int:
 	return arena.damage_dealt - before
 
 
+func test_second_wind_makes_the_player_untouchable_after_a_hit() -> void:
+	var bare := _arena({})
+	bare.hurt_player(10)
+	bare.hurt_player(10)
+	check_eq(bare.player_health.points, bare.player_health.max_points - 20, "hit twice without it")
+	bare.free()
+	var arena := _arena({"grace": 2})
+	arena.hurt_player(10)
+	arena.hurt_player(10)
+	check_eq(arena.player_health.points, arena.player_health.max_points - 10, "only once")
+	check_eq(arena.player_effects()[0].icon, "safe", "shown")
+	for i in 7:
+		arena.step(0.1, Vector2.ZERO, false)
+	check(arena.player_effects().is_empty(), "wears off after 0.6s")
+	arena.hurt_player(10)
+	check_eq(arena.player_health.points, arena.player_health.max_points - 20, "open again")
+	arena.free()
+
+
 func test_every_new_node_hangs_on_the_tree_and_can_be_bought() -> void:
 	var skills := SkillTree.new()
 	skills.essence = 10000000

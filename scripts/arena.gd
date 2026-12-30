@@ -322,6 +322,8 @@ func hurt_player(amount: int) -> void:
 		safe_time = REVIVE_SAFE_TIME
 		return
 	player_health.damage(roundi(taken))
+	# Second Wind: a moment in which nothing else can land.
+	safe_time = stats.grace
 
 
 ## With the guardian gone, walk over its core, then through the door.
@@ -652,6 +654,9 @@ func is_furious() -> bool:
 ## What is working on the player, listed like boss_effects().
 func player_effects() -> Array[Dictionary]:
 	var list: Array[Dictionary] = []
+	if safe_time > 0.0:
+		list.append({"icon": "safe", "fraction": clampf(safe_time / maxf(stats.grace, REVIVE_SAFE_TIME),
+			0.0, 1.0), "count": 0})
 	if in_last_stand():
 		list.append({"icon": "stand", "fraction": 1.0, "count": 0})
 	if boosted:

@@ -24,6 +24,7 @@ const BOSS_EFFECTS := {
 	"taunt": "Taunt: it goes for your spirit instead of you.",
 }
 const PLAYER_EFFECTS := {
+	"safe": "Untouchable: for a moment, nothing can hurt you.",
 	"stand": "Last Stand: at low health, you deal more and take less.",
 	"perfect": "Perfect Roll: your next hit deals 50% more.",
 	"wind": "Wind: after a gust, your whip reaches anywhere, weaker from afar.",
