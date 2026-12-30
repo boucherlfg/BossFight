@@ -293,6 +293,14 @@ func _add_hazard(kind: ForestBrain.Attack, at: Vector2, radius: float, windup: f
 		"windup": windup, "damage": _strength(damage), "dir": direction})
 
 
+func time_to_strike() -> float:
+	var soonest := INF
+	for hazard in hazards:
+		if _hazard_covers(hazard, player_position):
+			soonest = minf(soonest, hazard.left)
+	return soonest
+
+
 func _hazard_covers(hazard: Dictionary, point: Vector2) -> bool:
 	if hazard.kind == ForestBrain.Attack.DASH:
 		var closest := Geometry2D.get_closest_point_to_segment(point, hazard.pos, hazard.to)

@@ -206,6 +206,16 @@ func _update_boss(delta: float) -> void:
 	_focus(nearest_head(player_position))
 
 
+## Only lunges and tail slams can be dodged to the instant.
+func time_to_strike() -> float:
+	var soonest := INF
+	for head in heads:
+		if head.state == "windup" and head.attack in [SerpentHead.Strike.LUNGE,
+				SerpentHead.Strike.TAIL] and head.covers(player_position, PLAYER_RADIUS):
+			soonest = minf(soonest, head.left)
+	return soonest
+
+
 func _update_tide(delta: float) -> void:
 	if dry <= DRY[kills]:
 		return

@@ -362,6 +362,15 @@ func start_attack(slime: Dictionary, kind: String) -> void:
 	slime.attack = attack
 
 
+func time_to_strike() -> float:
+	var soonest := INF
+	for slime in slimes:
+		if not slime.attack.is_empty() and not is_dashing(slime) \
+				and covers(slime, player_position):
+			soonest = minf(soonest, slime.attack.left)
+	return soonest
+
+
 ## Whether an attack of this slime's would strike a body at this point.
 func covers(slime: Dictionary, point: Vector2) -> bool:
 	var attack: Dictionary = slime.attack

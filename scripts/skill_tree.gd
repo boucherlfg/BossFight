@@ -56,7 +56,7 @@ const SKILLS := {
 	"hourglass": {"name": "Old Man's Hourglass", "text": "+10s before\ninstant death", "max": 5, "requires": "revive"},
 	"sandglass": {"name": "Endless Sands", "text": "+15s before\ninstant death", "max": 5, "requires": "hourglass"},
 	"perfect_damage": {"name": "Perfect Dash", "text": "+60 impact damage", "max": 3, "requires": "dash"},
-	"perfect_window": {"name": "Keen Timing", "text": "+0.07s perfect window", "max": 3, "requires": "perfect_damage"},
+	"perfect_window": {"name": "Keen Timing", "text": "+0.07s to dodge late", "max": 3, "requires": "perfect_damage"},
 	"weak_damage": {"name": "Weak Point", "text": "+5 vulnerable after its attacks", "max": 3, "requires": "reach"},
 	"weak_time": {"name": "Patient Eye", "text": "+0.4s weak point", "max": 3, "requires": "weak_damage"},
 	"ember": {"name": "Ember", "text": "hits burn, then burst", "max": 1, "requires": ""},

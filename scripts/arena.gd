@@ -610,6 +610,20 @@ func _open_weak_point() -> void:
 		weak_left = stats.weak_time
 
 
+## Seconds until the next blow that would strike where the player stands.
+func time_to_strike() -> float:
+	if boss_brain.state != BossBrain.State.WINDUP \
+			or not boss_brain.hits(player_position, PLAYER_RADIUS):
+		return INF
+	return boss_brain.time_left / (BossBrain.ENRAGED_HASTE if is_furious() else 1.0)
+
+
+## Whether a dash begun now would be a perfect one: what the flashing ring shows.
+func is_dodge_window() -> bool:
+	return stats.perfect_damage > 0 and dash_charges > 0 and dash_time == 0.0 \
+		and not is_over() and time_to_strike() <= stats.perfect_window
+
+
 ## Call when an attack lands. covered_start: it would have hit where the roll began.
 func _check_perfect_roll(covered_start: bool, covered_now: bool) -> void:
 	var was_hit := covered_now and dash_time == 0.0 and safe_time == 0.0
@@ -871,6 +885,12 @@ func _draw_aftermath() -> void:
 
 
 func _draw_player() -> void:
+	if is_dodge_window():
+		# Dash now: a ring that flickers round the explorer.
+		var flicker := 0.5 + 0.5 * sin(anim_time * 30.0)
+		draw_circle(player_position, 30.0, Color(0.4, 0.95, 1.0, 0.18 + 0.14 * flicker))
+		draw_arc(player_position, 30.0 + 3.0 * flicker, 0.0, TAU, 32,
+			Color(0.6, 1.0, 1.0), 3.0)
 	var tint := Color.WHITE
 	var hurt := effect_progress("hurt")
 	if hurt >= 0.0:

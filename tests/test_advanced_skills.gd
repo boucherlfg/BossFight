@@ -231,3 +231,27 @@ func test_both_hourglasses_stack_up_to_125_extra_seconds() -> void:
 	var longest := _arena({"hourglass": 5, "sandglass": 5})
 	check_eq(longest.rage_limit, 185.0, "fully upgraded")
 	longest.free()
+
+
+func test_the_dodge_window_shows_only_when_a_dash_would_be_perfect() -> void:
+	var arena := _arena({"dash": 1, "perfect_damage": 1})
+	arena.boss_brain.state = BossBrain.State.WINDUP
+	arena.boss_brain.attack = BossBrain.Attack.SLAM
+	arena.boss_brain.origin = arena.boss_position
+	arena.boss_brain.time_left = 0.6
+	check(not arena.is_dodge_window(), "too early")
+	arena.boss_brain.time_left = 0.15
+	check(arena.is_dodge_window(), "now")
+	arena.player_position = Vector2(60, 100)
+	check(not arena.is_dodge_window(), "nothing coming here")
+	arena.player_position = Vector2(440, 290)
+	arena.dash_charges = 0
+	check(not arena.is_dodge_window(), "no dash to make")
+	arena.free()
+	var plain := _arena({"dash": 1})
+	plain.boss_brain.state = BossBrain.State.WINDUP
+	plain.boss_brain.attack = BossBrain.Attack.SLAM
+	plain.boss_brain.origin = plain.boss_position
+	plain.boss_brain.time_left = 0.1
+	check(not plain.is_dodge_window(), "only with Perfect Dash")
+	plain.free()

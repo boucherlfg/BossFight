@@ -114,6 +114,11 @@ func step(delta: float, direction: Vector2, attacking: bool, dashing: bool = fal
 	_show_powers()
 
 
+## Nothing is about to land while the boss is stunned.
+func is_dodge_window() -> bool:
+	return stun_time <= 0.0 and super()
+
+
 ## The gust puts a bow in the player's hands for as long as its shots last.
 func holds_bow() -> bool:
 	return wind_shots > 0
