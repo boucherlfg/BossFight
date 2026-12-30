@@ -47,6 +47,11 @@ const ICONS := {
 	"stand": preload("res://assets/icon_stand.png"),
 	"perfect": preload("res://assets/icon_perfect.png"),
 	"possessed": preload("res://assets/icon_possessed.png"),
+	"bleed": preload("res://assets/icon_bleed.png"),
+	"shield": preload("res://assets/icon_shield.png"),
+	"grudge": preload("res://assets/icon_grudge.png"),
+	"patient": preload("res://assets/icon_patient.png"),
+	"tailwind": preload("res://assets/icon_tailwind.png"),
 }
 const ICON_SIZE := 42.0
 const FOREST_ARENA := preload("res://assets/forest_arena.png")

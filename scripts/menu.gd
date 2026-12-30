@@ -22,6 +22,7 @@ const BOSS_EFFECTS := {
 	"stun": "Stun: prevents any action for some time.",
 	"trail": "Fire trail: it burns in the flames your dash leaves.",
 	"taunt": "Distracted: the boss's attack is diverted from you.",
+	"bleed": "Bleed: damage over time from a critical hit.",
 }
 const PLAYER_EFFECTS := {
 	"safe": "Untouchable: for a moment, nothing can hurt you.",
@@ -30,6 +31,10 @@ const PLAYER_EFFECTS := {
 	"perfect": "Perfect Dash: your next hit deals 50% more.",
 	"wind": "Wind: after a gust, a few shots reach anywhere, weaker from afar.",
 	"possessed": "Possessed: your controls are reversed.",
+	"shield": "Stone Skin: each shield blocks one hit.",
+	"grudge": "Grudge: more damage after being hit.",
+	"patient": "Patient: your next hit is much stronger.",
+	"tailwind": "Tailwind: faster after a dash.",
 }
 const RESET_TEXT := "Reset progression"
 const CONFIRM_TEXT := "Erase everything? Tap again"
@@ -119,7 +124,8 @@ func _init() -> void:
 		column.position = Vector2(20 + 236 * i, 66)
 		column.size = Vector2(224, 400)
 		column.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		column.add_theme_font_size_override("font_size", 14)
+		column.add_theme_font_size_override("font_size", 13)
+		column.add_theme_constant_override("line_spacing", 0)
 		stats_page.add_child(column)
 		stat_labels.append(column)
 	stats_back_button = _add_button(stats_page, "Back", Rect2(360, 478, 240, 50))
@@ -200,6 +206,18 @@ static func stat_columns(tree: SkillTree) -> Array:
 		"Combo: " + ("+%d%% per hit, up to %d" % [roundi(stats.combo_step * 100), stats.combo_max]
 			if stats.combo_step > 0.0 else "none"),
 		"Combo lasts: %.1f s" % stats.combo_window,
+		"Double lash: " + ("%d%% for %d more" % [roundi(stats.double_chance * 100),
+			stats.extra_strikes] if stats.double_chance > 0.0 else "none"),
+		"Bleed: " + ("%d a second for %d s" % [stats.bleed_dps, stats.bleed_time]
+			if stats.bleed_dps > 0 else "none"),
+		"Open wound: " + ("+%d%% taken" % roundi(
+			stats.crit_stacks * Arena.VULNERABLE_STACK * 100) if stats.crit_stacks > 0 else "none"),
+		"Finisher: " + ("+%d%% under %d%%" % [roundi(stats.finisher_bonus * 100),
+			roundi(stats.finisher_under * 100)] if stats.finisher_bonus > 0.0 else "none"),
+		"Patient strike: " + ("+%d%%" % roundi(stats.patient_bonus * 100)
+			if stats.patient_bonus > 0.0 else "none"),
+		"Grudge: " + ("+%d%%" % roundi(stats.grudge_bonus * 100)
+			if stats.grudge_bonus > 0.0 else "none"),
 		"Weak point: " + ("+%d%% for %.1f s" % [
 			roundi(stats.weak_stacks * Arena.VULNERABLE_STACK * 100), stats.weak_time]
 			if stats.weak_stacks > 0 else "none"),
@@ -218,8 +236,13 @@ static func stat_columns(tree: SkillTree) -> Array:
 		"Last stand: " + ("under %d%% health,\n  x%.2f damage, -%d%% taken" % [
 			roundi(stats.stand_health * 100), stats.stand_damage, roundi(stats.stand_resist * 100)]
 			if stats.stand_health > 0.0 else "none"),
+		"Stone shields: " + ("%d, every %d s" % [stats.shields, stats.shield_recharge]
+			if stats.shields > 0 else "none"),
+		"Blood price: " + ("%d per critical" % stats.crit_heal if stats.crit_heal > 0 else "none"),
 		"Extra time: %d s" % stats.extra_time,
-		"", "MOVEMENT", "Speed: %d" % stats.speed]
+		"", "MOVEMENT", "Speed: %d" % stats.speed,
+		"Shoves resisted: %d%%" % roundi(stats.footing * 100),
+		"Speed after a dash: +%d%%" % roundi(stats.tailwind * 100)]
 	if stats.dash:
 		survival.append_array(["Dash charges: %d" % stats.dash_charges,
 			"Dash cooldown: %.1f s" % stats.dash_cooldown,
@@ -278,7 +301,7 @@ func _add_effects(title: String, list: Dictionary, x: float) -> void:
 	effects_page.add_child(heading)
 	var names: Array = list.keys()
 	for i in names.size():
-		var row := 98.0 + 43.0 * i
+		var row := 94.0 + 38.0 * i
 		var icon := TextureRect.new()
 		icon.texture = Art.ICONS[names[i]]
 		icon.position = Vector2(x, row)
@@ -288,7 +311,7 @@ func _add_effects(title: String, list: Dictionary, x: float) -> void:
 		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		line.add_theme_font_size_override("font_size", 15)
 		line.position = Vector2(x + 46, row - 4)
-		line.size = Vector2(384, 44)
+		line.size = Vector2(384, 38)
 		effects_page.add_child(line)
 		effect_labels[names[i]] = line
 

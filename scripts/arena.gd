@@ -54,6 +54,14 @@ const VULNERABLE_STACK := 0.05
 ## The guardian's charge throws the player aside.
 const CHARGE_KNOCK_SPEED := 750.0
 const CHARGE_KNOCK_TIME := 0.18
+## Bleeding and the wound a critical opens.
+const BLEED_TICK := 0.5
+const WOUND_TIME := 3.0
+## A stone shield spent leaves at least this long a moment of safety.
+const SHIELD_SAFE_TIME := 0.5
+const PATIENCE := 2.0
+const GRUDGE_TIME := 4.0
+const TAILWIND_TIME := 1.5
 ## How long a damage number floats.
 const NUMBER_TIME := 0.8
 ## How far, in pixels, the view jolts when the player is hurt.
@@ -131,6 +139,16 @@ var numbers: Array[Dictionary] = []
 ## A shove, and how long it still carries the player.
 var knock := Vector2.ZERO
 var knock_left := 0.0
+var bleed_left := 0.0
+var _bleed_wait := 0.0
+var wound_left := 0.0
+## Stone shields in hand, and the time left before the next comes back.
+var shields := 0
+var shield_wait := 0.0
+## How long since the last swing.
+var patience := 0.0
+var grudge_left := 0.0
+var tailwind_left := 0.0
 ## The blow being dealt is a critical one.
 var _critical := false
 var anim_time: float
@@ -173,6 +191,14 @@ func reset() -> void:
 	numbers.clear()
 	_critical = false
 	knock_left = 0.0
+	bleed_left = 0.0
+	_bleed_wait = 0.0
+	wound_left = 0.0
+	shields = stats.shields
+	shield_wait = 0.0
+	patience = 0.0
+	grudge_left = 0.0
+	tailwind_left = 0.0
 	touch.ready_fraction = 1.0
 	touch.dash_fraction = 1.0
 	touch.power_fraction = 1.0
@@ -273,6 +299,12 @@ func step(delta: float, direction: Vector2, attacking: bool, dashing: bool = fal
 	if combo_left == 0.0:
 		combo = 0
 	safe_time = maxf(safe_time - delta, 0.0)
+	wound_left = maxf(wound_left - delta, 0.0)
+	grudge_left = maxf(grudge_left - delta, 0.0)
+	tailwind_left = maxf(tailwind_left - delta, 0.0)
+	patience += delta
+	_recharge_shield(delta)
+	_update_bleed(delta)
 
 	_move_player(delta, direction, dashing)
 	_carry_knock(delta)
@@ -289,9 +321,34 @@ func step(delta: float, direction: Vector2, attacking: bool, dashing: bool = fal
 	queue_redraw()
 
 
+func _recharge_shield(delta: float) -> void:
+	if shields >= stats.shields:
+		return
+	shield_wait -= delta
+	if shield_wait <= 0.0:
+		shields += 1
+		shield_wait = stats.shield_recharge
+
+
+func _update_bleed(delta: float) -> void:
+	if bleed_left <= 0.0 or is_over():
+		return
+	bleed_left -= delta
+	_bleed_wait -= delta
+	if _bleed_wait <= 0.0:
+		_bleed_wait += BLEED_TICK
+		if not is_vanished():
+			_damage_boss(roundi(stats.bleed_dps * BLEED_TICK))
+
+
+## Only the forest and beyond have bosses that slip out of reach.
+func is_vanished() -> bool:
+	return false
+
+
 ## Throws the player that way for a moment, on top of their own steps.
 func knock_back(velocity: Vector2, time: float) -> void:
-	knock = velocity
+	knock = velocity * (1.0 - stats.footing)
 	knock_left = time
 
 
@@ -354,7 +411,17 @@ func hurt_player(amount: int) -> void:
 		_add_effect("strike", player_position, player_position)
 	if roundi(taken) == 0:
 		return
+	# A stone shield takes the whole blow.
+	if shields > 0:
+		if shields == stats.shields:
+			shield_wait = stats.shield_recharge
+		shields -= 1
+		safe_time = maxf(stats.grace, SHIELD_SAFE_TIME)
+		_add_effect("strike", player_position, player_position)
+		return
 	_add_effect("hurt", player_position, player_position)
+	if stats.grudge_bonus > 0.0:
+		grudge_left = GRUDGE_TIME
 	# A revive steps in before the blow lands, so no death is announced.
 	if roundi(taken) >= player_health.points and revives_left > 0:
 		revives_left -= 1
@@ -425,11 +492,15 @@ func _move_player(delta: float, direction: Vector2, dashing: bool) -> void:
 		_dash_direction = direction.normalized()
 
 	var velocity: Vector2 = direction.limit_length(1.0) * stats.speed
+	if tailwind_left > 0.0:
+		velocity *= 1.0 + stats.tailwind
 	var rolling := dash_time > 0.0
 	var start := player_position
 	if rolling:
 		velocity = _dash_direction * stats.speed * DASH_SPEED_FACTOR
 		dash_time = maxf(dash_time - delta, 0.0)
+		if dash_time == 0.0 and stats.tailwind > 0.0:
+			tailwind_left = TAILWIND_TIME
 	player_position = _clamp_to_arena(player_position + velocity * delta, PLAYER_RADIUS)
 	if rolling:
 		_roll_into_boss(start)
@@ -458,7 +529,16 @@ func _hit_boss(base: float) -> void:
 	var damage: float = base * (1.0 + stats.combo_step * combo)
 	if in_last_stand():
 		damage *= stats.stand_damage
+	if grudge_left > 0.0:
+		damage *= 1.0 + stats.grudge_bonus
+	if stats.finisher_bonus > 0.0 and boss_health.ratio() <= stats.finisher_under:
+		damage *= 1.0 + stats.finisher_bonus
+	if patience >= PATIENCE:
+		damage *= 1.0 + stats.patient_bonus
+	patience = 0.0
+	var critical := false
 	if rng.randf() < stats.crit_chance:
+		critical = true
 		damage *= stats.crit_multiplier
 		bonus_relics += stats.crit_relics
 		crits += 1
@@ -472,7 +552,25 @@ func _hit_boss(base: float) -> void:
 	combo_left = stats.combo_window
 	# One relic at combo 3, two at combo 4 and so on, per level.
 	bonus_relics += stats.combo_relics * maxi(combo - 2, 0)
+	var struck_form := boss_health
 	_damage_boss(roundi(damage))
+	# A double lash, unless the blow just changed what is being fought.
+	if stats.double_chance > 0.0 and rng.randf() < stats.double_chance:
+		for i in stats.extra_strikes:
+			if boss_health != struck_form:
+				break
+			_damage_boss(roundi(damage))
+			_add_effect("strike", boss_position, boss_position)
+	if critical:
+		if stats.bleed_dps > 0:
+			if bleed_left <= 0.0:
+				_bleed_wait = BLEED_TICK
+			bleed_left = stats.bleed_time
+		if stats.crit_stacks > 0:
+			wound_left = WOUND_TIME
+		if stats.crit_heal > 0 and not player_health.is_dead():
+			player_health.points = mini(
+				player_health.points + stats.crit_heal, player_health.max_points)
 	if stats.bandage_every > 0:
 		bandage_count += 1
 		if bandage_count >= stats.bandage_every:
@@ -721,17 +819,21 @@ func boss_effects() -> Array[Dictionary]:
 			"count": vulnerable_stacks()})
 	if is_furious():
 		list.append({"icon": "fury", "fraction": 1.0, "count": 0})
+	if bleed_left > 0.0:
+		list.append({"icon": "bleed", "fraction": bleed_left / stats.bleed_time, "count": 0})
 	return list
 
 
 ## Stacks from every source add up.
 func vulnerable_stacks() -> int:
-	return stats.weak_stacks if weak_left > 0.0 else 0
+	return (stats.weak_stacks if weak_left > 0.0 else 0) \
+		+ (stats.crit_stacks if wound_left > 0.0 else 0)
 
 
 ## The time left on whatever keeps the boss vulnerable longest.
 func vulnerable_fraction() -> float:
-	return weak_left / stats.weak_time if weak_left > 0.0 else 0.0
+	var weak: float = weak_left / stats.weak_time if weak_left > 0.0 else 0.0
+	return maxf(weak, wound_left / WOUND_TIME if stats.crit_stacks > 0 else 0.0)
 
 
 ## Below half health the boss is faster.
@@ -751,6 +853,14 @@ func player_effects() -> Array[Dictionary]:
 		list.append({"icon": "stand", "fraction": 1.0, "count": 0})
 	if boosted:
 		list.append({"icon": "perfect", "fraction": 1.0, "count": 0})
+	if shields > 0:
+		list.append({"icon": "shield", "fraction": 1.0, "count": shields})
+	if grudge_left > 0.0:
+		list.append({"icon": "grudge", "fraction": grudge_left / GRUDGE_TIME, "count": 0})
+	if stats.patient_bonus > 0.0 and patience >= PATIENCE:
+		list.append({"icon": "patient", "fraction": 1.0, "count": 0})
+	if tailwind_left > 0.0:
+		list.append({"icon": "tailwind", "fraction": tailwind_left / TAILWIND_TIME, "count": 0})
 	return list
 
 

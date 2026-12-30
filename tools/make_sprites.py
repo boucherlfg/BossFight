@@ -857,6 +857,52 @@ def icon_possessed():
     return ability_icon(draw)
 
 
+def icon_bleed():
+    """Drops of blood."""
+    def draw(d):
+        for x, y in ((1, 3), (6, 1), (5, 6)):
+            d.polygon([(x + 1, y), (x + 3, y + 3), (x + 2, y + 4), (x, y + 4), (x - 1, y + 3)],
+                      fill=(214, 40, 48, 255))
+            d.point([(x, y + 3)], fill=(255, 170, 170, 255))
+    return ability_icon(draw)
+
+
+def icon_shield():
+    """A slab of carved stone."""
+    def draw(d):
+        d.polygon([(1, 1), (9, 1), (9, 6), (5, 10), (1, 6)], fill=(150, 150, 156, 255), outline=INK)
+        d.line([(5, 3), (5, 8)], fill=(210, 210, 216, 255))
+        d.line([(3, 4), (7, 4)], fill=(210, 210, 216, 255))
+    return ability_icon(draw)
+
+
+def icon_grudge():
+    """A scowl."""
+    def draw(d):
+        d.ellipse([1, 1, 9, 9], fill=(232, 120, 60, 255), outline=INK)
+        d.line([(3, 3), (4, 4)], fill=INK)
+        d.line([(7, 3), (6, 4)], fill=INK)
+        d.point([(3, 5), (7, 5)], fill=INK)
+        d.line([(3, 8), (4, 7), (6, 7), (7, 8)], fill=INK)
+    return ability_icon(draw)
+
+
+def icon_patient():
+    """An hourglass."""
+    def draw(d):
+        d.polygon([(2, 1), (8, 1), (5, 5)], fill=(240, 210, 120, 255), outline=INK)
+        d.polygon([(5, 5), (8, 9), (2, 9)], fill=(240, 210, 120, 255), outline=INK)
+    return ability_icon(draw)
+
+
+def icon_tailwind():
+    """Two chevrons rushing on."""
+    def draw(d):
+        for x in (1, 5):
+            d.line([(x, 2), (x + 3, 5), (x, 8)], fill=(170, 236, 200, 255), width=2)
+    return ability_icon(draw)
+
+
 def burst():
     """Ember's burst: a ball of fire that opens into a ring."""
     frames = []
@@ -1204,7 +1250,9 @@ SPRITES = {
     "vignette": vignette,
     "icon_fury": icon_fury, "icon_resist": icon_resist, "icon_safe": icon_safe, "icon_trail": icon_trail,
     "icon_taunt": icon_taunt, "icon_stand": icon_stand, "icon_perfect": icon_perfect,
-    "icon_possessed": icon_possessed, "burst": burst, "gust": gust, "summon": summon,
+    "icon_possessed": icon_possessed, "burst": burst,
+    "icon_bleed": icon_bleed, "icon_shield": icon_shield, "icon_grudge": icon_grudge,
+    "icon_patient": icon_patient, "icon_tailwind": icon_tailwind, "gust": gust, "summon": summon,
     "icon_weak": icon_weak, "icon_stun": icon_stun, "icon_combo": icon_combo,
     "relic": relic, "core_icon": core_icon,
     "crit": crit,

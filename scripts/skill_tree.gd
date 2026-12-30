@@ -13,6 +13,22 @@ const SKILLS := {
 	"momentum": {"name": "Running Lash", "text": "+8 damage", "max": 3, "requires": "speed"},
 	"knots": {"name": "Knotted Leather", "text": "+8 damage", "max": 3, "requires": "armor"},
 	"gilded": {"name": "Cornered Fury", "text": "+10% damage", "max": 5, "requires": "stand_resist"},
+	"double_chance": {"name": "Double Lash", "text": "+10% chance to\nstrike twice", "max": 5, "requires": "blade"},
+	"double_strikes": {"name": "Flurry", "text": "a double lash strikes\n1 more time", "max": 3, "requires": "double_chance"},
+	"bleed_damage": {"name": "Bleeding Edge", "text": "criticals bleed\n+4 damage a second", "max": 5, "requires": "crit_chance"},
+	"bleed_time": {"name": "Deep Cuts", "text": "bleeding lasts\n1 s longer", "max": 5, "requires": "bleed_damage"},
+	"crit_vulnerable": {"name": "Open Wound", "text": "criticals add 2\nvulnerable stacks", "max": 4, "requires": "crit_chance"},
+	"finisher_damage": {"name": "Finisher", "text": "", "max": 5, "requires": "blade"},
+	"finisher_threshold": {"name": "Headsman", "text": "finisher starts at\n10% more health", "max": 5, "requires": "finisher_damage"},
+	"patient": {"name": "Patient Strike", "text": "+50% on a hit after\n2 s without attacking", "max": 3, "requires": "haste"},
+	"stone_recharge": {"name": "Stone Skin", "text": "", "max": 5, "requires": "armor"},
+	"stone_stacks": {"name": "Layered Stone", "text": "+1 stone shield", "max": 3, "requires": "stone_recharge"},
+	"blood_price": {"name": "Blood Price", "text": "criticals heal\n2 more health", "max": 5, "requires": "bandage_heal"},
+	"grudge": {"name": "Grudge", "text": "+15% damage for 4 s\nafter being hit", "max": 3, "requires": "stand_health"},
+	"sure_footing": {"name": "Sure Footing", "text": "shoves, waves and pulls\nmove you 25% less", "max": 3, "requires": "speed"},
+	"tailwind": {"name": "Tailwind", "text": "+20% speed for 1.5 s\nafter a dash", "max": 3, "requires": "dash"},
+	# Of use only once there is a power, and priced as if further down.
+	"attunement": {"name": "Attunement", "text": "powers recharge\n8% faster", "max": 5, "requires": "", "needs_power": true, "depth": 2},
 	"appraiser": {"name": "Appraiser", "text": "+25% {relic}", "max": 5, "requires": "revive"},
 	"crit_relics": {"name": "Lucky Find", "text": "+3 {relic} per critical", "max": 5, "requires": "crit_power"},
 	"combo_relics": {"name": "Combo Bounty", "text": "+1 {relic} per combo from 3", "max": 5, "requires": "combo_power"},
@@ -97,7 +113,7 @@ func level(id: String) -> int:
 
 
 func depth(id: String) -> int:
-	var steps := CORE_DEPTH if SKILLS[id].has("core") else 0
+	var steps: int = CORE_DEPTH if SKILLS[id].has("core") else SKILLS[id].get("depth", 0)
 	# Counts the skills above this one.
 	var parent: String = SKILLS[id].requires
 	while parent != "":
@@ -142,6 +158,8 @@ func is_maxed(id: String) -> bool:
 func is_available(id: String) -> bool:
 	if CORES.has(id):
 		return chosen().has(id) or cores() > 0
+	if SKILLS[id].has("needs_power"):
+		return not chosen().is_empty()
 	return not SKILLS[id].has("core") or chosen().has(SKILLS[id].core)
 
 
@@ -201,6 +219,11 @@ func description(id: String) -> String:
 		if owned_hits > 0 and not is_maxed(id):
 			text += " (next %d)" % (12 - 2 * owned_hits)
 		return text
+	if id == "finisher_damage":
+		return "+%d%% damage to a boss\nunder %d%% health" % [
+			20 * maxi(level(id), 1), 25 + 10 * level("finisher_threshold")]
+	if id == "stone_recharge":
+		return "A shield blocks a hit,\nback after %d s" % (20 - 3 * (maxi(level(id), 1) - 1))
 	if id != "stand_health":
 		return SKILLS[id].text
 	var owned := level(id)
@@ -212,12 +235,16 @@ func description(id: String) -> String:
 		roundi((numbers.stand_damage - 1.0) * 100), roundi(numbers.stand_resist * 100)]
 
 
+## The share of each power's recharge that is left.
+func _attuned() -> float:
+	return 1.0 - 0.08 * level("attunement")
+
+
 ## Chance for the Sacred Ward to trigger: none until it is bought.
 func _ward_chance() -> float:
 	return 0.15 + 0.1 * level("ward_chance") if level("ward_block") > 0 else 0.0
 
 
-## Player stats with every bought upgrade applied.
 ## Flat upgrades add up, then the percentages raise the lot.
 func _damage() -> int:
 	var flat := 6 + 10 * level("blade") + 12 * level("razor") \
@@ -225,6 +252,7 @@ func _damage() -> int:
 	return roundi(flat * (1.0 + 0.1 * (level("heavy") + level("gilded"))))
 
 
+## Player stats with every bought upgrade applied.
 func stats() -> Dictionary:
 	return {
 		"damage": _damage(),
@@ -258,6 +286,20 @@ func stats() -> Dictionary:
 		"perfect_window": 0.2 + 0.07 * level("perfect_window"),
 		"weak_stacks": 5 * level("weak_damage"),
 		"weak_time": 0.8 + 0.4 * level("weak_time"),
+		"double_chance": 0.1 * level("double_chance"),
+		"extra_strikes": 1 + level("double_strikes"),
+		"bleed_dps": 4 * level("bleed_damage"),
+		"bleed_time": 3.0 + level("bleed_time"),
+		"crit_stacks": 2 * level("crit_vulnerable"),
+		"finisher_bonus": 0.2 * level("finisher_damage"),
+		"finisher_under": 0.25 + 0.1 * level("finisher_threshold"),
+		"patient_bonus": 0.5 * level("patient"),
+		"shields": 1 + level("stone_stacks") if level("stone_recharge") > 0 else 0,
+		"shield_recharge": 20.0 - 3.0 * (maxi(level("stone_recharge"), 1) - 1),
+		"crit_heal": 2 * level("blood_price"),
+		"grudge_bonus": 0.15 * level("grudge"),
+		"footing": 0.25 * level("sure_footing"),
+		"tailwind": 0.2 * level("tailwind"),
 		"core": core,
 		"cores": chosen(),
 		"burn_dps": 1 + level("ember_burn"),
@@ -275,9 +317,9 @@ func stats() -> Dictionary:
 		"cauterize": 2 * level("ember_cauterize"),
 		"kindling": level("ember_kindling"),
 		"exposed_stacks": 4 * level("gale_exposed"),
-		"burst_cooldown": 12.0 - 2.0 * level("ember_quick"),
-		"gust_cooldown": 20.0 - 3.0 * level("gale_squall"),
-		"spirit_cooldown": 24.0 - 4.0 * level("spirit_quick"),
+		"burst_cooldown": (12.0 - 2.0 * level("ember_quick")) * _attuned(),
+		"gust_cooldown": (20.0 - 3.0 * level("gale_squall")) * _attuned(),
+		"spirit_cooldown": (24.0 - 4.0 * level("spirit_quick")) * _attuned(),
 		"storm_heal": 0.03 * level("gale_eye"),
 		"falloff": 0.6 - 0.2 * level("gale_sharp"),
 		"spirit_interval": 1.0 / (1.0 + 0.25 * level("spirit_pace")),

@@ -245,16 +245,18 @@ func _shove(travel: float, arena: Node2D) -> void:
 	if ahead > WAVE_FRONT or ahead < -WAVE_FRONT - travel \
 			or absf(player.y - at.y) <= WAVE_GAP / 2 or arena.dash_time > 0.0:
 		return
+	# Sure footing gives ground more slowly, letting the wave pass over.
+	var carried := Vector2(wave_x + wave_dir * WAVE_FRONT, player.y)
 	arena.player_position = arena._clamp_to_arena(
-		Vector2(wave_x + wave_dir * WAVE_FRONT, player.y), arena.PLAYER_RADIUS)
+		player.lerp(carried, 1.0 - arena.stats.footing), arena.PLAYER_RADIUS)
 	if not soaked:
 		soaked = true
 		arena.hurt_player(arena._strength(WAVE_DAMAGE))
 
 
 func _pull(delta: float, arena: Node2D) -> void:
-	arena.player_position = arena._clamp_to_arena(
-		arena.player_position.move_toward(pos, PULL_SPEED * delta), arena.PLAYER_RADIUS)
+	arena.player_position = arena._clamp_to_arena(arena.player_position.move_toward(
+		pos, PULL_SPEED * (1.0 - arena.stats.footing) * delta), arena.PLAYER_RADIUS)
 	# Decoys are dragged in and bitten too.
 	for ghost: Dictionary in arena.spirits:
 		ghost.pos = arena._clamp_to_arena(ghost.pos.move_toward(pos, PULL_SPEED * delta),
