@@ -6,7 +6,7 @@ extends RefCounted
 const SKILLS := {
 	"blade": {"name": "Barbed Whip", "text": "+10 damage", "max": 8, "requires": ""},
 	"haste": {"name": "Quick Wrist", "text": "cooldown -20%", "max": 3, "requires": "blade"},
-	"greed": {"name": "Treasure Hunter", "text": "+25% {relic}", "max": 2, "requires": "haste"},
+	"greed": {"name": "Treasure Hunter", "text": "+3 {relic} per hit", "max": 2, "requires": "haste"},
 	"razor": {"name": "Razor Whip", "text": "+12 damage", "max": 3, "requires": "greed"},
 	"frenzy": {"name": "Frenzy", "text": "cooldown -15%", "max": 3, "requires": "razor"},
 	"heavy": {"name": "Heavy Handle", "text": "+10% damage", "max": 5, "requires": "frenzy"},
@@ -29,7 +29,7 @@ const SKILLS := {
 	"tailwind": {"name": "Tailwind", "text": "+20% speed for 1.5 s\nafter a dash", "max": 3, "requires": "dash"},
 	# Of use only once there is a power, and priced as if further down.
 	"attunement": {"name": "Attunement", "text": "powers recharge\n8% faster", "max": 5, "requires": "", "needs_power": true, "depth": 2},
-	"appraiser": {"name": "Appraiser", "text": "+25% {relic}", "max": 5, "requires": "revive"},
+	"appraiser": {"name": "Appraiser", "text": "+5 {relic} per hit", "max": 5, "requires": "revive"},
 	"crit_relics": {"name": "Lucky Find", "text": "+3 {relic} per critical", "max": 5, "requires": "crit_power"},
 	"combo_relics": {"name": "Combo Bounty", "text": "+1 {relic} per combo from 3", "max": 5, "requires": "combo_power"},
 	"vitality": {"name": "Jungle Grit", "text": "+40 health", "max": 8, "requires": ""},
@@ -250,16 +250,11 @@ func buy(id: String) -> bool:
 
 
 ## Adds the essence earned by a fight and returns it. The bonus, collected
-## during the fight, is not multiplied.
+## during the fight, comes on top of one relic per point of damage.
 func reward(damage_dealt: int, bonus: int = 0) -> int:
-	var earned := roundi(damage_dealt * relic_share()) + bonus
+	var earned := damage_dealt + bonus
 	essence += earned
 	return earned
-
-
-## Relics earned per point of damage.
-func relic_share() -> float:
-	return 1.0 + 0.25 * (level("greed") + level("appraiser"))
 
 
 ## What a skill's button says it does. Most are fixed; Perfect Roll, Bandage and
@@ -322,6 +317,7 @@ func stats() -> Dictionary:
 		"dash_charges": 1 + level("dash_charges"),
 		"dash_damage": 8 * level("dash_damage"),
 		"range": 40.0 + 25.0 * level("reach"),
+		"hit_relics": 3 * level("greed") + 5 * level("appraiser"),
 		"crit_relics": 3 * level("crit_relics"),
 		"combo_relics": level("combo_relics"),
 		"crit_chance": 0.05 * level("crit_chance"),

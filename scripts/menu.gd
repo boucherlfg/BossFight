@@ -368,7 +368,7 @@ static func stat_columns(tree: SkillTree) -> Array:
 			if stats.weak_stacks > 0 else "none"),
 		"Perfect dash blast: " + (str(stats.perfect_damage) if stats.perfect_damage > 0 else "none"),
 		"Perfect dash window: %.2f s" % stats.perfect_window,
-		"", "Relics per damage: %d%%" % roundi(tree.relic_share() * 100),
+		"", "Relics per hit: +%d" % stats.hit_relics,
 		"Relics per critical: +%d" % stats.crit_relics,
 		"Relics per combo: +%d" % stats.combo_relics]
 	var survival: Array = ["SURVIVAL", "Health: %d" % stats.health,

@@ -25,9 +25,8 @@ func test_child_skills_are_locked_until_parent_is_bought() -> void:
 func test_reward_turns_damage_into_essence() -> void:
 	var skills := SkillTree.new()
 	check_eq(skills.reward(200), 200, "one to one")
-	skills.levels["greed"] = 2
-	check_eq(skills.reward(200), 300, "with greed")
-	check_eq(skills.essence, 500, "total")
+	check_eq(skills.reward(200, 40), 240, "with what was collected on the way")
+	check_eq(skills.essence, 440, "total")
 
 
 func test_every_requirement_exists() -> void:

@@ -164,7 +164,7 @@ func test_the_stats_page_shows_what_the_player_has_now() -> void:
 	game.skill_tree.choose_core("spirit")
 	game.menu.stats_button.pressed.emit()
 	check(game.menu.stat_labels[0].text.contains("Damage: 26"), "upgraded")
-	check(game.menu.stat_labels[0].text.contains("Relics per damage: 125%"), "economy")
+	check(game.menu.stat_labels[0].text.contains("Relics per hit: +3"), "economy")
 	check(game.menu.stat_labels[1].text.contains("Health: 110"), "health")
 	check(game.menu.stat_labels[2].text.contains("Heals 20% of their damage"), "power")
 	_done(game)

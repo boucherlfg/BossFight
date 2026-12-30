@@ -551,6 +551,7 @@ func _hit_boss(base: float) -> void:
 	if patience >= PATIENCE:
 		damage *= 1.0 + stats.patient_bonus
 	patience = 0.0
+	bonus_relics += stats.hit_relics
 	var critical := false
 	if rng.randf() < stats.crit_chance:
 		critical = true

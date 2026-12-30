@@ -206,10 +206,23 @@ func test_each_combo_from_three_earns_one_more_relic() -> void:
 	arena.free()
 
 
-func test_bonus_relics_add_to_the_reward_unmultiplied() -> void:
+func test_the_cash_upgrades_pay_a_fixed_sum_per_hit() -> void:
 	var skills := SkillTree.new()
 	skills.levels = {"greed": 2, "appraiser": 2}
-	check_eq(skills.reward(100, 30), 230, "doubled damage plus bonus")
+	check_eq(skills.stats().hit_relics, 16, "3 a level and 5 a level")
+	var arena := Arena.new()
+	arena.stats = skills.stats()
+	tree.root.add_child(arena)
+	referee(arena)
+	arena.set_process(false)
+	arena.player_position = arena.boss_position + Vector2(-60, 0)
+	arena.step(0.01, Vector2.ZERO, true)
+	check_eq(arena.bonus_relics, 16, "one hit")
+	arena.attack_cooldown = 0.0
+	arena.step(0.01, Vector2.ZERO, true)
+	check_eq(arena.bonus_relics, 32, "and another")
+	arena.free()
+	check_eq(skills.reward(100, 32), 132, "no percentage on top")
 
 
 func test_both_hourglasses_stack_up_to_125_extra_seconds() -> void:
