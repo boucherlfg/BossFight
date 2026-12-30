@@ -5,6 +5,7 @@ extends Node2D
 signal shop_requested
 signal temple_entered
 
+const Sound := preload("res://scripts/sound.gd")
 const KeyBindings := preload("res://scripts/key_bindings.gd")
 const Art := preload("res://scripts/art.gd")
 const TouchControls := preload("res://scripts/touch_controls.gd")
@@ -93,6 +94,8 @@ func _ready() -> void:
 func set_stats(new_stats: Dictionary) -> void:
 	stats = new_stats
 	practice.stats = stats.duplicate()
+	practice.footing_sound = "step_planks" if drowned else \
+		"step_stone" if cave else "step_leaves"
 	practice.reset()
 	numbers.clear()
 	_counted = 0
@@ -131,6 +134,15 @@ func _on_land(point: Vector2) -> Vector2:
 	var best := point.clamp(DOCK_WALK.position, DOCK_WALK.end)
 	var other := point.clamp(LANDING_WALK.position, LANDING_WALK.end)
 	return best if best.distance_to(point) <= other.distance_to(point) else other
+
+
+## The same air as the fight beyond.
+func sound_loops() -> Array[String]:
+	if drowned:
+		return ["amb_waves"]
+	if cave:
+		return ["amb_cave"]
+	return ["amb_wind" if forest else "amb_jungle"]
 
 
 func lore() -> String:

@@ -45,6 +45,14 @@ const LANTERN_CORNERS: Array[Vector2] = [
 ]
 const GALE_LANTERN_REACH := 250.0
 
+## The warning each attack gives as it begins. The dash warns at every pass, and
+## the lantern is heard in the dark it brings.
+const CAST_SOUNDS := {ForestBrain.Attack.ROOTS: "warn_roots",
+	ForestBrain.Attack.SWEEP: "warn_sweep", ForestBrain.Attack.SEEDS: "warn_seeds",
+	ForestBrain.Attack.GRAB: "warn_grab", ForestBrain.Attack.POSSESS: "warn_possess"}
+const STRIKE_SOUNDS := {ForestBrain.Attack.ROOTS: "tree_roots",
+	ForestBrain.Attack.SWEEP: "tree_sweep", ForestBrain.Attack.SEEDS: "tree_seeds",
+	ForestBrain.Attack.GRAB: "ghost_grab", ForestBrain.Attack.DASH: "ghost_dash"}
 var pattern: ForestBrain
 var ghost_phase: bool
 ## Telegraphed strikes: {kind, pos, radius, left, windup, damage, dir}.
@@ -69,6 +77,10 @@ var rest_time: float
 var _thorn_wait: float
 
 
+func ambience() -> String:
+	return "amb_wind"
+
+
 func _init() -> void:
 	boss_max_health = TREE_HEALTH
 	floor_number = 2
@@ -82,6 +94,7 @@ func reset() -> void:
 	boss_health.died.connect(_tear_free)
 	pattern = ForestBrain.new()
 	ghost_phase = false
+	footing_sound = "step_leaves"
 	boss_position = TREE_AT
 	boss_radius = TREE_RADIUS
 	hazards.clear()
@@ -209,6 +222,7 @@ func _strike_lantern(lit: Dictionary) -> void:
 	lit.hits -= 1
 	if lit.hits <= 0:
 		lanterns.erase(lit)
+		Sound.play("lantern_break")
 
 
 func _update_boss(delta: float) -> void:
@@ -258,6 +272,8 @@ func cast(attack: ForestBrain.Attack) -> void:
 		rest_time = REST_TIME
 		return
 	take_turn()
+	if CAST_SOUNDS.has(attack):
+		Sound.play(CAST_SOUNDS[attack])
 	var aim := target()
 	match attack:
 		ForestBrain.Attack.ROOTS:
@@ -283,6 +299,7 @@ func cast(attack: ForestBrain.Attack) -> void:
 ## A dash from where she floats straight through her target, with more to
 ## follow it, each aimed afresh.
 func _add_dash(more: int) -> void:
+	Sound.play("warn_dash")
 	var aim := target()
 	var way := boss_position.direction_to(aim)
 	if way == Vector2.ZERO:
@@ -316,6 +333,7 @@ func _light_lantern() -> void:
 	lanterns.clear()
 	for i in (FURY_LANTERNS if ghost_phase and is_furious() else 1):
 		lanterns.append({"pos": corners[i], "hits": LANTERN_HITS, "age": 0.0, "tick": 0.0})
+	Sound.play("ghost_darkness")
 
 
 func _add_hazard(kind: ForestBrain.Attack, at: Vector2, radius: float, windup: float,
@@ -362,6 +380,7 @@ func _update_hazards(delta: float) -> void:
 		# A parting gift can finish a form in the middle of its own attack.
 		if is_over() or ghost_phase != form:
 			return
+		Sound.play(STRIKE_SOUNDS[hazard.kind])
 		match hazard.kind:
 			ForestBrain.Attack.SEEDS:
 				thorns.append(hazard.pos)
@@ -414,6 +433,7 @@ func _update_wisp(delta: float) -> void:
 		wisp = {}
 	elif wisp.pos.distance_to(player_position) <= 24.0 and dash_time == 0.0 and safe_time == 0.0:
 		possessed_time = POSSESSED_TIME
+		Sound.play("possession")
 		wisp = {}
 	elif wisp.left <= 0.0:
 		wisp = {}

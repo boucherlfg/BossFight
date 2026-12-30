@@ -7,6 +7,7 @@ signal died
 
 enum Strike { LUNGE, TAIL, WAVE, MAELSTROM }
 
+const Sound := preload("res://scripts/sound.gd")
 const Health := preload("res://scripts/health.gd")
 
 const MAX_HEALTH := 60000
@@ -40,6 +41,12 @@ const PULL_SPEED := 150.0
 const BITE_RADIUS := 75.0
 const BITE_DAMAGE := 30
 const BITE_EVERY := 0.6
+
+const WARNINGS := {Strike.LUNGE: "warn_bite", Strike.TAIL: "warn_tail",
+	Strike.WAVE: "warn_wave", Strike.MAELSTROM: "warn_maelstrom"}
+## The maelstrom is heard for as long as it pulls.
+const STRIKES := {Strike.LUNGE: "serpent_lunge", Strike.TAIL: "serpent_tail",
+	Strike.WAVE: "serpent_wave"}
 
 var health := Health.new(MAX_HEALTH)
 ## Where around the rim it surfaces, in degrees.
@@ -98,6 +105,7 @@ func roar(time: float, arena: Node2D) -> void:
 func start(kind: Strike, arena: Node2D) -> void:
 	attack = kind
 	at_decoy = arena.take_turn()
+	Sound.play("serpent_surface")
 	_enter("rise", RISE_TIME / arena._haste())
 	place(arena)
 	facing = _toward(arena.FLOOR_AT.x)
@@ -146,6 +154,7 @@ func _wind_up(arena: Node2D) -> void:
 		Strike.MAELSTROM:
 			time = PULL_WINDUP
 			bite = 0.0
+	Sound.play(WARNINGS[attack])
 	_enter("windup", time / arena._haste())
 
 
@@ -181,6 +190,7 @@ func step(delta: float, arena: Node2D) -> void:
 		"linger":
 			if left <= 0.0:
 				_enter("sink", SINK_TIME / arena._haste())
+				Sound.play("serpent_surface")
 		"sink":
 			if left <= 0.0:
 				state = "hidden"
@@ -210,6 +220,8 @@ func _linger(time: float, arena: Node2D) -> void:
 
 
 func _land(arena: Node2D) -> void:
+	if STRIKES.has(attack):
+		Sound.play(STRIKES[attack])
 	match attack:
 		Strike.WAVE:
 			_enter("active", 0.0)

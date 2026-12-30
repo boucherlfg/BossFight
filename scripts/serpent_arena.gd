@@ -303,6 +303,19 @@ func _sever(head: SerpentHead) -> void:
 		return
 	kills += 1
 	_tide_bit = false
+	Sound.play("serpent_tide")
+
+
+func ambience() -> String:
+	return "amb_waves"
+
+
+func sound_loops() -> Array[String]:
+	var list := super()
+	if not is_over() and heads.any(func(h: SerpentHead) -> bool:
+			return h.state == "active" and h.attack == SerpentHead.Strike.MAELSTROM):
+		list.append("serpent_maelstrom")
+	return list
 
 
 func _clear_boss_things() -> void:

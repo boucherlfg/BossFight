@@ -38,7 +38,8 @@ the door that opens. There is no way back.
 - Attack: press Space near the boss to crack your whip, once per press
 - Dash: Shift (once unlocked)
 - Menu: the icon in the top right, or Esc. It holds Give up (also R), Key
-  bindings, Effects, Stats, Export / Import, Cheats and Reset progression
+  bindings, Effects, Stats, Export / Import, Cheats, Sound volume and Reset
+  progression
 - Full screen: F8 or the icon in the bottom right corner (on iPhone, use Share,
   then "Add to Home Screen")
 
@@ -49,6 +50,10 @@ zoom it.
 
 On a phone or tablet, hold the device sideways. Drag on the left half to move,
 and tap the Attack, Dash and Power buttons.
+
+Every boss attack has a warning sound of its own, so that it can be dodged by
+ear. The sounds are CC0 (see `assets/sounds/CREDITS.md`) and are built by
+`tools/make_sounds.py`; there is no music yet.
 
 The screen darkens as instant death nears: after 60 seconds (more with
 upgrades) your health drains, faster and faster. Progress is saved in your

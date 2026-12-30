@@ -1,6 +1,7 @@
 extends Node2D
 ## Switches between the camp, the skill tree and fights, and keeps progression saved.
 
+const Sound := preload("res://scripts/sound.gd")
 const Arena := preload("res://scripts/arena.gd")
 const ForestArena := preload("res://scripts/forest_arena.gd")
 const SlimeArena := preload("res://scripts/slime_arena.gd")
@@ -25,6 +26,8 @@ var screen: SkillTreeScreen
 var death_screen: DeathScreen
 var fullscreen_button: FullscreenButton
 var menu: Menu
+var sound: Sound
+var settings_path := Sound.SETTINGS_PATH
 ## What the menu froze, with how it was running before.
 var _paused := {}
 var _returned := false
@@ -33,6 +36,9 @@ var _result_time := 0.0
 
 func _ready() -> void:
 	skill_tree = SaveGame.load_tree(save_path)
+	sound = Sound.new()
+	sound.settings_path = settings_path
+	add_child(sound)
 	# On its own layer, so it stays on top of every screen.
 	var overlay := CanvasLayer.new()
 	add_child(overlay)
@@ -57,10 +63,23 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	sound.set_loops(sound_loops())
 	if _result_time > 0.0 and not menu.is_open():
 		_result_time -= delta
 		if _result_time <= 0.0:
 			show_camp()
+
+
+## What should be heard without end just now: nothing while the menu is open.
+func sound_loops() -> Array[String]:
+	var list: Array[String] = []
+	if menu.is_open():
+		return list
+	if arena != null:
+		list = arena.sound_loops()
+	elif camp != null:
+		list = camp.sound_loops()
+	return list
 
 
 func show_camp() -> void:
@@ -74,7 +93,9 @@ func show_camp() -> void:
 	camp.returned = _returned
 	camp.move_speed = skill_tree.stats().speed
 	camp.stats = skill_tree.stats()
-	camp.shop_requested.connect(show_tree)
+	camp.shop_requested.connect(func() -> void:
+		Sound.play("old_man")
+		show_tree())
 	camp.temple_entered.connect(start_fight)
 	add_child(camp)
 
@@ -170,7 +191,9 @@ func _show_death(damage_dealt: int, earned: int) -> void:
 	death_screen = DeathScreen.new()
 	death_screen.damage = damage_dealt
 	death_screen.relics = earned
-	death_screen.respawn_requested.connect(show_camp)
+	death_screen.respawn_requested.connect(func() -> void:
+		Sound.play("menu_confirm")
+		show_camp())
 	add_child(death_screen)
 
 

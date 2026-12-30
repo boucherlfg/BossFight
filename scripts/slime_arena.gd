@@ -109,6 +109,7 @@ func _split(id: int) -> void:
 	if slime.is_empty():
 		return
 	slimes.erase(slime)
+	Sound.play("slime_split")
 	_add_effect("slam", slime.pos, slime.pos)
 	var size: int = slime.size
 	if size < HEALTH.size() - 1:
@@ -195,6 +196,10 @@ func is_furious() -> bool:
 
 func _speed_scale() -> float:
 	return PUDDLE_SLOW if is_mired() else 1.0
+
+
+func ambience() -> String:
+	return "amb_cave"
 
 
 func is_mired() -> bool:
@@ -346,6 +351,7 @@ func _try_attack(slime: Dictionary) -> void:
 
 func start_attack(slime: Dictionary, kind: String) -> void:
 	take_turn()
+	Sound.play("warn_" + kind)
 	var aim := target()
 	var size: int = slime.size
 	var attack := {"kind": kind, "left": WINDUP[kind], "to": _clamp_to_arena(aim, RADIUS[size]),
@@ -421,8 +427,10 @@ func _land(slime: Dictionary) -> void:
 		attack.struck = false
 		attack.caught = []
 		_add_effect("charge", slime.pos, attack.to)
+		Sound.play("slime_roll" if attack.kind == "roll" else "slime_hop")
 		return
 	var damage: int = FLOP_DAMAGE[size] if attack.kind == "flop" else SPIT_DAMAGE
+	Sound.play("slime_land" if attack.kind == "flop" else "slime_spit")
 	var struck := covers(slime, player_position)
 	var caught := spirits.filter(func(g: Dictionary) -> bool: return covers(slime, g.pos))
 	slime.attack = {}
@@ -455,6 +463,7 @@ func _update_puddles(delta: float) -> void:
 	# Overlapping puddles do not add up: the worst of them stings.
 	if _sting_wait == 0.0 and is_mired():
 		_sting_wait = STING_EVERY
+		Sound.play("slime_puddle")
 		hurt_over_time(ACID_DAMAGE if _standing_in("acid") else OOZE_DAMAGE)
 
 

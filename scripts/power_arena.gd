@@ -98,7 +98,10 @@ func reset() -> void:
 func step(delta: float, direction: Vector2, attacking: bool, dashing: bool = false) -> void:
 	if not is_over():
 		for name: String in cooldowns:
-			cooldowns[name] = maxf(cooldowns[name] - delta, 0.0)
+			var waiting: float = cooldowns[name]
+			cooldowns[name] = maxf(waiting - delta, 0.0)
+			if name == "ember" and waiting > 0.0 and cooldowns[name] == 0.0:
+				Sound.play("power_ready")
 		idle_time += delta
 		_recharge_spirits(delta)
 		_recharge_gale()
@@ -154,6 +157,7 @@ func _shoot_arrow() -> void:
 	# A boss changing form shakes off a stun.
 	if not is_transforming():
 		stun_time = stats.stun_time
+		Sound.play("stun")
 	_add_shot(boss_position, true)
 
 
@@ -245,6 +249,7 @@ func _recharge_spirits(delta: float) -> void:
 	spirit_recharge -= delta
 	if spirit_recharge <= 0.0:
 		spirit_uses += 1
+		Sound.play("power_ready")
 		spirit_recharge = stats.spirit_cooldown
 
 
@@ -255,6 +260,7 @@ func _recharge_gale() -> void:
 			or cooldowns.get("gale", 0.0) > 0.0:
 		return
 	gale_uses += 1
+	Sound.play("power_ready")
 	if gale_uses < stats.gale_uses:
 		cooldowns["gale"] = stats.gust_cooldown
 
@@ -321,12 +327,14 @@ func use_power(slot: int = 0) -> void:
 			stack_time = maxf(stack_time, STACK_TIME)
 			cooldowns[name] = stats.burst_cooldown
 			_add_effect("burst", boss_position, boss_position)
+			Sound.play("ember_burst")
 		"gale":
 			if gale_uses == stats.gale_uses:
 				cooldowns[name] = stats.gust_cooldown
 			gale_uses -= 1
 			_gust_blows()
 			_add_effect("gust", player_position, player_position)
+			Sound.play("gale_arrow")
 			_shoot_arrow()
 		"spirit":
 			if spirit_uses == stats.spirit_uses:
@@ -338,6 +346,7 @@ func use_power(slot: int = 0) -> void:
 				_decoy_next = true
 			spirits.append({"pos": player_position, "hp": stats.spirit_hp, "tick": stats.spirit_interval})
 			_add_effect("summon", player_position, player_position)
+			Sound.play("spirit_summon")
 
 
 func _power_ready(name: String) -> bool:
@@ -386,6 +395,8 @@ func _heal_player(amount: float) -> void:
 	_mend += amount
 	var whole := floori(_mend)
 	_mend -= whole
+	if whole > 0 and player_health.points < player_health.max_points:
+		Sound.play("heal")
 	player_health.points = mini(player_health.points + whole, player_health.max_points)
 
 
@@ -437,6 +448,7 @@ func _update_spirit(delta: float) -> void:
 			if not is_vanished():
 				_spirit_strike(stats.spirit_damage)
 				_add_effect("bolt", ghost.pos + Vector2(0, -16), boss_position)
+				Sound.play("spirit_strike")
 
 
 ## A boss with more than one body picks here which one a spirit reaches.
@@ -470,6 +482,7 @@ func _hit_spirit(ghost: Dictionary = {}) -> void:
 func _end_spirit(ghost: Dictionary) -> void:
 	var at: Vector2 = ghost.pos
 	spirits.erase(ghost)
+	Sound.play("spirit_death")
 	if stats.gift_damage == 0:
 		return
 	_add_effect("slam", at, at)

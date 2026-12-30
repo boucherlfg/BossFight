@@ -8,6 +8,7 @@ extends Control
 signal close_requested
 signal purchased
 
+const Sound := preload("res://scripts/sound.gd")
 const PadNav := preload("res://scripts/pad_nav.gd")
 const SkillTree := preload("res://scripts/skill_tree.gd")
 const IconText := preload("res://scripts/icon_text.gd")
@@ -326,6 +327,8 @@ func steer(way: Vector2) -> void:
 		if score < best_score:
 			best = id
 			best_score = score
+	if best != picked:
+		Sound.play("menu_move")
 	picked = best
 	_show_picked()
 
@@ -463,6 +466,11 @@ static func _box(fill: Color, border: Color) -> StyleBoxFlat:
 
 
 func _buy(id: String) -> void:
-	if not _dragged and skill_tree.buy(id):
+	if _dragged:
+		return
+	if skill_tree.buy(id):
+		Sound.play("upgrade")
 		refresh()
 		purchased.emit()
+	else:
+		Sound.play("cant_buy")

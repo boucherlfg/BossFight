@@ -10,6 +10,7 @@ signal import_requested(tree: SkillTree)
 ## "relics", "core", "next" or "previous".
 signal cheat_requested(cheat: String)
 
+const Sound := preload("res://scripts/sound.gd")
 const PadNav := preload("res://scripts/pad_nav.gd")
 const KeyBindings := preload("res://scripts/key_bindings.gd")
 const ICON := preload("res://assets/menu.png")
@@ -94,6 +95,7 @@ var binding_labels := {}
 var resume_button: Button
 var give_up_button: Button
 var reset_button: Button
+var sound_button: Button
 ## Frames the button a controller has picked.
 var cursor: Panel
 var picked := 0
@@ -112,23 +114,25 @@ func _init() -> void:
 	panel.visible = false
 	add_child(panel)
 	main_page = _add_page()
-	resume_button = _add_button(main_page, "Resume", Rect2(330, 66, 300, 46))
+	resume_button = _add_button(main_page, "Resume", Rect2(330, 62, 300, 42))
 	resume_button.pressed.connect(close)
-	give_up_button = _add_button(main_page, "Give up", Rect2(330, 118, 300, 46))
+	give_up_button = _add_button(main_page, "Give up", Rect2(330, 109, 300, 42))
 	give_up_button.pressed.connect(func() -> void:
 		close()
 		give_up_requested.emit())
-	keys_button = _add_button(main_page, "Key bindings", Rect2(330, 170, 300, 46))
+	keys_button = _add_button(main_page, "Key bindings", Rect2(330, 156, 300, 42))
 	keys_button.pressed.connect(show_keys)
-	effects_button = _add_button(main_page, "Effects", Rect2(330, 222, 300, 46))
+	effects_button = _add_button(main_page, "Effects", Rect2(330, 203, 300, 42))
 	effects_button.pressed.connect(show_effects)
-	stats_button = _add_button(main_page, "Stats", Rect2(330, 274, 300, 46))
+	stats_button = _add_button(main_page, "Stats", Rect2(330, 250, 300, 42))
 	stats_button.pressed.connect(show_stats)
-	save_button = _add_button(main_page, "Export / Import", Rect2(330, 326, 300, 46))
+	save_button = _add_button(main_page, "Export / Import", Rect2(330, 297, 300, 42))
 	save_button.pressed.connect(show_save)
-	cheats_button = _add_button(main_page, "Cheats", Rect2(330, 378, 300, 46))
+	cheats_button = _add_button(main_page, "Cheats", Rect2(330, 344, 300, 42))
 	cheats_button.pressed.connect(show_cheats)
-	reset_button = _add_button(main_page, RESET_TEXT, Rect2(330, 444, 300, 50))
+	sound_button = _add_button(main_page, Sound.volume_text(), Rect2(330, 391, 300, 42))
+	sound_button.pressed.connect(_on_sound_pressed)
+	reset_button = _add_button(main_page, RESET_TEXT, Rect2(330, 450, 300, 46))
 	reset_button.pressed.connect(_on_reset_pressed)
 
 	keys_page = _add_page()
@@ -236,6 +240,7 @@ func open() -> void:
 	show_main()
 	give_up_button.visible = can_give_up.call()
 	reset_button.text = RESET_TEXT
+	sound_button.text = Sound.volume_text()
 	opened.emit()
 
 
@@ -556,6 +561,7 @@ func step_cursor(by: int) -> void:
 	picked_button()
 	if shown:
 		picked = posmod(picked + by, page_buttons().size())
+		Sound.play("menu_move")
 	_show_cursor()
 
 
@@ -590,6 +596,16 @@ func _on_button_pressed() -> void:
 	toggle()
 
 
+## Each press turns the sound down a step, then round to full again.
+func _on_sound_pressed() -> void:
+	var value := Sound.next_volume(Sound.volume)
+	if is_instance_valid(Sound.current):
+		Sound.current.set_volume(value)
+	else:
+		Sound.volume = value
+	sound_button.text = Sound.volume_text()
+
+
 ## Erasing takes two presses.
 func _on_reset_pressed() -> void:
 	if reset_button.text == RESET_TEXT:
@@ -605,5 +621,6 @@ func _add_button(parent: Control, text: String, area: Rect2) -> Button:
 	button.focus_mode = Control.FOCUS_NONE
 	button.position = area.position
 	button.size = area.size
+	button.pressed.connect(Sound.play.bind("menu_confirm"))
 	parent.add_child(button)
 	return button

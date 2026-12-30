@@ -6,6 +6,7 @@ signal boss_died
 signal player_died
 ## The player walked through the door that opens once the core is picked up.
 signal exited
+const Sound := preload("res://scripts/sound.gd")
 const KeyBindings := preload("res://scripts/key_bindings.gd")
 
 const Health := preload("res://scripts/health.gd")
@@ -69,6 +70,11 @@ const NUMBER_TIME := 0.8
 ## How far, in pixels, the view jolts when the player is hurt.
 const SHAKE := 6.0
 
+const HEARTBEAT_FROM := 10.0
+const WARNINGS := {BossBrain.Attack.SLAM: "warn_slam", BossBrain.Attack.CHARGE: "warn_charge",
+	BossBrain.Attack.METEOR: "warn_meteor"}
+const STRIKES := {BossBrain.Attack.SLAM: "golem_slam", BossBrain.Attack.CHARGE: "golem_charge",
+	BossBrain.Attack.METEOR: "golem_meteor"}
 const EFFECT_TIME := {"whip": 0.2, "strike": 0.2, "slam": 0.45, "charge": 0.22, "boulder": 0.45, "sweep": 0.4, "hurt": 0.3, "crit": 0.45,
 	"burst": 0.5, "gust": 0.55, "summon": 0.6, "bolt": 0.3}
 
@@ -171,6 +177,11 @@ var _won: bool
 var death_age: float
 
 
+## What the player's steps sound like here.
+var footing_sound := "step_stone"
+var _beat_wait := 0.0
+
+
 func _ready() -> void:
 	touch = TouchControls.new()
 	touch.dash_unlocked = stats.dash
@@ -188,6 +199,7 @@ func reset() -> void:
 	boss_brain = BossBrain.new()
 	boss_brain.bounds = BOUNDS
 	_rage_bite = 0.0
+	_beat_wait = 0.0
 	damage_dealt = 0
 	revives_left = stats.revives
 	elapsed = 0.0
@@ -262,6 +274,7 @@ func end_fight(won: bool) -> void:
 	# These stop counting down now, and would leave the player see-through.
 	safe_time = 0.0
 	dash_time = 0.0
+	Sound.play("boss_death" if won else "death")
 	if won:
 		_clear_boss_things()
 		if drops_core:
@@ -344,6 +357,7 @@ func step(delta: float, direction: Vector2, attacking: bool, dashing: bool = fal
 		_update_impact(delta)
 	if elapsed >= rage_limit and not is_over():
 		_drain_rage(delta)
+	_beat(delta)
 
 	queue_redraw()
 
@@ -355,6 +369,31 @@ func _recharge_shield(delta: float) -> void:
 	if shield_wait <= 0.0:
 		shields += 1
 		shield_wait = stats.shield_recharge
+
+
+## A heartbeat through the last ten seconds, quickening until time is up.
+func _beat(delta: float) -> void:
+	if is_over() or rage_left() > HEARTBEAT_FROM:
+		return
+	_beat_wait -= delta
+	if _beat_wait <= 0.0:
+		_beat_wait = lerpf(0.45, 1.0, rage_left() / HEARTBEAT_FROM)
+		Sound.play("heartbeat")
+
+
+## What is heard without end here: the place itself, and what is going on in it.
+func sound_loops() -> Array[String]:
+	var list: Array[String] = [ambience()]
+	if not is_over():
+		if stacks > 0:
+			list.append("burn_loop")
+		if is_raging():
+			list.append("instant_death")
+	return list
+
+
+func ambience() -> String:
+	return "amb_jungle"
 
 
 ## Adds burn stacks, and keeps them all alight for at least this long.
@@ -454,6 +493,7 @@ func hurt_player(amount: int) -> void:
 	if rng.randf() < stats.ward_chance:
 		taken *= 1.0 - stats.ward_block
 		_add_effect("strike", player_position, player_position)
+		Sound.play("shield")
 	if roundi(taken) == 0:
 		return
 	# A stone shield takes the whole blow.
@@ -463,8 +503,10 @@ func hurt_player(amount: int) -> void:
 		shields -= 1
 		safe_time = maxf(stats.grace, SHIELD_SAFE_TIME)
 		_add_effect("strike", player_position, player_position)
+		Sound.play("shield")
 		return
 	_add_effect("hurt", player_position, player_position)
+	Sound.play("hurt")
 	if stats.grudge_bonus > 0.0:
 		grudge_left = GRUDGE_TIME
 	# A revive steps in before the blow lands, so no death is announced.
@@ -472,6 +514,7 @@ func hurt_player(amount: int) -> void:
 		revives_left -= 1
 		player_health.points = player_health.max_points / 2
 		safe_time = REVIVE_SAFE_TIME
+		Sound.play("revive")
 		return
 	player_health.damage(roundi(taken))
 	# Second Wind: a moment in which nothing else can land.
@@ -488,6 +531,7 @@ func hurt_over_time(amount: int) -> void:
 		revives_left -= 1
 		player_health.points = player_health.max_points / 2
 		safe_time = REVIVE_SAFE_TIME
+		Sound.play("revive")
 		return
 	player_health.damage(taken)
 
@@ -501,6 +545,9 @@ func _walk_after_victory(delta: float, direction: Vector2, dashing: bool) -> voi
 	if not core_taken:
 		core_taken = core_age >= CORE_DROP_TIME \
 			and player_position.distance_to(core_position) <= CORE_REACH
+		if core_taken:
+			Sound.play("core_pickup")
+			Sound.play("door_open")
 	elif not _left and DOORWAY.has_point(player_position):
 		_left = true
 		exited.emit()
@@ -550,6 +597,7 @@ func _move_player(delta: float, direction: Vector2, dashing: bool) -> void:
 		_roll_age = 0.0
 		_roll_rewarded = false
 		_dash_direction = direction.normalized()
+		Sound.play("dash")
 
 	var velocity: Vector2 = direction.limit_length(1.0) * stats.speed * _speed_scale()
 	if tailwind_left > 0.0:
@@ -566,7 +614,10 @@ func _move_player(delta: float, direction: Vector2, dashing: bool) -> void:
 		_roll_into_boss(start)
 	if velocity.x != 0.0:
 		facing = signf(velocity.x)
+	var steps := floori(stride / TAU)
 	stride = stride + delta * 16.0 if velocity != Vector2.ZERO else 0.0
+	if not rolling and floori(stride / TAU) > steps:
+		Sound.play(footing_sound)
 
 
 ## What a swing made now would hit, as {pos, radius}, or empty when nothing is in
@@ -581,6 +632,7 @@ func reach_target() -> Dictionary:
 func _attack() -> void:
 	if attack_cooldown > 0.0 or reach_target().is_empty():
 		return
+	Sound.play("whip")
 	_hit_boss(stats.damage)
 	attack_cooldown = stats.cooldown
 	facing = 1.0 if boss_position.x >= player_position.x else -1.0
@@ -614,6 +666,7 @@ func _hit_boss(base: float) -> void:
 		_critical = true
 		var struck := boss_position + boss_position.direction_to(player_position) * boss_radius * 0.6
 		_add_effect("crit", struck, struck)
+	Sound.play("crit" if critical else "whip_hit")
 	combo = mini(combo + 1, stats.combo_max)
 	combo_left = stats.combo_window
 	# One relic at combo 1, two at combo 2 and so on, per level.
@@ -633,12 +686,16 @@ func _hit_boss(base: float) -> void:
 		if stats.crit_stacks > 0:
 			wound_left = WOUND_TIME
 		if stats.crit_heal > 0 and not player_health.is_dead():
+			if player_health.points < player_health.max_points:
+				Sound.play("heal")
 			player_health.points = mini(
 				player_health.points + stats.crit_heal, player_health.max_points)
 	if stats.bandage_every > 0:
 		bandage_count += 1
 		if bandage_count >= stats.bandage_every:
 			bandage_count = 0
+			if player_health.points < player_health.max_points:
+				Sound.play("heal")
 			player_health.points = mini(
 				player_health.points + stats.bandage_heal, player_health.max_points)
 
@@ -672,6 +729,7 @@ func _check_perfect_roll(covered_start: bool, covered_now: bool) -> void:
 	_roll_rewarded = true
 	dash_charges = mini(dash_charges + 1, stats.dash_charges)
 	impact = {"pos": _roll_from, "left": IMPACT_DELAY}
+	Sound.play("perfect_dash")
 
 
 func _update_impact(delta: float) -> void:
@@ -681,6 +739,7 @@ func _update_impact(delta: float) -> void:
 	if impact.left > 0.0:
 		return
 	_add_effect("slam", impact.pos, impact.pos)
+	Sound.play("perfect_blast")
 	if boss_position.distance_to(impact.pos) <= IMPACT_RADIUS + boss_radius:
 		_damage_boss(stats.perfect_damage)
 	impact = {}
@@ -719,6 +778,7 @@ func is_transforming() -> bool:
 ## Its attacks stop where they are while it changes, so that the change is seen.
 func begin_transformation() -> void:
 	transform_left = TRANSFORM_TIME
+	Sound.play("transform")
 	_interrupt_boss()
 
 
@@ -763,9 +823,14 @@ func _update_boss(delta: float) -> void:
 	if boss_brain.state == BossBrain.State.CHASE:
 		_walk(delta, haste)
 
+	var before := boss_brain.state
 	var landed := boss_brain.step(delta, boss_position, target(), enraged)
+	# Each attack is heard coming, chained ones too.
+	if boss_brain.state == BossBrain.State.WINDUP and before != BossBrain.State.WINDUP:
+		Sound.play(WARNINGS[boss_brain.attack])
 	if landed == BossBrain.Attack.NONE:
 		return
+	Sound.play(STRIKES[landed])
 	match landed:
 		BossBrain.Attack.SLAM:
 			_add_effect("slam", boss_brain.origin, boss_brain.origin)

@@ -24,6 +24,9 @@ https://boucherlfg.github.io/BossFight/
 - `assets/` pixel art. Never edit the PNGs by hand: change
   `tools/make_sprites.py` (Pillow), run it, and commit both. Sprites are drawn
   at 3x scale with nearest filtering.
+- `assets/sounds/` is built by `tools/make_sounds.py` (CC0 packs plus
+  synthesis): change the script, run it, and commit both. Rules call
+  `Sound.play("name")` (`scripts/sound.gd`).
 - `tests/run_tests.gd` headless runner. Test files extend `tests/test_case.gd`;
   each `test_*` method must assert at least once.
 - `tests/smoke_render.gd` plays frames so that `_draw` code runs on CI. Extend
