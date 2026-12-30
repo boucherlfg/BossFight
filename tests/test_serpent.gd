@@ -235,6 +235,25 @@ func test_the_maelstrom_pulls_hard_but_can_be_outrun() -> void:
 	arena.free()
 
 
+func test_the_serpent_goes_after_decoys_with_every_attack() -> void:
+	var arena := _arena()
+	var head := arena.heads[0]
+	arena.spirits.append({"pos": Vector2(300, 354), "hp": 9, "tick": 100.0})
+	for attempt in 20:
+		head.start(Strike.WAVE, arena)
+		_wait(arena, SerpentHead.RISE_TIME + 0.05)
+		if absf(head.at.y - arena.spirit.pos.y) <= SerpentHead.WAVE_GAP / 2:
+			check(false, "a wave left the decoy in its gap")
+	check(true, "no gap for the decoy")
+	head.calm()
+	arena.player_position = Vector2(700, 354)
+	head.start(Strike.MAELSTROM, arena)
+	_wait(arena, SerpentHead.RISE_TIME + SerpentHead.PULL_WINDUP + SerpentHead.PULL_TIME)
+	check(arena.spirit.pos.x < 250.0, "dragged in")
+	check(arena.spirit.hp < 9, "and bitten")
+	arena.free()
+
+
 func test_the_heads_take_turns() -> void:
 	var arena := _arena()
 	arena.turn_left = 0.0

@@ -162,3 +162,19 @@ func test_the_dummy_marks_critical_numbers() -> void:
 	camp.step(0.05, Vector2.ZERO, false, true)
 	check(camp.numbers[-1].crit, "critical")
 	camp.free()
+
+
+func test_the_camp_holds_no_more_decoys_than_a_fight() -> void:
+	var camp := Camp.new()
+	var skills := load("res://scripts/skill_tree.gd").new()
+	skills.levels = {"spirit_uses": 1}
+	skills.choose_core("spirit")
+	camp.stats = skills.stats()
+	tree.root.add_child(camp)
+	camp.set_process(false)
+	camp.player_position = Vector2(500, 400)
+	for i in 5:
+		camp.use_power()
+		camp.step(0.05, Vector2.ZERO, false)
+	check_eq(camp.practice.spirits.size(), 2, "two summons, two decoys")
+	camp.free()

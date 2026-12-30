@@ -123,8 +123,12 @@ func _wind_up(arena: Node2D) -> void:
 			wave_dir = 1.0 if base.x <= middle.x else -1.0
 			wave_x = middle.x - wave_dir * radii.x
 			# The gap is always within a short run of the player.
-			at = Vector2(wave_x, clampf(arena.target().y + arena.rng.randf_range(-90.0, 90.0),
+			at = Vector2(wave_x, clampf(arena.player_position.y + arena.rng.randf_range(-90.0, 90.0),
 				middle.y - radii.y * 0.6, middle.y + radii.y * 0.6))
+			# It means to take the decoy that has its attention: no gap there.
+			if not arena.spirit.is_empty() and absf(arena.spirit.pos.y - at.y) <= WAVE_GAP / 2:
+				var aside := WAVE_GAP / 2 + 20.0
+				at.y = arena.spirit.pos.y + (aside if arena.spirit.pos.y < middle.y else -aside)
 		Strike.MAELSTROM:
 			time = PULL_WINDUP
 			bite = 0.0
@@ -246,10 +250,21 @@ func _shove(travel: float, arena: Node2D) -> void:
 func _pull(delta: float, arena: Node2D) -> void:
 	arena.player_position = arena._clamp_to_arena(
 		arena.player_position.move_toward(pos, PULL_SPEED * delta), arena.PLAYER_RADIUS)
+	# Decoys are dragged in and bitten too.
+	for ghost: Dictionary in arena.spirits:
+		ghost.pos = arena._clamp_to_arena(ghost.pos.move_toward(pos, PULL_SPEED * delta),
+			arena.PLAYER_RADIUS)
 	bite -= delta
-	if bite <= 0.0 and arena.player_position.distance_to(pos) <= BITE_RADIUS:
-		bite = BITE_EVERY
-		arena.hurt_player(arena._strength(BITE_DAMAGE))
+	if bite <= 0.0:
+		var within: Array = arena.spirits.filter(func(g: Dictionary) -> bool:
+			return g.pos.distance_to(pos) <= BITE_RADIUS)
+		var reached: bool = arena.player_position.distance_to(pos) <= BITE_RADIUS
+		if reached or not within.is_empty():
+			bite = BITE_EVERY
+		for ghost: Dictionary in within:
+			arena._hit_spirit(ghost)
+		if reached:
+			arena.hurt_player(arena._strength(BITE_DAMAGE))
 	if state != "dead" and left <= 0.0:
 		_linger(LINGER, arena)
 
