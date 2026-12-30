@@ -178,7 +178,7 @@ func test_the_quiver_adds_wind_shots() -> void:
 	arena.free()
 
 
-func test_spirit_draws_attacks_hurts_and_fades() -> void:
+func test_spirit_draws_attacks_hurts_and_dies() -> void:
 	var arena := _arena("spirit")
 	arena.player_position = Vector2(200, 200)
 	arena.use_power()
@@ -392,6 +392,16 @@ func test_kinship_only_while_a_spirit_is_out() -> void:
 	arena.free()
 
 
+func test_an_untouched_spirit_never_leaves() -> void:
+	var arena := _arena("spirit")
+	arena.player_position = Vector2(200, 200)
+	arena.use_power()
+	_wait(arena, 30.0)
+	check(not arena.spirit.is_empty(), "still there")
+	check_eq(arena.boss_effects()[-1].fraction, 1.0, "unharmed")
+	arena.free()
+
+
 func test_parting_gift_explodes_near_the_boss_only() -> void:
 	var arena := _arena("spirit", {"spirit_gift": 2})
 	_beside_boss(arena)
@@ -401,11 +411,11 @@ func test_parting_gift_explodes_near_the_boss_only() -> void:
 	check_eq(arena.damage_dealt, 80, "blast when destroyed")
 	arena.player_position = Vector2(60, 100)
 	arena.power_cooldown = 0.0
+	arena.player_position = Vector2(60, 100)
 	arena.use_power()
-	arena.spirit.left = 0.01
-	arena.spirit.tick = 10.0
-	_wait(arena, 0.05)
-	check(arena.spirit.is_empty(), "faded")
+	arena.spirit.hp = 1
+	arena._hit_spirit()
+	check(arena.spirit.is_empty(), "destroyed")
 	check_eq(arena.damage_dealt, 80, "too far to reach")
 	arena.free()
 

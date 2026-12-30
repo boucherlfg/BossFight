@@ -38,7 +38,6 @@ const LANTERN_CORNERS: Array[Vector2] = [
 const STACK_TIME := 5.0
 const GALE_LANTERN_REACH := 250.0
 ## How long a gust leaves the whip charged with wind, and so long ranged.
-const SPIRIT_TIME := 6.0
 const GIFT_RADIUS := 120.0
 const POWER_NAMES := {"ember": "BURST", "gale": "GUST", "spirit": "SPIRIT"}
 
@@ -249,7 +248,7 @@ func use_power(slot: int = 0) -> void:
 		"spirit":
 			spirit_uses -= 1
 			cooldowns[name] = stats.spirit_cooldown
-			spirit = {"pos": player_position, "hp": stats.spirit_hp, "left": SPIRIT_TIME, "tick": stats.spirit_interval}
+			spirit = {"pos": player_position, "hp": stats.spirit_hp, "tick": stats.spirit_interval}
 			_add_effect("summon", player_position, player_position)
 
 
@@ -532,15 +531,13 @@ func _update_fire(delta: float) -> void:
 func _update_spirit(delta: float) -> void:
 	if spirit.is_empty():
 		return
-	spirit.left -= delta
+	# It stays until it has been struck down.
 	spirit.tick -= delta
 	if spirit.tick <= 0.0:
 		spirit.tick += stats.spirit_interval
 		if not is_vanished():
 			_spirit_strike(stats.spirit_damage)
 			_add_effect("strike", boss_position, boss_position)
-	if spirit.left <= 0.0:
-		_end_spirit()
 
 
 ## Damage dealt by the spirit, which can heal its summoner.
@@ -614,7 +611,7 @@ func boss_effects() -> Array[Dictionary]:
 	if in_fire:
 		list.append({"icon": "trail", "fraction": 1.0, "count": 0})
 	if not spirit.is_empty():
-		list.append({"icon": "taunt", "fraction": spirit.left / SPIRIT_TIME, "count": 0})
+		list.append({"icon": "taunt", "fraction": float(spirit.hp) / stats.spirit_hp, "count": 0})
 	return list
 
 
