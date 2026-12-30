@@ -120,6 +120,15 @@ func _focus(index: int) -> void:
 	boss_radius = SerpentHead.RADIUS
 
 
+## Only the heads that are up.
+func solid_bodies() -> Array[Dictionary]:
+	var bodies: Array[Dictionary] = []
+	for head in heads:
+		if head.is_hittable():
+			bodies.append({"pos": head.pos, "radius": SerpentHead.RADIUS})
+	return bodies
+
+
 func is_vanished() -> bool:
 	return nearest_head(player_position) == -1
 

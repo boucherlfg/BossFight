@@ -139,6 +139,13 @@ func _focus(slime: Dictionary) -> void:
 	boss_radius = RADIUS[slime.size]
 
 
+func solid_bodies() -> Array[Dictionary]:
+	var bodies: Array[Dictionary] = []
+	for slime in slimes:
+		bodies.append({"pos": slime.pos, "radius": RADIUS[slime.size]})
+	return bodies
+
+
 func reach_target() -> Dictionary:
 	var slime := _nearest(player_position)
 	if is_over() or slime.is_empty():

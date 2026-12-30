@@ -300,3 +300,28 @@ func test_a_save_from_before_the_king_stays_where_it_was() -> void:
 	check(skills.slime_beaten, "the king counts as beaten")
 	check_eq([skills.stage(), skills.cores()], [2, 2], "at the forest with both cores")
 	DirAccess.remove_absolute(PATH)
+
+
+func test_no_slime_or_guardian_can_be_stood_inside() -> void:
+	var arena := _arena()
+	var king: Dictionary = arena.slimes[0]
+	arena.player_position = king.pos + Vector2(-90, 0)
+	for i in 20:
+		arena.step(0.05, Vector2.RIGHT, false)
+	var apart: float = SlimeArena.RADIUS[0] + SlimeArena.PLAYER_RADIUS
+	check(arena.player_position.distance_to(king.pos) >= apart - 0.5, "stopped at the king")
+	arena.free()
+	var golem := GolemArena.new()
+	tree.root.add_child(golem)
+	referee(golem)
+	golem.set_process(false)
+	golem.player_position = golem.boss_position
+	golem.step(0.01, Vector2.ZERO, false)
+	check(golem.player_position.distance_to(golem.boss_position)
+		>= golem.boss_radius + GolemArena.PLAYER_RADIUS - 0.5, "shouldered out")
+	# Cornered against a wall, the way out is towards the middle.
+	golem.boss_position = Vector2(GolemArena.BOUNDS.position.x + 40, 290)
+	golem.player_position = golem.boss_position + Vector2(-20, 0)
+	golem.step(0.01, Vector2.ZERO, false)
+	check(golem.player_position.x > golem.boss_position.x, "not left inside")
+	golem.free()

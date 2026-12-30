@@ -29,6 +29,11 @@ func reset() -> void:
 	rage_limit = INF
 
 
+## The dummy can be walked through: it is no boss.
+func solid_bodies() -> Array[Dictionary]:
+	return []
+
+
 ## The dummy only takes what is dealt to it.
 func _update_boss(delta: float) -> void:
 	stun_time = maxf(stun_time - delta, 0.0)

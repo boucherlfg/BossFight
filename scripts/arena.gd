@@ -314,11 +314,14 @@ func step(delta: float, direction: Vector2, attacking: bool, dashing: bool = fal
 
 	_move_player(delta, direction, dashing)
 	_carry_knock(delta)
+	_separate()
 	if attacking and not is_over():
 		_attack()
 	_update_touch()
 	if not is_over():
 		_update_boss(delta)
+	# A boss that lands on the player shoulders them out from under it.
+	_separate()
 	if not is_over():
 		_update_impact(delta)
 	if elapsed >= rage_limit and not is_over():
@@ -658,7 +661,7 @@ func _update_boss(delta: float) -> void:
 	var haste := BossBrain.ENRAGED_HASTE if enraged else 1.0
 	if boss_brain.state == BossBrain.State.CHASE:
 		boss_position = _clamp_to_arena(
-			boss_position.move_toward(target(), BOSS_SPEED * haste * delta), BOSS_RADIUS)
+			_approach(boss_position, target(), BOSS_SPEED * haste * delta), BOSS_RADIUS)
 
 	var landed := boss_brain.step(delta, boss_position, target(), enraged)
 	if landed == BossBrain.Attack.NONE:
@@ -689,6 +692,37 @@ func _update_boss(delta: float) -> void:
 ## What one of the boss's blows really deals.
 func _strength(amount: int) -> int:
 	return amount
+
+
+## Every body the player cannot stand inside, as {pos, radius}.
+func solid_bodies() -> Array[Dictionary]:
+	return [{"pos": boss_position, "radius": boss_radius}]
+
+
+## Puts the player back outside any boss they overlap. A dash passes through, and
+## is put outside when it ends.
+func _separate() -> void:
+	if is_over() or dash_time > 0.0:
+		return
+	for body in solid_bodies():
+		var apart: float = body.radius + PLAYER_RADIUS
+		var at: Vector2 = body.pos
+		if player_position.distance_to(at) >= apart:
+			continue
+		var away := at.direction_to(player_position)
+		if away == Vector2.ZERO:
+			away = Vector2(-facing, 0.0)
+		var out := _clamp_to_arena(at + away * apart, PLAYER_RADIUS)
+		if out.distance_to(at) < apart - 0.5:
+			# Pinned against a wall: out on the open side instead.
+			out = _clamp_to_arena(at + at.direction_to(BOUNDS.get_center()) * apart, PLAYER_RADIUS)
+		player_position = out
+
+
+## A step of a boss's walk towards its prey, stopping where the two would touch.
+func _approach(from: Vector2, to: Vector2, step_length: float) -> Vector2:
+	var room := maxf(from.distance_to(to) - boss_radius - PLAYER_RADIUS, 0.0)
+	return from.move_toward(to, minf(step_length, room))
 
 
 ## Whether a bow is in hand rather than the whip.

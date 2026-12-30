@@ -92,6 +92,11 @@ func _clear_boss_things() -> void:
 	rest_time = 0.0
 
 
+## There is nothing to bump into while she is gone.
+func solid_bodies() -> Array[Dictionary]:
+	return [] as Array[Dictionary] if is_vanished() else super()
+
+
 ## The grab hides her: she cannot be hit until it lands.
 func is_vanished() -> bool:
 	return hazards.any(func(h: Dictionary) -> bool: return h.kind == ForestBrain.Attack.GRAB)
@@ -163,7 +168,7 @@ func _update_boss(delta: float) -> void:
 	# She holds still while lining up a dash.
 	if ghost_phase and not is_vanished() and not is_dashing() and rest_time <= 0.0:
 		boss_position = _clamp_to_arena(
-			boss_position.move_toward(target(), GHOST_SPEED * _haste() * delta), boss_radius)
+			_approach(boss_position, target(), GHOST_SPEED * _haste() * delta), boss_radius)
 	_update_wisp(delta)
 	_update_thorns(delta)
 	_update_hazards(delta)
