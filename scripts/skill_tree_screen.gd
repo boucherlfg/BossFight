@@ -22,12 +22,14 @@ const LAYOUT := {
 	"crit_relics": Vector2(-963, -704), "combo_power": Vector2(-1011, -535),
 	"combo_max": Vector2(-1218, -751), "combo_time": Vector2(-1436, -948),
 	"combo_relics": Vector2(-1287, -607),
+	"heavy": Vector2(-1967, -350),
 	# Movement.
 	"speed": Vector2(367, -161), "dash": Vector2(725, -349), "reach": Vector2(1057, -339),
 	"weak_damage": Vector2(1296, -494), "weak_time": Vector2(1543, -623),
 	"perfect_damage": Vector2(975, -458), "perfect_window": Vector2(1099, -707),
 	"dash_cooldown": Vector2(862, -593), "dash_charges": Vector2(1018, -820),
 	"dash_damage": Vector2(1168, -1075),
+	"momentum": Vector2(637, -161),
 	# Survival.
 	"vitality": Vector2(8, 411), "armor": Vector2(257, 510), "stand_health": Vector2(129, 652),
 	"stand_damage": Vector2(261, 916), "stand_resist": Vector2(330, 1193),
@@ -36,6 +38,7 @@ const LAYOUT := {
 	"ward_block": Vector2(-260, 1820), "ward_chance": Vector2(-88, 2040),
 	"hourglass": Vector2(-474, 1654), "sandglass": Vector2(-685, 1875),
 	"appraiser": Vector2(-12, 1649),
+	"knots": Vector2(340, 767), "gilded": Vector2(413, 1450),
 	# Ember.
 	"ember": Vector2(-401, 216), "ember_burn": Vector2(-677, 488),
 	"ember_deep": Vector2(-933, 574), "ember_wildfire": Vector2(-881, 688),

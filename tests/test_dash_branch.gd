@@ -101,3 +101,12 @@ func test_every_skill_has_its_own_place_on_screen() -> void:
 			var cell: Variant = SkillTreeScreen.LAYOUT.get(id)
 			check(cell != null and cell not in taken, id)
 			taken.append(cell)
+
+
+func test_damage_upgrades_in_every_branch_add_up() -> void:
+	var skills := SkillTree.new()
+	for id: String in ["momentum", "knots"]:
+		skills.levels = {id: 3}
+		check_eq(skills.stats().damage, 30, id)
+	skills.levels = {"blade": 1, "momentum": 1, "knots": 1, "heavy": 3, "gilded": 2}
+	check_eq(skills.stats().damage, 48, "flat first, then half again")

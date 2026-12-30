@@ -9,6 +9,10 @@ const SKILLS := {
 	"greed": {"name": "Treasure Hunter", "text": "+25% {relic}", "max": 2, "requires": "haste"},
 	"razor": {"name": "Razor Whip", "text": "+12 damage", "max": 3, "requires": "greed"},
 	"frenzy": {"name": "Frenzy", "text": "cooldown -15%", "max": 3, "requires": "razor"},
+	"heavy": {"name": "Heavy Handle", "text": "+10% damage", "max": 5, "requires": "frenzy"},
+	"momentum": {"name": "Running Lash", "text": "+8 damage", "max": 3, "requires": "speed"},
+	"knots": {"name": "Knotted Leather", "text": "+8 damage", "max": 3, "requires": "armor"},
+	"gilded": {"name": "Cornered Fury", "text": "+10% damage", "max": 5, "requires": "stand_resist"},
 	"appraiser": {"name": "Appraiser", "text": "+25% {relic}", "max": 5, "requires": "revive"},
 	"crit_relics": {"name": "Lucky Find", "text": "+3 {relic} per critical", "max": 5, "requires": "crit_power"},
 	"combo_relics": {"name": "Combo Bounty", "text": "+1 {relic} per combo from 3", "max": 5, "requires": "combo_power"},
@@ -214,9 +218,16 @@ func _ward_chance() -> float:
 
 
 ## Player stats with every bought upgrade applied.
+## Flat upgrades add up, then the percentages raise the lot.
+func _damage() -> int:
+	var flat := 6 + 10 * level("blade") + 12 * level("razor") \
+		+ 8 * (level("momentum") + level("knots"))
+	return roundi(flat * (1.0 + 0.1 * (level("heavy") + level("gilded"))))
+
+
 func stats() -> Dictionary:
 	return {
-		"damage": 6 + 10 * level("blade") + 12 * level("razor"),
+		"damage": _damage(),
 		"cooldown": 0.8 * (1.0 - 0.2 * level("haste")) * pow(0.85, level("frenzy")),
 		"health": 70 + 40 * level("vitality"),
 		"armor": 0.1 * level("armor"),
