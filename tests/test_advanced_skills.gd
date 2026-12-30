@@ -70,8 +70,8 @@ func test_criticals_multiply_damage() -> void:
 	check(is_equal_approx(lucky.stats().crit_chance, 0.15), "5% a level")
 	var arena := _arena({"crit_chance": 1, "crit_power": 2})
 	arena.stats.crit_chance = 1.0
-	check_eq(arena.stats.crit_multiplier, 4.0, "two levels of +1")
-	check_eq(_hit(arena), 24, "6 x 4")
+	check_eq(arena.stats.crit_multiplier, 3.0, "two levels of +0.5")
+	check_eq(_hit(arena), 18, "6 x 3")
 	arena.stats.crit_chance = 0.0
 	check_eq(_hit(arena), 6, "no critical")
 	arena.free()
