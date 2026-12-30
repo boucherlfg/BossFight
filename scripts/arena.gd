@@ -691,6 +691,11 @@ func _strength(amount: int) -> int:
 	return amount
 
 
+## Whether a bow is in hand rather than the whip.
+func holds_bow() -> bool:
+	return false
+
+
 ## What the boss aims at.
 func target() -> Vector2:
 	return player_position
@@ -832,8 +837,13 @@ func _draw_player() -> void:
 		Art.fallen(self, player_position, facing, fall_progress())
 	else:
 		Art.explorer(self, player_position, facing, stride, tint)
+		if holds_bow():
+			Art.bow(self, player_position + Vector2(14 * facing, -4), facing)
 	for effect in effects:
-		if effect.kind == "whip":
+		if effect.kind == "whip" and effect.get("bow", false):
+			Art.arrow(self, player_position + Vector2(14 * facing, -4), effect.to,
+				effect.age / EFFECT_TIME.whip)
+		elif effect.kind == "whip":
 			Art.whip(self, player_position + Vector2(9 * facing, -4), effect.to,
 				effect.age / EFFECT_TIME.whip)
 		elif effect.kind == "strike":

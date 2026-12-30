@@ -757,3 +757,23 @@ func test_the_forest_rages_as_soon_as_the_temple() -> void:
 	var arena := _arena("ember")
 	check_eq(arena.rage_limit, 60.0, "a minute")
 	arena.free()
+
+
+func test_gust_puts_a_bow_in_hand_until_its_shots_are_spent() -> void:
+	var arena := _arena("gale")
+	check(not arena.holds_bow(), "the whip to begin with")
+	arena.use_power()
+	check(arena.holds_bow(), "a bow")
+	var shots := arena.wind_shots
+	arena.player_position = arena.boss_position + Vector2(-300, 0)
+	for i in shots:
+		check(arena.holds_bow(), "still")
+		arena.attack_cooldown = 0.0
+		arena.step(0.01, Vector2.ZERO, true)
+		check(arena.effects[-1].bow, "an arrow")
+	check(not arena.holds_bow(), "the whip again")
+	_beside_boss(arena)
+	arena.attack_cooldown = 0.0
+	arena.step(0.01, Vector2.ZERO, true)
+	check(not arena.effects[-1].bow, "a lash")
+	arena.free()

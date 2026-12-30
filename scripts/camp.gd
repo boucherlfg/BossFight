@@ -288,11 +288,15 @@ func _draw_practice() -> void:
 	Art.dummy(self, practice.dummy_at, shake)
 	var tint := Color(1, 1, 1, 0.45 if practice.dash_time > 0.0 else 1.0)
 	Art.explorer(self, player_position, facing, stride, tint)
+	if practice.holds_bow():
+		Art.bow(self, player_position + Vector2(14 * facing, -4), facing)
 	for ghost in practice.spirits:
 		Art.decoy(self, ghost, facing)
 	for effect in practice.effects:
 		var progress: float = effect.age / Practice.EFFECT_TIME[effect.kind]
-		if effect.kind == "whip":
+		if effect.kind == "whip" and effect.get("bow", false):
+			Art.arrow(self, player_position + Vector2(14 * facing, -4), effect.to, progress)
+		elif effect.kind == "whip":
 			Art.whip(self, player_position + Vector2(9 * facing, -4), effect.to, progress)
 		elif effect.kind == "strike":
 			Art.strike(self, effect.from, progress)

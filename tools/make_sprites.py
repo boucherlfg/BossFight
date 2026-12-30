@@ -903,6 +903,26 @@ def icon_tailwind():
     return ability_icon(draw)
 
 
+def bow():
+    """A bent bow facing right, its string drawn back behind it."""
+    image = Image.new("RGBA", (9, 17))
+    d = ImageDraw.Draw(image)
+    d.line([(2, 0), (5, 3), (7, 6), (7, 10), (5, 13), (2, 16)], fill=(150, 98, 44, 255), width=2)
+    d.line([(2, 1), (0, 8), (2, 15)], fill=(232, 228, 210, 255))
+    d.line([(6, 7), (6, 9)], fill=(90, 54, 24, 255), width=2)
+    return image
+
+
+def arrow():
+    """Flying to the right."""
+    image = Image.new("RGBA", (15, 5))
+    d = ImageDraw.Draw(image)
+    d.line([(2, 2), (11, 2)], fill=(168, 120, 72, 255))
+    d.polygon([(10, 0), (14, 2), (10, 4)], fill=(206, 214, 222, 255))
+    d.line([(0, 0), (3, 2), (0, 4)], fill=(150, 232, 214, 255))
+    return image
+
+
 def icon_slow():
     """A boot stuck in a puddle of ooze."""
     def draw(d):
@@ -1337,7 +1357,7 @@ def serpent_body(color):
 
 
 SPRITES = {
-    "icon_slow": icon_slow, "cave": cave, "cave_camp": cave_camp, "slime": slime,
+    "bow": bow, "arrow": arrow, "icon_slow": icon_slow, "cave": cave, "cave_camp": cave_camp, "slime": slime,
     "drowned_arena": drowned_arena, "drowned_camp": drowned_camp,
     "serpent_head_teal": lambda: serpent_head("teal"),
     "serpent_head_crimson": lambda: serpent_head("crimson"),

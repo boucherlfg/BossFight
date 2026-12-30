@@ -25,6 +25,8 @@ const LANTERN := preload("res://assets/lantern.png")
 const THORNS := preload("res://assets/thorns.png")
 const CORE := preload("res://assets/core.png")
 const DOOR := preload("res://assets/door.png")
+const BOW := preload("res://assets/bow.png")
+const ARROW := preload("res://assets/arrow.png")
 const DUMMY := preload("res://assets/dummy.png")
 const FALLEN := preload("res://assets/fallen.png")
 const CRIT := preload("res://assets/crit.png")
@@ -343,6 +345,24 @@ static func whip(canvas: CanvasItem, hand: Vector2, target: Vector2, progress: f
 		canvas.draw_rect(Rect2(point, Vector2(SCALE, SCALE)), color)
 	if progress >= 0.5:
 		_sprite(canvas, SPARK, 3, _frame_at((progress - 0.5) * 2.0, 3), tip)
+
+
+## The bow held while a gust's shots last, on the side the player faces.
+static func bow(canvas: CanvasItem, hand: Vector2, facing: float) -> void:
+	canvas.draw_set_transform(hand, 0.0, Vector2(signf(facing) * SCALE, SCALE))
+	canvas.draw_texture(BOW, -BOW.get_size() / 2.0)
+	canvas.draw_set_transform(Vector2.ZERO)
+
+
+## A shot from it: the arrow flies to what it hits, and bursts there.
+static func arrow(canvas: CanvasItem, hand: Vector2, target: Vector2, progress: float) -> void:
+	if progress >= 0.6:
+		strike(canvas, target, (progress - 0.6) / 0.4)
+		return
+	canvas.draw_set_transform(hand.lerp(target, progress / 0.6), hand.angle_to_point(target),
+		Vector2(SCALE, SCALE))
+	canvas.draw_texture(ARROW, -ARROW.get_size() / 2.0)
+	canvas.draw_set_transform(Vector2.ZERO)
 
 
 static func strike(canvas: CanvasItem, at: Vector2, progress: float) -> void:

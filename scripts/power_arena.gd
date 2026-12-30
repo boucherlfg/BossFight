@@ -110,6 +110,11 @@ func step(delta: float, direction: Vector2, attacking: bool, dashing: bool = fal
 	_show_powers()
 
 
+## The gust puts a bow in the player's hands for as long as its shots last.
+func holds_bow() -> bool:
+	return wind_shots > 0
+
+
 ## What a gust does to the floor itself, beyond stunning.
 func _gust_blows() -> void:
 	pass
@@ -144,7 +149,7 @@ func _attack() -> void:
 	if has_power(stats, "ember"):
 		stacks = mini(stacks + 1, stats.max_stacks)
 		stack_time = STACK_TIME
-	_start_cooldown(boss_position)
+	_start_cooldown(boss_position, windy)
 
 
 ## The guardian, with powers about: its pattern waits out a stun, and it goes for
@@ -342,11 +347,13 @@ func _heal_player(amount: float) -> void:
 	player_health.points = mini(player_health.points + whole, player_health.max_points)
 
 
-func _start_cooldown(at: Vector2) -> void:
+func _start_cooldown(at: Vector2, windy := false) -> void:
 	idle_time = 0.0
 	attack_cooldown = stats.cooldown
 	facing = 1.0 if at.x >= player_position.x else -1.0
 	_add_effect("whip", player_position, at + at.direction_to(player_position) * 16.0)
+	# A shot from the bow counts as the whip's blow, but looks like an arrow.
+	effects[-1].bow = windy
 
 
 func _update_fire(delta: float) -> void:

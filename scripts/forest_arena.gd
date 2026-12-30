@@ -141,7 +141,7 @@ func _attack() -> void:
 		var windy := wind_shots > 0
 		var reach: float = GALE_LANTERN_REACH if windy else stats.range + PLAYER_RADIUS + 20.0
 		if player_position.distance_to(lantern.pos) <= reach:
-			_start_cooldown(lantern.pos)
+			_start_cooldown(lantern.pos, windy)
 			wind_shots = maxi(wind_shots - 1, 0)
 			lantern.hits -= 1
 			if lantern.hits <= 0:
