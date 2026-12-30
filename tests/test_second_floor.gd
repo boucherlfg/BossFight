@@ -145,7 +145,8 @@ func test_the_ghost_rests_for_three_seconds() -> void:
 func test_possession_reverses_controls() -> void:
 	var arena := _arena("ember")
 	arena.cast(Attack.POSSESS)
-	arena.player_position = arena.boss_position
+	# The wisp finds the player.
+	arena.wisp.pos = arena.player_position
 	arena.step(0.05, Vector2.ZERO, false)
 	var x := arena.player_position.x
 	arena.step(0.1, Vector2.RIGHT, false)
