@@ -190,7 +190,7 @@ func test_spirit_draws_attacks_hurts_and_dies() -> void:
 	arena.cast(Attack.GRAB)
 	_wait(arena, 2.0)
 	check(arena.spirit.is_empty(), "two hits end it")
-	check_eq(arena.spirit_uses, 1, "one summon left")
+	check_eq(arena.spirit_uses, 0, "the only summon, unless upgraded")
 	check_eq(arena.player_health.points, 70, "player untouched")
 	arena.free()
 
@@ -393,7 +393,7 @@ func test_kinship_only_while_a_spirit_is_out() -> void:
 
 
 func test_every_charge_can_stand_at_once() -> void:
-	var arena := _arena("spirit")
+	var arena := _arena("spirit", {"spirit_uses": 1})
 	arena.player_position = Vector2(200, 200)
 	arena.use_power()
 	arena.power_cooldown = 0.0
@@ -422,7 +422,7 @@ func test_an_untouched_spirit_never_leaves() -> void:
 
 
 func test_parting_gift_explodes_near_the_boss_only() -> void:
-	var arena := _arena("spirit", {"spirit_gift": 2})
+	var arena := _arena("spirit", {"spirit_gift": 2, "spirit_uses": 1})
 	_beside_boss(arena)
 	arena.use_power()
 	arena.spirit.hp = 1
@@ -581,7 +581,7 @@ func test_every_effect_has_an_icon() -> void:
 	gale.use_power()
 	check_eq(gale.boss_effects()[-1].icon, "exposed", "open to harm")
 	gale.free()
-	var spirit := _arena("spirit")
+	var spirit := _arena("spirit", {"spirit_uses": 1})
 	spirit.use_power()
 	spirit.step(0.05, Vector2.ZERO, false)
 	check_eq(spirit.boss_effects()[-1].icon, "taunt", "drawn to the spirit")
@@ -613,7 +613,7 @@ func test_every_power_has_a_cooldown_that_can_be_shortened() -> void:
 
 
 func test_a_faded_spirit_still_waits_for_the_cooldown() -> void:
-	var arena := _arena("spirit")
+	var arena := _arena("spirit", {"spirit_uses": 1})
 	arena.use_power()
 	arena.spirit = {}
 	arena.use_power()
