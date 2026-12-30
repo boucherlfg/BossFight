@@ -189,6 +189,22 @@ func test_the_rage_drains_health_faster_and_faster() -> void:
 	arena.free()
 
 
+func test_being_hurt_shakes_the_view_briefly() -> void:
+	var arena := _arena()
+	arena.step(0.05, Vector2.ZERO, false)
+	check_eq(arena.position, Vector2.ZERO, "steady")
+	arena.hurt_player(10)
+	arena.step(0.02, Vector2.ZERO, false)
+	check(arena.position != Vector2.ZERO, "shaken")
+	check(arena.position.length() < 20.0, "only slightly")
+	check((arena.transform * arena.touch.position).length() < 0.01, "the buttons hold still")
+	for i in 10:
+		arena.step(0.05, Vector2.ZERO, false)
+	check_eq(arena.position, Vector2.ZERO, "settles")
+	check_eq(arena.scale, Vector2.ONE, "at its own size")
+	arena.free()
+
+
 func test_the_vignette_closes_in_then_pulses_red_and_lifts_on_death() -> void:
 	var arena := _arena()
 	check_eq(arena.vignette_color().a, 0.0, "clear at the start")

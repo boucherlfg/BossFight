@@ -49,6 +49,9 @@ const PERFECT_BOOST := 1.5
 const IMPACT_DELAY := 0.25
 const IMPACT_RADIUS := 150.0
 ## How long each animation lasts, in seconds.
+## How far, in pixels, the view jolts when the player is hurt.
+const SHAKE := 6.0
+
 const EFFECT_TIME := {"whip": 0.2, "strike": 0.2, "slam": 0.45, "charge": 0.22, "boulder": 0.45, "hurt": 0.3, "crit": 0.45,
 	"burst": 0.5, "gust": 0.55, "summon": 0.6}
 
@@ -231,6 +234,7 @@ func attack_pressed(held: bool, tapped: bool) -> bool:
 ## One simulation tick, independent of the Input singleton.
 func step(delta: float, direction: Vector2, attacking: bool, dashing: bool = false) -> void:
 	_animate(delta)
+	_shake()
 	if is_over():
 		if not _won:
 			death_age += delta
@@ -558,6 +562,18 @@ func effect_progress(kind: String) -> float:
 		if effects[i].kind == kind:
 			return effects[i].age / EFFECT_TIME[kind]
 	return -1.0
+
+
+## Jolts the view while the "hurt" effect plays, dying away with it. The slight
+## zoom keeps the screen's edges covered; the touch buttons stay put.
+func _shake() -> void:
+	var progress := effect_progress("hurt")
+	var strength := SHAKE * (1.0 - progress) if progress >= 0.0 and progress < 1.0 else 0.0
+	var zoom := 1.0 + strength / 240.0
+	scale = Vector2(zoom, zoom)
+	position = Vector2(480, 270) * (1.0 - zoom) \
+		+ Vector2(sin(anim_time * 90.0), cos(anim_time * 73.0)) * strength
+	touch.transform = transform.affine_inverse()
 
 
 ## Where the boss is drawn: during a charge it rushes to where the rules put it.
