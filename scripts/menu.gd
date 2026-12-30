@@ -13,18 +13,17 @@ const Art := preload("res://scripts/art.gd")
 ## Every effect the fights show as an icon, and what it means. First those on the
 ## boss, then those on the player.
 const BOSS_EFFECTS := {
-	"resist": "Thick hide: reduces damage taken by boss.",
-	"combo": "Combo: hits in a row. Each one adds damage.",
+	"resist": "Armored: reduces damage taken by boss.",
 	"weak": "Vulnerable: increased damage received.",
-	"fury": "Fury: wounded or a head short, it grows fiercer.",
-	"burn": "Burn: Ember stacks hurt it over time. Burst spends them.",
-	"stun": "Stun: your Gust stops it from acting.",
-	"exposed": "Exposed: while stunned, it takes more damage.",
+	"fury": "Fury: faster hit and more damage dealt.",
+	"burn": "Burn: damage over time.",
+	"stun": "Stun: prevents any action for some time.",
 	"trail": "Fire trail: it burns in the flames your roll leaves.",
-	"taunt": "Taunt: it goes for your spirit instead of you.",
+	"taunt": "Distracted: the boss's attack is diverted from you.",
 }
 const PLAYER_EFFECTS := {
 	"safe": "Untouchable: for a moment, nothing can hurt you.",
+	"combo": "Combo: hits in a row.",
 	"stand": "Last Stand: at low health, you deal more and take less.",
 	"perfect": "Perfect Roll: your next hit deals 50% more.",
 	"wind": "Wind: after a gust, a few shots reach anywhere, weaker from afar.",

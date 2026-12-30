@@ -42,7 +42,6 @@ const ICONS := {
 	"fury": preload("res://assets/icon_fury.png"),
 	"resist": preload("res://assets/icon_resist.png"),
 	"safe": preload("res://assets/icon_safe.png"),
-	"exposed": preload("res://assets/icon_exposed.png"),
 	"trail": preload("res://assets/icon_trail.png"),
 	"taunt": preload("res://assets/icon_taunt.png"),
 	"stand": preload("res://assets/icon_stand.png"),

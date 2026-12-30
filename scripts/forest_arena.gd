@@ -227,7 +227,8 @@ func power_fraction(name: String) -> float:
 		"spirit":
 			if spirit_uses <= 0:
 				return 0.0
-			return 1.0 - clampf(left / stats.spirit_cooldown, 0.0, 1.0)
+			# Every summon left is ready at once.
+			return 1.0
 	return 1.0
 
 
@@ -256,7 +257,6 @@ func use_power(slot: int = 0) -> void:
 			_add_effect("gust", player_position, player_position)
 		"spirit":
 			spirit_uses -= 1
-			cooldowns[name] = stats.spirit_cooldown
 			spirits.append({"pos": player_position, "hp": stats.spirit_hp, "tick": stats.spirit_interval})
 			_add_effect("summon", player_position, player_position)
 
@@ -269,7 +269,7 @@ func _power_ready(name: String) -> bool:
 		"gale":
 			return recharged
 		"spirit":
-			return spirit_uses > 0 and recharged
+			return spirit_uses > 0
 	return false
 
 
@@ -312,11 +312,20 @@ func _hit_boss(base: float) -> void:
 	super(base)
 
 
-## A stunned boss can be exposed, and hurting it can heal.
+## A stun makes the boss vulnerable too.
+func vulnerable_stacks() -> int:
+	return super() + (stats.exposed_stacks if stun_time > 0.0 else 0)
+
+
+func vulnerable_fraction() -> float:
+	var stunned: float = stun_time / stats.stun_time if stun_time > 0.0 \
+		and stats.exposed_stacks > 0 else 0.0
+	return maxf(super(), stunned)
+
+
+## Hurting a stunned boss can heal.
 func _damage_boss(amount: int) -> void:
 	var stunned := stun_time > 0.0
-	if stunned:
-		amount = roundi(amount * (1.0 + stats.exposed))
 	# Read from the tally: a blow that frees the ghost brings a new health bar.
 	var before := damage_dealt
 	super(amount)
@@ -625,8 +634,6 @@ func boss_effects() -> Array[Dictionary]:
 		list.append({"icon": "burn", "fraction": stack_time / STACK_TIME, "count": stacks})
 	if stun_time > 0.0:
 		list.append({"icon": "stun", "fraction": stun_time / stats.stun_time, "count": 0})
-		if stats.exposed > 0.0:
-			list.append({"icon": "exposed", "fraction": stun_time / stats.stun_time, "count": 0})
 	if in_fire:
 		list.append({"icon": "trail", "fraction": 1.0, "count": 0})
 	if not spirit.is_empty():

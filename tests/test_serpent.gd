@@ -389,3 +389,9 @@ func test_the_dock_is_the_only_way_over_the_water() -> void:
 		camp.step(0.05, Vector2.UP, false)
 	check_eq(entries.size(), 1, "the door is on the right")
 	camp.free()
+
+
+func test_the_number_pad_uses_the_powers_too() -> void:
+	var keys := load("res://scripts/key_bindings.gd")
+	check(keys.KEYS.power.has(KEY_1) and keys.KEYS.power.has(KEY_KP_1), "first")
+	check(keys.KEYS.power2.has(KEY_2) and keys.KEYS.power2.has(KEY_KP_2), "second")

@@ -300,7 +300,7 @@ func test_each_power_opens_three_upgrades_then_four_more() -> void:
 				continue
 			(first if skill.requires == core else second).append(id)
 		# Gale's quicker cooldown is in the second row, its quiver in the first.
-		check_eq([first.size(), second.size()], [4, 4], core)
+		check_eq([first.size(), second.size()], [3 if core == "spirit" else 4, 4], core)
 		for id: String in second:
 			check(not skills.can_buy(id), id + " waits")
 		for id: String in first:
@@ -448,9 +448,8 @@ func test_power_button_fills_as_the_power_recharges() -> void:
 
 	var spirit := _arena("spirit", {"spirit_uses": 1})
 	spirit.use_power()
-	_wait(spirit, 12.0)
-	check(absf(spirit.touch.power_fraction - 0.5) < 0.02, "half recharged")
-	spirit.spirit = {}
+	_wait(spirit, 0.05)
+	check_eq(spirit.touch.power_fraction, 1.0, "the next summon is ready")
 	spirit.spirit_uses = 0
 	_wait(spirit, 0.05)
 	check_eq(spirit.touch.power_fraction, 0.0, "none left")
@@ -579,7 +578,8 @@ func test_every_effect_has_an_icon() -> void:
 	ember.free()
 	var gale := _arena("gale", {"gale_exposed": 1})
 	gale.use_power()
-	check_eq(gale.boss_effects()[-1].icon, "exposed", "open to harm")
+	check_eq(gale.boss_effects()[-1].icon, "weak", "open to harm")
+	check_eq(gale.boss_effects()[-1].count, 4, "four stacks")
 	gale.free()
 	var spirit := _arena("spirit", {"spirit_uses": 1})
 	spirit.use_power()
@@ -600,8 +600,7 @@ func test_each_power_has_its_own_burst_of_colour() -> void:
 
 
 func test_every_power_has_a_cooldown_that_can_be_shortened() -> void:
-	var cases := {"ember": ["ember_quick", 12.0, 6.0], "gale": ["gale_squall", 20.0, 11.0],
-		"spirit": ["spirit_quick", 24.0, 12.0]}
+	var cases := {"ember": ["ember_quick", 12.0, 6.0], "gale": ["gale_squall", 20.0, 11.0]}
 	for core: String in cases:
 		var id: String = cases[core][0]
 		for levels: Array in [[{}, cases[core][1]], [{id: 3}, cases[core][2]]]:
@@ -612,15 +611,22 @@ func test_every_power_has_a_cooldown_that_can_be_shortened() -> void:
 			arena.free()
 
 
-func test_a_faded_spirit_still_waits_for_the_cooldown() -> void:
-	var arena := _arena("spirit", {"spirit_uses": 1})
+func test_summons_can_follow_one_another_at_once() -> void:
+	var arena := _arena("spirit", {"spirit_uses": 2})
+	for i in 3:
+		arena.use_power()
+	check_eq(arena.spirits.size(), 3, "no waiting between them")
+	check_eq(arena.spirit_uses, 0, "all spent")
+	arena.free()
+
+
+func test_stacks_of_vulnerability_add_up() -> void:
+	var arena := _arena("gale", {"gale_exposed": 1, "weak_damage": 2, "reach": 1})
+	arena._open_weak_point()
 	arena.use_power()
-	arena.spirit = {}
-	arena.use_power()
-	check_eq(arena.spirit_uses, 1, "not yet")
-	_wait(arena, 24.1)
-	arena.use_power()
-	check_eq(arena.spirit_uses, 0, "now")
+	check_eq(arena.vulnerable_stacks(), 14, "ten and four")
+	arena._damage_boss(100)
+	check_eq(arena.damage_dealt, 170, "5% a stack")
 	arena.free()
 
 

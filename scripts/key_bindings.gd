@@ -9,7 +9,7 @@ const ACTIONS := {
 const KEYS := {
 	"up": [KEY_W, KEY_UP], "down": [KEY_S, KEY_DOWN],
 	"left": [KEY_A, KEY_LEFT], "right": [KEY_D, KEY_RIGHT],
-	"attack": [KEY_SPACE], "roll": [KEY_SHIFT], "power": [KEY_1], "power2": [KEY_2], "give_up": [KEY_R],
+	"attack": [KEY_SPACE], "roll": [KEY_SHIFT], "power": [KEY_1, KEY_KP_1], "power2": [KEY_2, KEY_KP_2], "give_up": [KEY_R],
 	"menu": [KEY_ESCAPE, KEY_P], "fullscreen": [KEY_F],
 }
 

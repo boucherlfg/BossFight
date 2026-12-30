@@ -30,6 +30,14 @@ func test_an_old_save_keeps_a_skill_that_moved_further_down() -> void:
 	DirAccess.remove_absolute(PATH)
 
 
+func test_the_removed_quick_calling_is_refunded() -> void:
+	_write('{"essence": 10, "core": "spirit", "levels": {"spirit_quick": 2}}')
+	var loaded := SaveGame.load_tree(PATH)
+	check_eq(loaded.essence, 2110, "700 and 1400 back")
+	check(not loaded.levels.has("spirit_quick"), "gone")
+	DirAccess.remove_absolute(PATH)
+
+
 func test_missing_or_damaged_save_starts_fresh() -> void:
 	check_eq(SaveGame.load_tree("user://nothing.json").essence, 0, "missing")
 	_write("not json")

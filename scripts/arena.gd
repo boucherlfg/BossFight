@@ -49,6 +49,8 @@ const PERFECT_BOOST := 1.5
 const IMPACT_DELAY := 0.25
 const IMPACT_RADIUS := 150.0
 ## How long each animation lasts, in seconds.
+## Each stack of vulnerability adds this share to the damage the boss takes.
+const VULNERABLE_STACK := 0.05
 ## How far, in pixels, the view jolts when the player is hurt.
 const SHAKE := 6.0
 
@@ -449,7 +451,7 @@ func _hit_boss(base: float) -> void:
 
 ## The boss is exposed for a moment after each of its attacks.
 func _open_weak_point() -> void:
-	if stats.weak_bonus > 0.0:
+	if stats.weak_stacks > 0:
 		weak_left = stats.weak_time
 
 
@@ -478,8 +480,7 @@ func _update_impact(delta: float) -> void:
 
 
 func _damage_boss(amount: int) -> void:
-	if weak_left > 0.0:
-		amount = roundi(amount * (1.0 + stats.weak_bonus))
+	amount = roundi(amount * (1.0 + VULNERABLE_STACK * vulnerable_stacks()))
 	if is_over():
 		return
 	# Never so much that a blow does nothing.
@@ -656,13 +657,22 @@ func boss_effects() -> Array[Dictionary]:
 	var list: Array[Dictionary] = []
 	if resistance > 0.0:
 		list.append({"icon": "resist", "fraction": 1.0, "count": 0})
-	if stats.combo_step > 0.0 and combo > 0:
-		list.append({"icon": "combo", "fraction": combo_left / stats.combo_window, "count": combo})
-	if weak_left > 0.0:
-		list.append({"icon": "weak", "fraction": weak_left / stats.weak_time, "count": 0})
+	if vulnerable_stacks() > 0:
+		list.append({"icon": "weak", "fraction": vulnerable_fraction(),
+			"count": vulnerable_stacks()})
 	if is_furious():
 		list.append({"icon": "fury", "fraction": 1.0, "count": 0})
 	return list
+
+
+## Stacks from every source add up.
+func vulnerable_stacks() -> int:
+	return stats.weak_stacks if weak_left > 0.0 else 0
+
+
+## The time left on whatever keeps the boss vulnerable longest.
+func vulnerable_fraction() -> float:
+	return weak_left / stats.weak_time if weak_left > 0.0 else 0.0
 
 
 ## Below half health the boss is faster.
@@ -676,6 +686,8 @@ func player_effects() -> Array[Dictionary]:
 	if safe_time > 0.0:
 		list.append({"icon": "safe", "fraction": clampf(safe_time / maxf(stats.grace, REVIVE_SAFE_TIME),
 			0.0, 1.0), "count": 0})
+	if stats.combo_step > 0.0 and combo > 0:
+		list.append({"icon": "combo", "fraction": combo_left / stats.combo_window, "count": combo})
 	if in_last_stand():
 		list.append({"icon": "stand", "fraction": 1.0, "count": 0})
 	if boosted:

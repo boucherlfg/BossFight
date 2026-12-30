@@ -93,10 +93,14 @@ func test_effects_on_the_boss_are_listed() -> void:
 	arena.combo = 3
 	arena.combo_left = arena.stats.combo_window
 	arena.weak_left = 1.0
+	arena.stats.weak_stacks = 5
 	var list := arena.boss_effects()
-	check_eq(list.map(func(e: Dictionary) -> String: return e.icon), ["combo", "weak"], "both")
-	check_eq(list[0].count, 3, "combo number")
-	check_eq(list[1].fraction, 0.5, "time left")
+	check_eq(list.map(func(e: Dictionary) -> String: return e.icon), ["weak"], "vulnerable")
+	check_eq(list[0].count, 5, "stacks")
+	check_eq(list[0].fraction, 0.5, "time left")
+	var own := arena.player_effects()
+	check_eq(own[0].icon, "combo", "the combo is the player's")
+	check_eq(own[0].count, 3, "combo number")
 	arena.free()
 
 
