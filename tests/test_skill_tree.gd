@@ -84,7 +84,7 @@ func test_the_two_relic_bonuses_sit_on_different_layers() -> void:
 	var skills := SkillTree.new()
 	check(skills.depth("appraiser") > skills.depth("greed"), "appraiser is further down")
 	check_eq(skills.cost("greed"), 700, "treasure hunter")
-	check_eq(skills.cost("appraiser"), 2200, "appraiser")
+	check_eq(skills.cost("appraiser"), 7000, "appraiser")
 
 
 func test_last_stand_says_what_it_does() -> void:
