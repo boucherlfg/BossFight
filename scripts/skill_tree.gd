@@ -9,10 +9,10 @@ const SKILLS := {
 	"greed": {"name": "Treasure Hunter", "text": "+3 {relic} per hit", "max": 2, "requires": "haste"},
 	"razor": {"name": "Razor Whip", "text": "+12 damage", "max": 3, "requires": "greed"},
 	"frenzy": {"name": "Frenzy", "text": "cooldown -15%", "max": 3, "requires": "razor"},
-	"heavy": {"name": "Heavy Handle", "text": "+10% damage", "max": 5, "requires": "frenzy"},
+	"heavy": {"name": "Heavy Handle", "text": "+8 damage", "max": 5, "requires": "frenzy"},
 	"momentum": {"name": "Running Lash", "text": "+8 damage", "max": 3, "requires": "speed"},
 	"knots": {"name": "Knotted Leather", "text": "+8 damage", "max": 3, "requires": "armor"},
-	"gilded": {"name": "Cornered Fury", "text": "+10% damage", "max": 5, "requires": "stand_resist"},
+	"gilded": {"name": "Cornered Fury", "text": "+8 damage", "max": 5, "requires": "stand_resist"},
 	"double_chance": {"name": "Double Lash", "text": "+10% chance to\nstrike twice", "max": 5, "requires": "blade"},
 	"double_strikes": {"name": "Flurry", "text": "a double lash strikes\n1 more time", "max": 3, "requires": "double_chance"},
 	"bleed_damage": {"name": "Bleeding Edge", "text": "criticals bleed\n+4 damage a second", "max": 5, "requires": "crit_chance"},
@@ -296,11 +296,10 @@ func _ward_chance() -> float:
 	return 0.15 + 0.1 * level("ward_chance") if level("ward_block") > 0 else 0.0
 
 
-## Flat upgrades add up, then the percentages raise the lot.
+## Every damage upgrade adds a fixed amount: none multiplies the others.
 func _damage() -> int:
-	var flat := 6 + 10 * level("blade") + 12 * level("razor") \
-		+ 8 * (level("momentum") + level("knots"))
-	return roundi(flat * (1.0 + 0.1 * (level("heavy") + level("gilded"))))
+	return 6 + 10 * level("blade") + 12 * level("razor") \
+		+ 8 * (level("momentum") + level("knots") + level("heavy") + level("gilded"))
 
 
 ## Player stats with every bought upgrade applied.

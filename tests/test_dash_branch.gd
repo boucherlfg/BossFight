@@ -109,4 +109,4 @@ func test_damage_upgrades_in_every_branch_add_up() -> void:
 		skills.levels = {id: 3}
 		check_eq(skills.stats().damage, 30, id)
 	skills.levels = {"blade": 1, "momentum": 1, "knots": 1, "heavy": 3, "gilded": 2}
-	check_eq(skills.stats().damage, 48, "flat first, then half again")
+	check_eq(skills.stats().damage, 72, "each a fixed amount, none multiplying")
