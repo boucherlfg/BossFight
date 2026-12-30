@@ -27,6 +27,8 @@ const ROLL_LENGTH := 420.0
 const ROLL_DAMAGE := 25
 const LUNGE_LENGTH := 110.0
 const LUNGE_DAMAGE := 7
+## How fast a rolling or lunging slime travels, once it lets go.
+const DASH_SPEED := {"roll": 650.0, "lunge": 420.0}
 const OOZE_RADIUS := 26.0
 const OOZE_TIME := 4.0
 const OOZE_EVERY := 0.6
@@ -246,6 +248,9 @@ func _update_boss(delta: float) -> void:
 		# A parting blast may have burst it while this loop was running.
 		if not slimes.has(slime):
 			continue
+		if is_dashing(slime):
+			_slide(slime, delta)
+			continue
 		if not slime.attack.is_empty():
 			slime.attack.left -= delta
 			if slime.attack.left <= 0.0:
@@ -367,34 +372,63 @@ func covers(slime: Dictionary, point: Vector2) -> bool:
 			return attack.spots.any(func(at: Vector2) -> bool:
 				return point.distance_to(at) <= SPIT_RADIUS)
 	var closest := Geometry2D.get_closest_point_to_segment(point, slime.pos, attack.to)
-	return point.distance_to(closest) <= RADIUS[slime.size] * 0.7 + PLAYER_RADIUS
+	return point.distance_to(closest) <= RADIUS[slime.size] + PLAYER_RADIUS
+
+
+## A roll or a lunge under way: the slime itself is crossing the floor.
+func is_dashing(slime: Dictionary) -> bool:
+	return slime.attack.get("going", false)
+
+
+## Carries a dashing slime on, hurting whatever it runs into, each only once.
+func _slide(slime: Dictionary, delta: float) -> void:
+	var attack: Dictionary = slime.attack
+	var size: int = slime.size
+	slime.pos = slime.pos.move_toward(attack.to, DASH_SPEED[attack.kind] * delta)
+	var touch_at: float = RADIUS[size] + PLAYER_RADIUS
+	if not attack.struck and slime.pos.distance_to(player_position) < touch_at \
+			and dash_time == 0.0:
+		attack.struck = true
+		hurt_player(ROLL_DAMAGE if attack.kind == "roll" else LUNGE_DAMAGE)
+	for ghost: Dictionary in spirits.duplicate():
+		if ghost not in attack.caught and slime.pos.distance_to(ghost.pos) < touch_at:
+			attack.caught.append(ghost)
+			_hit_spirit(ghost)
+	# A decoy's parting blast may have burst it.
+	if slime.pos.is_equal_approx(attack.to) and slimes.has(slime):
+		slime.attack = {}
+		slime.cool = PAUSE[size]
+		if size <= 1:
+			_open_weak_point()
 
 
 func _land(slime: Dictionary) -> void:
 	var size: int = slime.size
 	var attack: Dictionary = slime.attack
-	var damage: int = {"flop": FLOP_DAMAGE[size], "spit": SPIT_DAMAGE, "roll": ROLL_DAMAGE,
-		"lunge": LUNGE_DAMAGE}[attack.kind]
 	_check_perfect_roll(covers(slime, _roll_from), covers(slime, player_position))
+	if attack.kind == "roll" or attack.kind == "lunge":
+		# Letting go: from here it hurts by running into things.
+		attack.going = true
+		attack.struck = false
+		attack.caught = []
+		_add_effect("charge", slime.pos, attack.to)
+		return
+	var damage: int = FLOP_DAMAGE[size] if attack.kind == "flop" else SPIT_DAMAGE
 	var struck := covers(slime, player_position)
 	var caught := spirits.filter(func(g: Dictionary) -> bool: return covers(slime, g.pos))
 	slime.attack = {}
 	slime.cool = PAUSE[size]
-	match attack.kind:
-		"flop":
-			slime.pos = attack.to
-			_add_effect("slam", attack.to, attack.to)
-			if size == 0:
-				puddles.append({"kind": "ooze", "pos": attack.to, "radius": POOL_RADIUS,
-					"left": POOL_TIME})
-		"spit":
-			for at: Vector2 in attack.spots:
-				puddles.append({"kind": "acid", "pos": at, "radius": SPIT_RADIUS,
-					"left": ACID_TIME})
-				_add_effect("boulder", at, at)
-		_:
-			_add_effect("charge", slime.pos, attack.to)
-			slime.pos = attack.to
+	if attack.kind == "flop":
+		slime.pos = attack.to
+		_add_effect("slam", attack.to, attack.to)
+		if size == 0:
+			puddles.append({"kind": "ooze", "pos": attack.to, "radius": POOL_RADIUS,
+				"left": POOL_TIME})
+	else:
+		for at: Vector2 in attack.spots:
+			puddles.append({"kind": "acid", "pos": at, "radius": SPIT_RADIUS,
+				"left": ACID_TIME})
+			_add_effect("boulder", at, at)
 	if struck:
 		hurt_player(damage)
 	for ghost: Dictionary in caught:
@@ -454,7 +488,23 @@ func _draw_warning(slime: Dictionary) -> void:
 			for at: Vector2 in attack.spots:
 				draw_circle(at, SPIT_RADIUS, Color(0.8, 1.0, 0.2, 0.3))
 		_:
-			draw_line(slime.pos, attack.to, Color(1.0, 0.8, 0.2, 0.3), RADIUS[slime.size] * 1.4)
+			if not is_dashing(slime):
+				_draw_path(slime)
+
+
+## Arrows marching along the way a slime is about to hurl itself.
+func _draw_path(slime: Dictionary) -> void:
+	var from: Vector2 = slime.pos
+	var to: Vector2 = slime.attack.to
+	var way := from.direction_to(to)
+	var side := way.orthogonal() * RADIUS[slime.size] * 0.7
+	var length := from.distance_to(to)
+	var along := RADIUS[slime.size] + fmod(anim_time * 90.0, 36.0)
+	while along < length:
+		var tip := from + way * along
+		draw_polyline(PackedVector2Array([tip - way * 14.0 + side, tip,
+			tip - way * 14.0 - side]), Color(1.0, 0.8, 0.2, 0.65), 4.0)
+		along += 36.0
 
 
 func _draw_slime(slime: Dictionary, flash: bool) -> void:
@@ -462,7 +512,14 @@ func _draw_slime(slime: Dictionary, flash: bool) -> void:
 	var lift := 0.0
 	var squash := 0.0
 	var attack: Dictionary = slime.attack
-	if not attack.is_empty():
+	if is_dashing(slime):
+		# Ghostly copies stream out behind it.
+		var back: Vector2 = attack.to.direction_to(at) * RADIUS[slime.size] * 0.8
+		for i in [3, 2, 1]:
+			Art.slime(self, at + back * i, RADIUS[slime.size] * (1.0 - 0.12 * i), 0.0, 0.0,
+				anim_time, Color(1, 1, 1, 0.45 - 0.11 * i), false)
+		squash = 0.8
+	elif not attack.is_empty():
 		var done: float = clampf(1.0 - attack.left / WINDUP[attack.kind], 0.0, 1.0)
 		# Crouches, then for a flop leaps across to where it will land.
 		if attack.kind == "flop" and done > 0.55:

@@ -346,3 +346,27 @@ func test_a_puddle_slows_and_stings_without_spending_shields() -> void:
 	arena.puddles.append({"kind": "acid", "pos": Vector2(300, 300), "radius": 45.0, "left": 10.0})
 	check(arena._speed_scale() < 0.5, "acid holds too")
 	arena.free()
+
+
+func test_a_roll_carries_the_slime_across_the_floor() -> void:
+	var arena := _arena()
+	_kill(arena.slimes[0])
+	_hold(arena)
+	var large: Dictionary = arena.slimes[0]
+	arena.slimes = [large] as Array[Dictionary]
+	large.pos = Vector2(200, 290)
+	arena.player_position = Vector2(400, 290)
+	arena.start_attack(large, "roll")
+	var health := arena.player_health.points
+	_wait(arena, SlimeArena.WINDUP.roll)
+	check(arena.is_dashing(large), "let go")
+	check(large.pos.x < 400.0, "not there all at once")
+	check_eq(arena.player_health.points, health, "not hurt until it arrives")
+	var from: float = large.pos.x
+	arena.step(0.05, Vector2.ZERO, false)
+	check(large.pos.x > from, "on the move")
+	_wait(arena, 1.0)
+	check(large.attack.is_empty(), "come to rest")
+	check(large.pos.x > 500.0, "past where the player stood")
+	check_eq(arena.player_health.points, health - SlimeArena.ROLL_DAMAGE, "run over, once")
+	arena.free()
