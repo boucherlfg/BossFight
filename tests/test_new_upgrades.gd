@@ -3,6 +3,7 @@ extends "res://tests/test_case.gd"
 const Arena := preload("res://scripts/arena.gd")
 const ForestArena := preload("res://scripts/forest_arena.gd")
 const SkillTree := preload("res://scripts/skill_tree.gd")
+const PowerArena := preload("res://scripts/power_arena.gd")
 
 
 func _arena(levels: Dictionary) -> Arena:
@@ -49,11 +50,11 @@ func test_criticals_bleed_wound_and_heal() -> void:
 	check_eq(arena.player_health.points, 34, "healed")
 	check_eq(arena.vulnerable_stacks(), 4, "wounded")
 	var after := arena.damage_dealt
-	_wait(arena, 6.0)
-	# 8 a second for 4 s, the first 3 s of it on an open wound.
-	check(arena.damage_dealt - after > 32 and arena.damage_dealt - after < 40, "bled")
+	_wait(arena, 6.5)
+	# 8 stacks for 6 s, the first 3 s of it on an open wound.
+	check(arena.damage_dealt - after > 46 and arena.damage_dealt - after < 62, "burned")
 	check_eq(arena.vulnerable_stacks(), 0, "the wound closes")
-	check_eq(arena.bleed_left <= 0.0, true, "and the bleeding stops")
+	check_eq(arena.stacks, 0, "and the burning stops")
 	arena.free()
 
 
@@ -141,19 +142,58 @@ func test_attunement_needs_a_power_and_quickens_them_all() -> void:
 		check(absf(skills.stats()[key] - plain[key] * 0.6) < 0.001, key + " two fifths sooner")
 
 
-func test_bleeding_builds_in_stacks_like_a_burn() -> void:
-	var arena := _arena({"bleed_damage": 1})
+func test_criticals_pile_up_burn_stacks_without_limit() -> void:
+	var arena := _arena({"bleed_damage": 1, "bleed_time": 2})
 	arena.stats.crit_chance = 1.0
 	_swing(arena)
-	check_eq(arena.bleed_stacks, 4, "four a critical")
+	check_eq(arena.stacks, 4, "four a critical")
 	check_eq(arena.boss_effects().filter(
-		func(e: Dictionary) -> bool: return e.icon == "bleed")[0].count, 4, "counted")
+		func(e: Dictionary) -> bool: return e.icon == "burn")[0].count, 4, "counted")
 	for i in 4:
 		_swing(arena)
-	check_eq(arena.bleed_stacks, 12, "three criticals' worth at most")
+	check_eq(arena.stacks, 20, "past Ember's limit")
+	check_eq(arena.stack_time, 7.0, "two seconds longer")
 	var before := arena.damage_dealt
 	_wait(arena, 1.0)
-	check_eq(arena.damage_dealt - before, 12, "1 a second a stack")
-	_wait(arena, 4.0)
-	check_eq(arena.bleed_stacks, 0, "dries up")
+	check_eq(arena.damage_dealt - before, 20, "1 a second a stack")
+	_wait(arena, 7.0)
+	check_eq(arena.stacks, 0, "burnt out")
+	arena.free()
+
+
+func test_embers_hits_leave_the_critical_stacks_standing() -> void:
+	var skills := SkillTree.new()
+	skills.choose_core("ember")
+	var arena := PowerArena.new()
+	arena.stats = skills.stats()
+	tree.root.add_child(arena)
+	referee(arena)
+	arena.set_process(false)
+	arena.boss_brain.time_left = 1000.0
+	arena.player_position = arena.boss_position + Vector2(-60, 0)
+	arena.stacks = 12
+	arena.stack_time = 3.0
+	arena.step(0.01, Vector2.ZERO, true)
+	check_eq([arena.ember_stacks, arena.stacks], [1, 13], "one of its own on top")
+	check_eq(arena.stack_time, PowerArena.STACK_TIME, "kept alight")
+	arena.free()
+
+
+func test_the_explosion_takes_only_embers_stacks() -> void:
+	var skills := SkillTree.new()
+	skills.choose_core("ember")
+	var arena := PowerArena.new()
+	arena.stats = skills.stats()
+	tree.root.add_child(arena)
+	referee(arena)
+	arena.set_process(false)
+	arena.ember_stacks = 3
+	arena.stacks = 15
+	arena.stack_time = 6.0
+	arena.use_power()
+	check_eq(arena.damage_dealt, 3 * arena.stats.burst_damage, "three of Ember's")
+	check_eq([arena.ember_stacks, arena.stacks], [0, 12], "the rest still burn")
+	arena.cooldowns.clear()
+	arena.use_power()
+	check_eq(arena.damage_dealt, 3 * arena.stats.burst_damage, "nothing of Ember's to burst")
 	arena.free()

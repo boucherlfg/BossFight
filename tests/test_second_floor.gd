@@ -384,10 +384,12 @@ func test_deeper_burn_and_kindling() -> void:
 
 func test_wildfire_doubles_the_burn_at_full_stacks() -> void:
 	var arena := _arena("ember", {"ember_wildfire": 3})
+	arena.ember_stacks = 4
 	arena.stacks = 4
 	arena.stack_time = 100.0
 	_wait(arena, 1.01)
 	var partial := arena.damage_dealt
+	arena.ember_stacks = 5
 	arena.stacks = 5
 	_wait(arena, 1.0)
 	check_eq(partial, 4, "one per stack")
@@ -398,6 +400,7 @@ func test_wildfire_doubles_the_burn_at_full_stacks() -> void:
 func test_cauterize_heals_per_stack_burst() -> void:
 	var arena := _arena("ember", {"ember_cauterize": 2})
 	arena.player_health.points = 10
+	arena.ember_stacks = 5
 	arena.stacks = 5
 	arena.use_power()
 	check_eq(arena.player_health.points, 30, "four per stack")
@@ -614,6 +617,7 @@ func test_a_killing_burst_ends_the_fight() -> void:
 	arena.boss_health.damage(ForestArena.TREE_HEALTH)
 	arena.cast(Attack.ROOTS)
 	arena.boss_health.damage(ForestArena.GHOST_HEALTH - 1)
+	arena.ember_stacks = 5
 	arena.stacks = 5
 	arena.use_power()
 	_wait(arena, 0.2)
@@ -726,6 +730,7 @@ func test_each_power_has_its_own_burst_of_colour() -> void:
 	var kinds := {"ember": "burst", "gale": "gust", "spirit": "summon"}
 	for core: String in kinds:
 		var arena := _arena(core)
+		arena.ember_stacks = 1
 		arena.stacks = 1
 		arena.use_power()
 		check(arena.effect_progress(kinds[core]) >= 0.0, kinds[core])
@@ -738,6 +743,7 @@ func test_every_power_has_a_cooldown_that_can_be_shortened() -> void:
 		var id: String = cases[core][0]
 		for levels: Array in [[{}, cases[core][1]], [{id: 3}, cases[core][2]]]:
 			var arena := _arena(core, levels[0])
+			arena.ember_stacks = 1
 			arena.stacks = 1
 			arena.use_power()
 			check_eq(arena.power_cooldown, levels[1], core)
@@ -838,12 +844,13 @@ func test_burn_lands_in_ticks_that_grow_with_the_upgrades() -> void:
 	var ticks: Array = []
 	for level in [0, 3]:
 		var arena := _arena("ember", {"ember_burn": level})
+		arena.ember_stacks = 4
 		arena.stacks = 4
 		arena.stack_time = 10.0
 		for i in 29:
-			arena._update_fire(1.0 / 60.0)
+			arena._update_burn(1.0 / 60.0)
 		check_eq(arena.damage_dealt, 0, "not in driblets")
-		arena._update_fire(1.0 / 60.0)
+		arena._update_burn(1.0 / 60.0)
 		ticks.append(arena.damage_dealt)
 		arena.free()
 	check_eq(ticks, [2, 8], "half a second of four stacks")

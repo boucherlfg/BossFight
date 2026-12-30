@@ -52,7 +52,10 @@ const VULNERABLE_STACK := 0.05
 const CHARGE_KNOCK_SPEED := 750.0
 const CHARGE_KNOCK_TIME := 0.18
 ## Bleeding and the wound a critical opens.
-const BLEED_TICK := 0.5
+## Burn stacks strike in ticks, so that their numbers show what they are worth.
+const BURN_TICK := 0.5
+## How long stacks last after the latest one is added.
+const STACK_TIME := 5.0
 const WOUND_TIME := 3.0
 ## A stone shield spent leaves at least this long a moment of safety.
 const SHIELD_SAFE_TIME := 0.5
@@ -135,11 +138,13 @@ var numbers: Array[Dictionary] = []
 ## A shove, and how long it still carries the player.
 var knock := Vector2.ZERO
 var knock_left := 0.0
-var bleed_left := 0.0
-## Bleeding builds like a burn: each stack is 1 damage a second until it dries.
-var bleed_stacks := 0
-var _bleed_owed := 0.0
-var _bleed_wait := 0.0
+## Burn stacks on the boss, fed by Ember's hits and by Bleeding Edge's criticals.
+var stacks := 0
+## How many of those are Ember's: only they are limited, and only they explode.
+var ember_stacks := 0
+var stack_time := 0.0
+var _burn := 0.0
+var _burning_for := 0.0
 var wound_left := 0.0
 ## Stone shields in hand, and the time left before the next comes back.
 var shields := 0
@@ -190,10 +195,11 @@ func reset() -> void:
 	numbers.clear()
 	_critical = false
 	knock_left = 0.0
-	bleed_left = 0.0
-	bleed_stacks = 0
-	_bleed_owed = 0.0
-	_bleed_wait = 0.0
+	stacks = 0
+	ember_stacks = 0
+	stack_time = 0.0
+	_burn = 0.0
+	_burning_for = 0.0
 	wound_left = 0.0
 	shields = stats.shields
 	shield_wait = 0.0
@@ -310,7 +316,7 @@ func step(delta: float, direction: Vector2, attacking: bool, dashing: bool = fal
 	tailwind_left = maxf(tailwind_left - delta, 0.0)
 	patience += delta
 	_recharge_shield(delta)
-	_update_bleed(delta)
+	_update_burn(delta)
 
 	_move_player(delta, direction, dashing)
 	_carry_knock(delta)
@@ -339,32 +345,33 @@ func _recharge_shield(delta: float) -> void:
 		shield_wait = stats.shield_recharge
 
 
-func _update_bleed(delta: float) -> void:
-	if bleed_left <= 0.0 or is_over():
+## Adds burn stacks, and keeps them all alight for at least this long.
+func add_stacks(count: int, time: float) -> void:
+	stacks += count
+	stack_time = maxf(stack_time, time)
+
+
+func _update_burn(delta: float) -> void:
+	if is_over():
 		return
-	bleed_left -= delta
-	_bleed_wait -= delta
-	if _bleed_wait <= 0.0:
-		_bleed_wait += BLEED_TICK
-		_bleed_owed += bleed_stacks * BLEED_TICK
-		var whole := floori(_bleed_owed)
-		_bleed_owed -= whole
-		if whole > 0 and not is_vanished():
-			_damage_boss(whole)
-	if bleed_left <= 0.0:
-		bleed_stacks = 0
-
-
-## Only the forest and beyond have bosses that slip out of reach.
-func is_vanished() -> bool:
-	return false
-
-
-## Throws the player that way for a moment, on top of their own steps.
-func knock_back(velocity: Vector2, time: float) -> void:
-	knock = velocity * (1.0 - stats.footing)
-	knock_left = time
-
+	if stacks > 0:
+		stack_time -= delta
+		var fury: float = 1.0 + stats.wildfire if ember_stacks >= stats.max_stacks else 1.0
+		_burn += stacks * stats.burn_dps * fury * delta
+		if stack_time <= 0.0:
+			stacks = 0
+			ember_stacks = 0
+	if _burn <= 0.0:
+		return
+	_burning_for += delta
+	# The last tick comes early rather than never, once the flames are out.
+	if _burning_for < BURN_TICK - 0.001 and stacks > 0:
+		return
+	_burning_for = 0.0
+	var whole := floori(_burn + 0.001)
+	_burn = maxf(_burn - whole, 0.0)
+	if whole > 0 and not is_vanished():
+		_damage_boss(whole)
 
 func _carry_knock(delta: float) -> void:
 	if knock_left <= 0.0:
@@ -597,11 +604,8 @@ func _hit_boss(base: float) -> void:
 			_damage_boss(roundi(damage))
 			_add_effect("strike", boss_position, boss_position)
 	if critical:
-		if stats.bleed_stacks > 0:
-			bleed_stacks = mini(bleed_stacks + stats.bleed_stacks, stats.bleed_max)
-			if bleed_left <= 0.0:
-				_bleed_wait = BLEED_TICK
-			bleed_left = stats.bleed_time
+		if stats.crit_burn > 0:
+			add_stacks(stats.crit_burn, stats.burn_time)
 		if stats.crit_stacks > 0:
 			wound_left = WOUND_TIME
 		if stats.crit_heal > 0 and not player_health.is_dead():
@@ -941,9 +945,9 @@ func boss_effects() -> Array[Dictionary]:
 			"count": vulnerable_stacks()})
 	if is_furious():
 		list.append({"icon": "fury", "fraction": 1.0, "count": 0})
-	if bleed_left > 0.0:
-		list.append({"icon": "bleed", "fraction": bleed_left / stats.bleed_time,
-			"count": bleed_stacks})
+	if stacks > 0:
+		list.append({"icon": "burn", "fraction": clampf(stack_time / stats.burn_time, 0.0, 1.0),
+			"count": stacks})
 	return list
 
 

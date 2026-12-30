@@ -2,7 +2,6 @@ extends "res://scripts/arena.gd"
 ## The powers a core grants, on top of a fight's own rules. Every floor's arena
 ## builds on this; used by itself it is the guardian's fight with powers in hand.
 
-const STACK_TIME := 5.0
 ## A dying decoy's parting blast reaches this far.
 const GIFT_RADIUS := 120.0
 const POWER_NAMES := {"ember": "BURST", "gale": "GUST", "spirit": "SPIRIT"}
@@ -16,8 +15,6 @@ var power_cooldown: float:
 		return cooldowns.get(stats.core, 0.0)
 	set(value):
 		cooldowns[stats.core] = value
-var stacks: int
-var stack_time: float
 var stun_time: float
 ## Wind-charged shots left from the last gust.
 var wind_shots: int
@@ -41,10 +38,7 @@ var spirit_recharge: float
 ## The current attack goes for a decoy, if there is one.
 var decoy_turn := true
 var _decoy_next := true
-var _burn: float
-## Fire strikes in ticks, so that its numbers show what it is worth.
-const BURN_TICK := 0.5
-var _burning_for := 0.0
+var _trailing_for := 0.0
 ## The boss is standing in the fire a roll left behind.
 var in_fire: bool
 ## Healing still short of a whole point.
@@ -85,8 +79,6 @@ func reset() -> void:
 	fires.clear()
 	spirit = {}
 	cooldowns = {}
-	stacks = 0
-	stack_time = 0.0
 	stun_time = 0.0
 	wind_shots = 0
 	idle_time = 0.0
@@ -94,8 +86,7 @@ func reset() -> void:
 	spirit_recharge = 0.0
 	decoy_turn = true
 	_decoy_next = true
-	_burn = 0.0
-	_burning_for = 0.0
+	_trailing_for = 0.0
 	in_fire = false
 	_mend = 0.0
 	_trail = 0.0
@@ -159,8 +150,10 @@ func _attack() -> void:
 	if windy:
 		stun_time = stats.stun_time
 	if has_power(stats, "ember"):
-		stacks = mini(stacks + 1, stats.max_stacks)
-		stack_time = STACK_TIME
+		# Ember's own hits stop at its limit, whatever else is burning.
+		var added := 1 if ember_stacks < stats.max_stacks else 0
+		ember_stacks += added
+		add_stacks(added, STACK_TIME)
 	_start_cooldown(boss_position, windy)
 
 
@@ -287,10 +280,13 @@ func use_power(slot: int = 0) -> void:
 	var name: String = cores[slot]
 	match name:
 		"ember":
-			_damage_boss(stacks * stats.burst_damage)
-			_heal_player(stacks * stats.cauterize)
-			stacks = mini(stacks, stats.kindling)
-			stack_time = STACK_TIME
+			# Only Ember's stacks go up; the rest keep burning.
+			var spent := ember_stacks
+			_damage_boss(spent * stats.burst_damage)
+			_heal_player(spent * stats.cauterize)
+			ember_stacks = mini(spent, stats.kindling)
+			stacks -= spent - ember_stacks
+			stack_time = maxf(stack_time, STACK_TIME)
 			cooldowns[name] = stats.burst_cooldown
 			_add_effect("burst", boss_position, boss_position)
 		"gale":
@@ -314,7 +310,7 @@ func _power_ready(name: String) -> bool:
 	var recharged: bool = cooldowns.get(name, 0.0) == 0.0
 	match name:
 		"ember":
-			return stacks > 0 and recharged and not is_vanished()
+			return ember_stacks > 0 and recharged and not is_vanished()
 		"gale":
 			return recharged
 		"spirit":
@@ -367,13 +363,8 @@ func _start_cooldown(at: Vector2, windy := false) -> void:
 	effects[-1].bow = windy
 
 
+## The fire a dash leaves behind, apart from the stacks on the boss.
 func _update_fire(delta: float) -> void:
-	if stacks > 0:
-		stack_time -= delta
-		var fury: float = 1.0 + stats.wildfire if stacks >= stats.max_stacks else 1.0
-		_burn += stacks * stats.burn_dps * fury * delta
-		if stack_time <= 0.0:
-			stacks = 0
 	if dash_time > 0.0 and stats.trail_dps > 0:
 		if fires.is_empty() or fires[-1].pos.distance_to(player_position) > 20.0:
 			fires.append({"pos": player_position, "left": 3.0})
@@ -385,19 +376,16 @@ func _update_fire(delta: float) -> void:
 		return f.pos.distance_to(boss_position) <= boss_radius + 20.0)
 	if in_fire:
 		_trail += stats.trail_dps * delta
-	if _burn + _trail <= 0.0:
+	if _trail <= 0.0:
 		return
-	_burning_for += delta
-	# The last tick comes early rather than never, once the flames are out.
-	if _burning_for < BURN_TICK - 0.001 and (stacks > 0 or in_fire):
+	_trailing_for += delta
+	if _trailing_for < BURN_TICK - 0.001 and in_fire:
 		return
-	_burning_for = 0.0
-	var whole := floori(_burn + 0.001) + floori(_trail + 0.001)
-	_burn = maxf(_burn - floorf(_burn + 0.001), 0.0)
-	_trail = maxf(_trail - floorf(_trail + 0.001), 0.0)
+	_trailing_for = 0.0
+	var whole := floori(_trail + 0.001)
+	_trail = maxf(_trail - whole, 0.0)
 	if whole > 0 and not is_vanished():
 		_damage_boss(whole)
-
 
 func _update_spirit(delta: float) -> void:
 	# Each stays until it has been struck down, and strikes in its own time.
@@ -452,8 +440,6 @@ func _end_spirit(ghost: Dictionary) -> void:
 
 func boss_effects() -> Array[Dictionary]:
 	var list := super()
-	if stacks > 0:
-		list.append({"icon": "burn", "fraction": stack_time / STACK_TIME, "count": stacks})
 	if stun_time > 0.0:
 		list.append({"icon": "stun", "fraction": stun_time / stats.stun_time, "count": 0})
 	if in_fire:

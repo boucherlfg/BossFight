@@ -318,6 +318,7 @@ func test_the_later_bosses_resist_damage_the_serpent_more() -> void:
 
 func test_two_powers_each_with_its_own_cooldown() -> void:
 	var arena := _arena()
+	arena.ember_stacks = 1
 	arena.stacks = 1
 	arena.use_power(0)
 	check_eq(arena.cooldowns.get("ember", 0.0), 0.0, "no burst with every head under")

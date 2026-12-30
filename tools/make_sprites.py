@@ -849,16 +849,6 @@ def icon_possessed():
     return ability_icon(draw)
 
 
-def icon_bleed():
-    """Drops of blood."""
-    def draw(d):
-        for x, y in ((1, 3), (6, 1), (5, 6)):
-            d.polygon([(x + 1, y), (x + 3, y + 3), (x + 2, y + 4), (x, y + 4), (x - 1, y + 3)],
-                      fill=(214, 40, 48, 255))
-            d.point([(x, y + 3)], fill=(255, 170, 170, 255))
-    return ability_icon(draw)
-
-
 def icon_shield():
     """A slab of carved stone."""
     def draw(d):
@@ -1421,7 +1411,7 @@ SPRITES = {
     "icon_fury": icon_fury, "icon_resist": icon_resist, "icon_safe": icon_safe, "icon_trail": icon_trail,
     "icon_taunt": icon_taunt, "icon_stand": icon_stand,
     "icon_possessed": icon_possessed, "burst": burst,
-    "icon_bleed": icon_bleed, "icon_shield": icon_shield, "icon_grudge": icon_grudge,
+    "icon_shield": icon_shield, "icon_grudge": icon_grudge,
     "icon_patient": icon_patient, "icon_tailwind": icon_tailwind, "gust": gust, "summon": summon,
     "icon_weak": icon_weak, "icon_stun": icon_stun, "icon_combo": icon_combo,
     "relic": relic, "core_icon": core_icon,
