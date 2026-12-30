@@ -21,6 +21,8 @@ const DASHES := 2
 const DASH_PAST := 180.0
 const DASH_DAMAGE := 90
 const DASH_WINDUP := 0.8
+## After her dashes the ghost hangs still, neither moving nor attacking.
+const REST_TIME := 3.0
 const THORN_RADIUS := 30.0
 const THORN_DAMAGE := 15
 const MAX_THORNS := 10
@@ -55,6 +57,7 @@ var wisp := {}
 var lantern := {}
 var possessed_time: float
 var pause_time: float
+var rest_time: float
 # Powers.
 ## Time left before each power can be used again, by name.
 var cooldowns := {}
@@ -139,6 +142,7 @@ func reset() -> void:
 	spirit = {}
 	possessed_time = 0.0
 	pause_time = PAUSE
+	rest_time = 0.0
 	cooldowns = {}
 	stacks = 0
 	stack_time = 0.0
@@ -165,6 +169,7 @@ func _clear_boss_things() -> void:
 	wisp = {}
 	lantern = {}
 	possessed_time = 0.0
+	rest_time = 0.0
 
 
 ## The grab hides her: she cannot be hit until it lands.
@@ -400,12 +405,15 @@ func _update_boss(delta: float) -> void:
 		stun_time -= delta
 		return
 	# She holds still while lining up a dash.
-	if ghost_phase and not is_vanished() and not is_dashing():
+	if ghost_phase and not is_vanished() and not is_dashing() and rest_time <= 0.0:
 		boss_position = _clamp_to_arena(
 			boss_position.move_toward(target(), GHOST_SPEED * _haste() * delta), boss_radius)
 	_update_wisp(delta)
 	_update_thorns(delta)
 	_update_hazards(delta)
+	if rest_time > 0.0:
+		rest_time -= delta
+		return
 	if hazards.is_empty() and wisp.is_empty():
 		pause_time -= delta
 		if pause_time <= 0.0:
@@ -428,6 +436,10 @@ func _tear_free() -> void:
 
 ## Starts one attack. Its warning zones show until each strike lands.
 func cast(attack: ForestBrain.Attack) -> void:
+	# A rest is aimed at nobody, so it takes no decoy's turn.
+	if attack == ForestBrain.Attack.REST:
+		rest_time = REST_TIME
+		return
 	take_turn()
 	var aim := target()
 	match attack:

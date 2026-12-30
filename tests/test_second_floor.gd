@@ -125,6 +125,23 @@ func test_a_ghost_dash_can_be_stepped_out_of() -> void:
 	arena.free()
 
 
+func test_the_ghost_rests_for_three_seconds() -> void:
+	var arena := _arena("ember")
+	arena.boss_health.damage(ForestArena.TREE_HEALTH)
+	arena.step(0.05, Vector2.ZERO, false)
+	arena.pause_time = 0.0
+	arena.player_position = Vector2(100, 100)
+	arena.cast(Attack.REST)
+	var at := arena.boss_position
+	_wait(arena, 2.9)
+	check_eq(arena.boss_position, at, "still")
+	check(arena.hazards.is_empty() and arena.wisp.is_empty(), "and harmless")
+	_wait(arena, 0.3)
+	check(arena.boss_position != at, "on the move again")
+	check(Attack.REST in ForestArena.ForestBrain.GHOST_PATTERN, "part of her cycle")
+	arena.free()
+
+
 func test_possession_reverses_controls() -> void:
 	var arena := _arena("ember")
 	arena.cast(Attack.POSSESS)
