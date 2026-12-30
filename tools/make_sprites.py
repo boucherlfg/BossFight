@@ -969,7 +969,7 @@ def slime():
         d = ImageDraw.Draw(image)
         d.pieslice([1, 1, 44, 62], 180, 360, fill=(96, 200, 84, 235), outline=(30, 84, 36, 255))
         d.ellipse([1, 24, 44, 37], fill=(96, 200, 84, 235), outline=(30, 84, 36, 255))
-        d.rectangle([3, 25, 42, 31], fill=(96, 200, 84, 235))
+        d.rectangle([2, 23, 43, 31], fill=(96, 200, 84, 235))
         d.ellipse([10, 8, 18, 14], fill=(188, 246, 160, 255))
         for x in (13, 28):
             if blink:
