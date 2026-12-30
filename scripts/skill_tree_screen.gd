@@ -12,63 +12,9 @@ const PadNav := preload("res://scripts/pad_nav.gd")
 const SkillTree := preload("res://scripts/skill_tree.gd")
 const IconText := preload("res://scripts/icon_text.gd")
 const KeyBindings := preload("res://scripts/key_bindings.gd")
+const TreeLayout := preload("res://scripts/tree_layout.gd")
 
-## Where the middle of every skill sits, the explorer being at the origin. The
-## tree is a star: each branch and each power has an arm of its own, and no link
-## crosses another or passes behind a skill.
-const LAYOUT := {
-	# Offense.
-	"blade": Vector2(-620, -258), "haste": Vector2(-797, -560), "greed": Vector2(-1098, -1007),
-	"razor": Vector2(-1373, -1260), "frenzy": Vector2(-1632, -1497),
-	"heavy": Vector2(-1964, -1802), "crit_chance": Vector2(-1062, 135),
-	"crit_power": Vector2(-1468, 58), "crit_relics": Vector2(-1932, 77),
-	"crit_vulnerable": Vector2(-1445, 184), "bleed_damage": Vector2(-1411, 306),
-	"bleed_time": Vector2(-1794, 389), "double_chance": Vector2(-989, -222),
-	"double_strikes": Vector2(-1476, -331), "finisher_damage": Vector2(-987, -90),
-	"finisher_threshold": Vector2(-1518, -72), "patient": Vector2(-838, -1091),
-	"combo_power": Vector2(-1441, -528), "combo_max": Vector2(-1805, -574),
-	"combo_time": Vector2(-2205, -701), "combo_relics": Vector2(-1635, -681),
-	# Movement.
-	"speed": Vector2(475, -211), "momentum": Vector2(-544, -853),
-	"sure_footing": Vector2(749, -216), "dash": Vector2(883, -416),
-	"tailwind": Vector2(896, -688), "reach": Vector2(-1365, -713),
-	"weak_damage": Vector2(-1647, -861), "weak_time": Vector2(-2026, -1059),
-	"perfect_damage": Vector2(1194, -522), "perfect_window": Vector2(1468, -620),
-	"dash_cooldown": Vector2(1154, -677), "dash_charges": Vector2(1320, -928),
-	"dash_damage": Vector2(1378, -1177),
-	# Survival.
-	"vitality": Vector2(-23, 499), "armor": Vector2(209, 811), "knots": Vector2(-1296, -828),
-	"stone_recharge": Vector2(277, 1146), "stone_stacks": Vector2(357, 1388),
-	"stand_health": Vector2(-46, 860), "grudge": Vector2(-1525, -206),
-	"stand_damage": Vector2(-11, 1176), "stand_resist": Vector2(19, 1462),
-	"gilded": Vector2(-1740, -1338), "bandage_hits": Vector2(-290, 806),
-	"bandage_heal": Vector2(-210, 1057), "blood_price": Vector2(-333, 1328),
-	"grace": Vector2(-459, 1085), "revive": Vector2(-592, 1375),
-	"ward_block": Vector2(-472, 1617), "ward_chance": Vector2(-407, 1861),
-	"hourglass": Vector2(-736, 1647), "sandglass": Vector2(-951, 1823),
-	"appraiser": Vector2(-1545, -1686),
-	# Ember.
-	"ember": Vector2(-386, 196), "ember_burn": Vector2(-637, 452),
-	"ember_deep": Vector2(-771, 687), "ember_wildfire": Vector2(-891, 557),
-	"ember_trail": Vector2(-691, 195), "ember_cauterize": Vector2(-970, 294),
-	"ember_burst": Vector2(-680, 322), "ember_kindling": Vector2(-973, 419),
-	"ember_quick": Vector2(-617, 61),
-	# Gale.
-	"gale": Vector2(13, -415), "gale_stun": Vector2(-140, -695),
-	"gale_exposed": Vector2(-258, -958), "gale_squall": Vector2(1, -960),
-	"gale_multi": Vector2(107, -731), "gale_eye": Vector2(245, -980),
-	"gale_quiver": Vector2(260, -470), "gale_focus": Vector2(206, -610),
-	"gale_sharp": Vector2(325, -864),
-	# Spirit.
-	"spirit": Vector2(426, 152), "spirit_quick": Vector2(707, 99),
-	"spirit_uses": Vector2(894, 216), "spirit_pace": Vector2(1185, 191),
-	"spirit_kinship": Vector2(1163, 311), "spirit_hp": Vector2(647, 285),
-	"spirit_siphon": Vector2(895, 347), "spirit_damage": Vector2(576, 437),
-	"spirit_gift": Vector2(844, 479),
-	# Every power.
-	"attunement": Vector2(282, -21),
-}
-const BUTTON_SIZE := Vector2(215, 84)
+const BUTTON_SIZE := TreeLayout.NODE
 ## The part of the screen that shows the tree, between the title and BACK.
 const VIEW := Rect2(0, 68, 960, 402)
 ## Kept free around the outermost skills on the canvas.
@@ -85,6 +31,10 @@ const ZOOM_STEP := 1.2
 ## A press that moves further than this is a drag, not a purchase.
 const DRAG_THRESHOLD := 10.0
 const GOLD := Color(0.6, 0.5, 0.25)
+
+## Where the middle of every skill sits, the explorer being at the origin. It is
+## worked out from the tree itself, so a new skill needs no place picked for it.
+static var layout := TreeLayout.positions(SkillTree.SKILLS)
 
 var _pad := PadNav.new()
 var skill_tree: SkillTree
@@ -176,7 +126,7 @@ func _arrange() -> void:
 	root_button.position = node_position(Vector2.ZERO)
 	for id: String in buttons:
 		buttons[id].visible = skill_tree.is_available(id) and skill_tree.is_unlocked(id)
-		buttons[id].position = node_position(LAYOUT[id])
+		buttons[id].position = node_position(layout[id])
 	# A control is only drawn while its own rectangle is on screen, so the canvas
 	# must cover the whole tree for the links to stay visible while moving.
 	canvas.size = extent.size
@@ -186,7 +136,7 @@ func _arrange() -> void:
 ## Around every place in the layout, whether or not it is shown.
 static func _extent() -> Rect2:
 	var extent := Rect2(-BUTTON_SIZE / 2, BUTTON_SIZE)
-	for at: Vector2 in LAYOUT.values():
+	for at: Vector2 in layout.values():
 		extent = extent.merge(Rect2(at - BUTTON_SIZE / 2, BUTTON_SIZE))
 	return extent.grow(MARGIN)
 

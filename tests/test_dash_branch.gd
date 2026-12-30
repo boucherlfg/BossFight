@@ -98,7 +98,7 @@ func test_every_skill_has_its_own_place_on_screen() -> void:
 		for id: String in SkillTree.SKILLS:
 			if not skills.is_available(id):
 				continue
-			var cell: Variant = SkillTreeScreen.LAYOUT.get(id)
+			var cell: Variant = SkillTreeScreen.layout.get(id)
 			check(cell != null and cell not in taken, id)
 			taken.append(cell)
 

@@ -187,7 +187,7 @@ func _everything() -> Dictionary:
 
 func test_the_tree_is_a_star_around_the_explorer() -> void:
 	var sides := {}
-	for at: Vector2 in SkillTreeScreen.LAYOUT.values():
+	for at: Vector2 in SkillTreeScreen.layout.values():
 		sides[Vector2(signf(at.x), signf(at.y))] = true
 	for quarter: Vector2 in [Vector2(1, 1), Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1)]:
 		check(sides.has(quarter), "skills on every side")
@@ -212,7 +212,7 @@ func test_straight_links_join_every_skill_to_its_parent() -> void:
 ## Checked over the whole layout, whichever powers are taken.
 func test_no_skill_overlaps_and_no_link_crosses() -> void:
 	var places := {"": Vector2.ZERO}
-	places.merge(SkillTreeScreen.LAYOUT)
+	places.merge(SkillTreeScreen.layout)
 	var ids: Array = places.keys()
 	for i in ids.size():
 		for j in range(i + 1, ids.size()):
@@ -257,3 +257,15 @@ func test_relics_and_cores_are_shown_as_icons() -> void:
 		var shown: String = screen.labels[id].get_parsed_text()
 		check(not shown.to_lower().contains("relic") and not shown.contains("{"), id)
 	screen.free()
+
+
+func test_a_new_skill_is_placed_without_being_told_where() -> void:
+	var skills := SkillTree.SKILLS.duplicate()
+	skills["new_skill"] = {"requires": "razor"}
+	var places := SkillTreeScreen.TreeLayout.positions(skills)
+	check(places.has("new_skill"), "placed")
+	for id: String in places:
+		if id != "new_skill":
+			var apart: Vector2 = (places[id] - places["new_skill"]).abs()
+			check(apart.x >= SkillTreeScreen.BUTTON_SIZE.x + 6.0
+				or apart.y >= SkillTreeScreen.BUTTON_SIZE.y + 6.0, "clear of " + id)
