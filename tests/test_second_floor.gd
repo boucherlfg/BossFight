@@ -1,5 +1,6 @@
 extends "res://tests/test_case.gd"
 
+const Health := preload("res://scripts/health.gd")
 const ForestArena := preload("res://scripts/forest_arena.gd")
 const ForestBrain := preload("res://scripts/forest_brain.gd")
 const SkillTree := preload("res://scripts/skill_tree.gd")
@@ -41,7 +42,7 @@ func test_patterns_are_fixed_and_the_dark_holds_them() -> void:
 	check_eq(brain.next(true, false), Attack.GRAB, "ghost starts over")
 	check_eq(brain.next(true, true), Attack.GRAB, "grabs in the dark")
 	check_eq(brain.next(true, true), Attack.POSSESS, "sends the wisp in the dark")
-	check_eq(brain.next(true, false), Attack.POSSESS, "then carries on")
+	check_eq(brain.next(true, false), Attack.DASH, "then carries on")
 
 
 func test_the_ghost_rises_when_the_tree_falls() -> void:
@@ -85,17 +86,42 @@ func test_grab_hides_her_then_she_lands_there() -> void:
 	check(arena.is_vanished(), "gone")
 	arena.player_position = Vector2(700, 400)
 	_wait(arena, 1.0)
-	check(arena.boss_position.distance_to(Vector2(200, 200)) < 20, "where the warning was")
-	check(arena.is_vanished(), "already gone again")
-	check_eq(arena.hazards[0].pos, Vector2(700, 400), "a new warning on the player")
-	arena.player_position = Vector2(200, 400)
+	check(not arena.is_vanished() and arena.hazards.is_empty(), "once, then back for good")
+	check(arena.boss_position.distance_to(Vector2(200, 200)) < 60, "where the warning was")
+	arena.free()
+
+
+func test_the_ghost_dashes_through_the_player_twice() -> void:
+	var arena := _arena("ember")
+	arena.boss_health.damage(ForestArena.TREE_HEALTH)
+	arena.step(0.05, Vector2.ZERO, false)
+	arena.player_health = Health.new(1000)
+	arena.boss_position = Vector2(200, 270)
+	arena.player_position = Vector2(450, 270)
+	arena.cast(Attack.DASH)
+	check(not arena.is_vanished(), "in plain sight")
+	_wait(arena, 0.5)
+	check_eq(arena.boss_position, Vector2(200, 270), "holds still to aim")
+	_wait(arena, 0.4)
+	check_eq(arena.player_health.points, 1000 - ForestArena.DASH_DAMAGE, "passed through")
+	check(arena.boss_position.x > 500.0, "and beyond")
 	_wait(arena, 1.0)
-	check_eq(arena.hazards[0].pos, Vector2(200, 400), "and a third")
-	arena.player_position = Vector2(700, 200)
-	_wait(arena, 1.0)
-	check(not arena.is_vanished() and arena.hazards.is_empty(), "back for good")
-	# She has started drifting after the player again.
-	check(arena.boss_position.distance_to(Vector2(200, 400)) < 60, "at the last one")
+	check_eq(arena.player_health.points, 1000 - 2 * ForestArena.DASH_DAMAGE, "and back")
+	check(arena.boss_position.x < 450.0, "to the other side")
+	check(arena.hazards.is_empty(), "twice, no more")
+	arena.free()
+
+
+func test_a_ghost_dash_can_be_stepped_out_of() -> void:
+	var arena := _arena("ember")
+	arena.boss_health.damage(ForestArena.TREE_HEALTH)
+	arena.step(0.05, Vector2.ZERO, false)
+	arena.boss_position = Vector2(200, 270)
+	arena.player_position = Vector2(450, 270)
+	arena.cast(Attack.DASH)
+	arena.player_position = Vector2(450, 420)
+	_wait(arena, 0.9)
+	check_eq(arena.player_health.points, arena.player_health.max_points, "missed")
 	arena.free()
 
 
@@ -118,10 +144,8 @@ func test_lantern_darkens_until_broken_and_burns_if_left() -> void:
 	check_eq(arena.player_health.points, 70, "grace")
 	_wait(arena, 1.0)
 	check(arena.player_health.points < 70, "then damage")
-	for lamp in ForestArena.LANTERNS:
-		check(arena.is_dark(), "still dark")
-		_break_lantern(arena)
-	check(not arena.is_dark(), "all broken")
+	_break_lantern(arena)
+	check(not arena.is_dark(), "one lantern is all it takes")
 	arena.free()
 
 
@@ -568,26 +592,12 @@ func _break_lantern(arena: ForestArena) -> void:
 		arena.step(0.01, Vector2.ZERO, true)
 
 
-func test_one_blow_breaks_a_lantern() -> void:
+func test_one_blow_on_one_lantern_lifts_the_dark() -> void:
 	var arena := _arena("ember")
 	arena.cast(Attack.LANTERN)
-	var first: Vector2 = arena.lantern.pos
-	arena.player_position = first
+	arena.player_position = arena.lantern.pos
 	arena.step(0.01, Vector2.ZERO, true)
-	check(arena.lantern.pos != first, "broken, and the next one lit")
-	arena.free()
-
-
-func test_three_lanterns_follow_one_another() -> void:
-	var arena := _arena("ember")
-	arena.player_health.points = 100000
-	arena.cast(Attack.LANTERN)
-	var places: Array = []
-	while arena.is_dark() and places.size() < 10:
-		places.append(arena.lantern.pos)
-		_break_lantern(arena)
-	check_eq(places.size(), 3, "three of them")
-	check(places[0] != places[1] and places[1] != places[2], "each somewhere new")
+	check(not arena.is_dark(), "light again")
 	arena.free()
 
 

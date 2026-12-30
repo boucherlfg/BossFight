@@ -51,6 +51,9 @@ const IMPACT_RADIUS := 150.0
 ## How long each animation lasts, in seconds.
 ## Each stack of vulnerability adds this share to the damage the boss takes.
 const VULNERABLE_STACK := 0.05
+## The guardian's charge throws the player aside.
+const CHARGE_KNOCK_SPEED := 750.0
+const CHARGE_KNOCK_TIME := 0.18
 ## How long a damage number floats.
 const NUMBER_TIME := 0.8
 ## How far, in pixels, the view jolts when the player is hurt.
@@ -125,6 +128,9 @@ var effects: Array[Dictionary] = []
 ## Damage numbers over the boss: {amount, age, crit, pos}. Healing seen on the
 ## player is listed here too, marked "heal".
 var numbers: Array[Dictionary] = []
+## A shove, and how long it still carries the player.
+var knock := Vector2.ZERO
+var knock_left := 0.0
 ## The blow being dealt is a critical one.
 var _critical := false
 var anim_time: float
@@ -166,6 +172,7 @@ func reset() -> void:
 	safe_time = 0.0
 	numbers.clear()
 	_critical = false
+	knock_left = 0.0
 	touch.ready_fraction = 1.0
 	touch.dash_fraction = 1.0
 	touch.power_fraction = 1.0
@@ -268,6 +275,7 @@ func step(delta: float, direction: Vector2, attacking: bool, dashing: bool = fal
 	safe_time = maxf(safe_time - delta, 0.0)
 
 	_move_player(delta, direction, dashing)
+	_carry_knock(delta)
 	if attacking and not is_over():
 		_attack()
 	_update_touch()
@@ -279,6 +287,20 @@ func step(delta: float, direction: Vector2, attacking: bool, dashing: bool = fal
 		_drain_rage(delta)
 
 	queue_redraw()
+
+
+## Throws the player that way for a moment, on top of their own steps.
+func knock_back(velocity: Vector2, time: float) -> void:
+	knock = velocity
+	knock_left = time
+
+
+func _carry_knock(delta: float) -> void:
+	if knock_left <= 0.0:
+		return
+	var push := minf(delta, knock_left)
+	knock_left -= push
+	player_position = _clamp_to_arena(player_position + knock * push, PLAYER_RADIUS)
 
 
 ## Slow at first, then faster and faster. It ignores armor, dashes and revives.
@@ -538,11 +560,27 @@ func _update_boss(delta: float) -> void:
 	_check_perfect_roll(boss_brain.hits(_roll_from, PLAYER_RADIUS),
 		boss_brain.hits(player_position, PLAYER_RADIUS))
 	if boss_brain.hits(player_position, PLAYER_RADIUS):
+		var before := player_health.points
 		hurt_player(BossBrain.DAMAGE[landed])
+		if landed == BossBrain.Attack.CHARGE and player_health.points < before:
+			knock_back(_out_of_the_way(boss_brain.origin, boss_brain.target) * CHARGE_KNOCK_SPEED,
+				CHARGE_KNOCK_TIME)
 	if boss_brain.repeats_left == 0:
 		_open_weak_point()
 	if landed == BossBrain.Attack.CHARGE:
 		boss_position = _clamp_to_arena(boss_brain.target, BOSS_RADIUS)
+
+
+## Sideways off a charge's path, to the player's side of it; from its very
+## middle, towards the roomier side.
+func _out_of_the_way(from: Vector2, to: Vector2) -> Vector2:
+	var side := from.direction_to(to).orthogonal()
+	if side == Vector2.ZERO:
+		side = Vector2.RIGHT
+	var lean := side.dot(player_position - from)
+	if absf(lean) < 1.0:
+		lean = side.dot(BOUNDS.get_center() - player_position)
+	return -side if lean < 0.0 else side
 
 
 func _read_direction() -> Vector2:

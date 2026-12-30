@@ -112,6 +112,25 @@ func test_damage_numbers_float_over_the_boss() -> void:
 	arena.free()
 
 
+func test_the_golems_charge_throws_the_player_aside() -> void:
+	var arena := _arena()
+	arena.boss_position = Vector2(200, 270)
+	arena.player_position = Vector2(450, 290)
+	arena.boss_brain.attack = BossBrain.Attack.CHARGE
+	arena.boss_brain.state = BossBrain.State.WINDUP
+	arena.boss_brain.origin = arena.boss_position
+	arena.boss_brain.target = Vector2(650, 270)
+	arena.boss_brain.time_left = 0.01
+	arena.step(0.02, Vector2.ZERO, false)
+	var hurt: int = arena.player_health.points
+	check(hurt < arena.player_health.max_points, "damaged")
+	for i in 6:
+		arena.step(0.05, Vector2.ZERO, false)
+	check(arena.player_position.y > 390.0, "thrown out of its way")
+	check(absf(arena.player_position.x - 450.0) < 5.0, "sideways")
+	arena.free()
+
+
 func test_effects_on_the_boss_are_listed() -> void:
 	var arena := _arena()
 	check(arena.boss_effects().is_empty(), "nothing yet")

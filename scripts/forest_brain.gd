@@ -2,12 +2,12 @@ extends RefCounted
 ## The order of the Hollow Mother's attacks. One fixed pattern per form, and one
 ## for the dark.
 
-enum Attack { ROOTS, SWEEP, SEEDS, GRAB, POSSESS, LANTERN }
+enum Attack { ROOTS, SWEEP, SEEDS, GRAB, POSSESS, LANTERN, DASH }
 
 ## First form: she is the rooted tree.
 const TREE_PATTERN: Array[Attack] = [Attack.ROOTS, Attack.SWEEP, Attack.SEEDS]
 ## Second form: the ghost tears free.
-const GHOST_PATTERN: Array[Attack] = [Attack.GRAB, Attack.POSSESS, Attack.GRAB, Attack.LANTERN]
+const GHOST_PATTERN: Array[Attack] = [Attack.GRAB, Attack.DASH, Attack.POSSESS, Attack.LANTERN]
 
 ## While her lantern is lit she grabs and sends her wisp.
 const DARK_PATTERN: Array[Attack] = [Attack.GRAB, Attack.POSSESS]

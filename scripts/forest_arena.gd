@@ -15,8 +15,12 @@ const TREE_RADIUS := 48.0
 const GHOST_RADIUS := 30.0
 const GHOST_SPEED := 70.0
 const PAUSE := 1.0
-## Each grab lands before the next zone shows where she goes.
-const GRABS := 3
+## The ghost rushes through her target this many times in a row, and stops this
+## far beyond it.
+const DASHES := 2
+const DASH_PAST := 180.0
+const DASH_DAMAGE := 90
+const DASH_WINDUP := 0.8
 const THORN_RADIUS := 30.0
 const THORN_DAMAGE := 15
 const MAX_THORNS := 10
@@ -27,9 +31,6 @@ const WISP_TIME := 6.0
 const POSSESSED_TIME := 3.0
 const LANTERN_HITS := 1
 const LANTERN_GRACE := 5.0
-## One lantern follows another, with less time for each that follows.
-const LANTERNS := 3
-const NEXT_LANTERN_GRACE := 3.0
 const LANTERN_DAMAGE := 9
 ## How little of the lantern and the explorer shows in the dark.
 const DARK_LANTERN := Color(0.4, 0.34, 0.5)
@@ -50,7 +51,7 @@ var hazards: Array[Dictionary] = []
 var thorns: Array[Vector2] = []
 ## {pos, left}, or empty.
 var wisp := {}
-## {pos, hits, age, tick, more}, or empty. The arena is dark while one is lit.
+## {pos, hits, age, tick}, or empty. The arena is dark while one is lit.
 var lantern := {}
 var possessed_time: float
 var pause_time: float
@@ -88,9 +89,6 @@ var spirit_recharge: float
 ## The current attack goes for a decoy, if there is one.
 var decoy_turn := true
 var _decoy_next := true
-## A thorn's shove, and how long it still carries the player.
-var knock := Vector2.ZERO
-var knock_left := 0.0
 var _burn: float
 ## The boss is standing in the fire a roll left behind.
 var in_fire: bool
@@ -151,7 +149,6 @@ func reset() -> void:
 	spirit_recharge = 0.0
 	decoy_turn = true
 	_decoy_next = true
-	knock_left = 0.0
 	_burn = 0.0
 	in_fire = false
 	_mend = 0.0
@@ -227,10 +224,6 @@ func step(delta: float, direction: Vector2, attacking: bool, dashing: bool = fal
 		idle_time += delta
 		_recharge_spirits(delta)
 	super(delta, direction, attacking, dashing)
-	if knock_left > 0.0 and not is_over():
-		var push := minf(delta, knock_left)
-		knock_left -= push
-		player_position = _clamp_to_arena(player_position + knock * push, PLAYER_RADIUS)
 	_show_powers()
 
 
@@ -332,7 +325,7 @@ func _attack() -> void:
 			wind_shots = maxi(wind_shots - 1, 0)
 			lantern.hits -= 1
 			if lantern.hits <= 0:
-				_next_lantern()
+				lantern = {}
 			return
 	var gap := player_position.distance_to(boss_position) - boss_radius - PLAYER_RADIUS
 	if is_vanished() or (gap > stats.range and not windy):
@@ -406,7 +399,8 @@ func _update_boss(delta: float) -> void:
 		# A stun pauses her pattern without skipping any of it.
 		stun_time -= delta
 		return
-	if ghost_phase and not is_vanished():
+	# She holds still while lining up a dash.
+	if ghost_phase and not is_vanished() and not is_dashing():
 		boss_position = _clamp_to_arena(
 			boss_position.move_toward(target(), GHOST_SPEED * _haste() * delta), boss_radius)
 	_update_wisp(delta)
@@ -448,36 +442,49 @@ func cast(attack: ForestBrain.Attack) -> void:
 					Vector2(60, -110), Vector2(-60, -110)]:
 				_add_hazard(attack, _clamp_to_arena(aim + offset, 38.0), 38.0, 1.1, 53)
 		ForestBrain.Attack.GRAB:
-			_add_grab(GRABS - 1)
+			_add_hazard(attack, aim, 80.0, 0.9, 98)
 		ForestBrain.Attack.POSSESS:
 			wisp = {"pos": boss_position, "left": WISP_TIME}
 		ForestBrain.Attack.LANTERN:
-			_light_lantern(LANTERNS - 1, 0.0)
+			_light_lantern()
+		ForestBrain.Attack.DASH:
+			_add_dash(DASHES - 1)
 
 
-## One grab, aimed where its target stands now, with more to follow it.
-func _add_grab(more: int) -> void:
-	_add_hazard(ForestBrain.Attack.GRAB, target(), 80.0, 0.9, 98)
+## A dash from where she floats straight through her target, with more to
+## follow it, each aimed afresh.
+func _add_dash(more: int) -> void:
+	var aim := target()
+	var way := boss_position.direction_to(aim)
+	if way == Vector2.ZERO:
+		way = Vector2.LEFT if boss_position.x > BOUNDS.get_center().x else Vector2.RIGHT
+	_add_hazard(ForestBrain.Attack.DASH, boss_position, boss_radius, DASH_WINDUP, DASH_DAMAGE)
+	hazards[-1].to = _along(boss_position, way, boss_position.distance_to(aim) + DASH_PAST)
 	hazards[-1].more = more
 
 
-## Lights a lantern in the corner farthest from the player, never where the last
-## one hung.
-func _light_lantern(more: int, age: float) -> void:
-	var last: Vector2 = lantern.get("pos", Vector2.ZERO)
-	var far := Vector2.ZERO
+## As far as that in a straight line, stopping short of the walls.
+func _along(from: Vector2, way: Vector2, length: float) -> Vector2:
+	var inner := BOUNDS.grow(-boss_radius)
+	for axis in 2:
+		if way[axis] > 0.0:
+			length = minf(length, (inner.end[axis] - from[axis]) / way[axis])
+		elif way[axis] < 0.0:
+			length = minf(length, (inner.position[axis] - from[axis]) / way[axis])
+	return from + way * maxf(length, 0.0)
+
+
+func is_dashing() -> bool:
+	return hazards.any(func(h: Dictionary) -> bool: return h.kind == ForestBrain.Attack.DASH)
+
+
+## Lights a lantern in the corner farthest from the player.
+func _light_lantern() -> void:
+	var far := LANTERN_CORNERS[0]
 	for corner in LANTERN_CORNERS:
-		if corner != last and (far == Vector2.ZERO
-				or corner.distance_to(player_position) > far.distance_to(player_position)):
+		if corner.distance_to(player_position) > far.distance_to(player_position):
 			far = corner
-	lantern = {"pos": far, "hits": LANTERN_HITS, "age": age, "tick": 0.0, "more": more}
-
-
-func _next_lantern() -> void:
-	if lantern.more > 0:
-		_light_lantern(lantern.more - 1, LANTERN_GRACE - NEXT_LANTERN_GRACE)
-	else:
-		lantern = {}
+	lantern = {"pos": far, "hits": LANTERN_HITS, "age": 0.0, "tick": 0.0}
 
 
 func _add_hazard(kind: ForestBrain.Attack, at: Vector2, radius: float, windup: float,
@@ -488,6 +495,9 @@ func _add_hazard(kind: ForestBrain.Attack, at: Vector2, radius: float, windup: f
 
 
 func _hazard_covers(hazard: Dictionary, point: Vector2) -> bool:
+	if hazard.kind == ForestBrain.Attack.DASH:
+		var closest := Geometry2D.get_closest_point_to_segment(point, hazard.pos, hazard.to)
+		return point.distance_to(closest) <= hazard.radius + PLAYER_RADIUS
 	var offset: Vector2 = point - hazard.pos
 	if offset.length() > hazard.radius:
 		return false
@@ -524,8 +534,11 @@ func _update_hazards(delta: float) -> void:
 			ForestBrain.Attack.GRAB:
 				boss_position = _clamp_to_arena(hazard.pos, boss_radius)
 				_add_effect("slam", hazard.pos, hazard.pos)
+			ForestBrain.Attack.DASH:
+				boss_position = hazard.to
+				_add_effect("charge", hazard.pos, hazard.to)
 				if hazard.more > 0:
-					_add_grab(hazard.more - 1)
+					_add_dash(hazard.more - 1)
 			_:
 				_add_effect("slam", hazard.pos, hazard.pos)
 	if not landed.is_empty() and hazards.is_empty():
@@ -545,8 +558,7 @@ func _update_thorns(delta: float) -> void:
 				var away: Vector2 = thorn.direction_to(player_position)
 				if away == Vector2.ZERO:
 					away = Vector2(-facing, 0.0)
-				knock = away * KNOCK_SPEED
-				knock_left = KNOCK_TIME
+				knock_back(away * KNOCK_SPEED, KNOCK_TIME)
 			_thorn_wait = 0.8
 			return
 
@@ -721,7 +733,7 @@ func _draw_mother() -> void:
 	if not ghost_phase:
 		Art.hollow_tree(self, boss_position, tint)
 	elif not is_vanished():
-		Art.ghost(self, boss_position, anim_time, tint)
+		Art.ghost(self, boss_visual_position(), anim_time, tint)
 
 
 func _draw_hazards() -> void:
@@ -734,6 +746,9 @@ func _draw_hazards() -> void:
 				var angle := middle - PI / 2 + PI * i / 24.0
 				points.append(hazard.pos + Vector2.from_angle(angle) * hazard.radius)
 			draw_colored_polygon(points, color)
+			continue
+		if hazard.kind == ForestBrain.Attack.DASH:
+			draw_line(hazard.pos, hazard.to, Color(0.7, 0.4, 1.0, 0.35), hazard.radius * 2.0)
 			continue
 		if hazard.kind == ForestBrain.Attack.SEEDS:
 			color = Color(1.0, 0.8, 0.2, 0.3)
