@@ -791,6 +791,8 @@ func test_gust_puts_a_bow_in_hand_until_its_shots_are_spent() -> void:
 func test_the_sweep_lands_as_the_half_circle_it_warned_of() -> void:
 	var arena := _arena("ember")
 	arena.player_position = arena.boss_position + Vector2(-120, 0)
+	# Enough health to live through it and see it land.
+	arena.player_health.points = 1000
 	arena.cast(Attack.SWEEP)
 	var way: Vector2 = arena.hazards[0].dir
 	_wait(arena, 1.0)
