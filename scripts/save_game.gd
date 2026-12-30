@@ -44,10 +44,6 @@ static func load_tree(path: String) -> SkillTree:
 			var value: Variant = levels.get(id)
 			if value is float:
 				tree.levels[id] = clampi(int(value), 0, SkillTree.SKILLS[id].max)
-	# Quick Calling is gone: what was paid for it comes back.
-	var quick: Variant = levels.get("spirit_quick") if levels is Dictionary else null
-	if quick is float:
-		tree.essence += 700 * ((1 << clampi(int(quick), 0, 3)) - 1)
 	# A power's node is owned if and only if it is one of those chosen.
 	for id in SkillTree.CORES:
 		tree.levels.erase(id)

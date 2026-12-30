@@ -19,11 +19,11 @@ const BOUNDS := Rect2(20, 60, 920, 460)
 const BOSS_BAR := Vector2(550, 24)
 ## The boss's effects end under the right end of its health bar.
 const EFFECTS_END := Vector2(850, 50)
-## The player's effects, in a row under the cooldowns.
-const PLAYER_EFFECTS_AT := Vector2(20, 98)
 const POWER_EFFECTS: Array[String] = ["burst", "gust", "summon"]
-## The cooldown icons, under the player's health.
+## The cooldown icons, under the player's health. The player's effects follow on
+## to their right.
 const ABILITIES_AT := Vector2(20, 50)
+const EFFECTS_GAP := 10.0
 const PLAYER_RADIUS := 14.0
 const BOSS_RADIUS := 40.0
 const BOSS_HEALTH := 3000
@@ -710,10 +710,15 @@ func _draw_hud() -> void:
 		_draw_text(counter, 40, 20)
 	var worn := boss_effects()
 	Art.effects(self, worn, EFFECTS_END - Vector2(worn.size() * (Art.ICON_SIZE + 6) - 6, 0))
-	Art.effects(self, player_effects(), PLAYER_EFFECTS_AT)
+	Art.effects(self, player_effects(), player_effects_at())
 	# A death has a screen of its own.
 	if _won:
 		_draw_text("YOU WIN!", 270, 40)
+
+
+## Just right of the last cooldown icon.
+func player_effects_at() -> Vector2:
+	return ABILITIES_AT + Vector2(touch.abilities().size() * (Art.ICON_SIZE + 6) + EFFECTS_GAP, 0)
 
 
 func _draw_boss_bar() -> void:

@@ -31,8 +31,6 @@ func reset() -> void:
 
 ## The dummy only takes what is dealt to it.
 func _update_boss(delta: float) -> void:
-	# Summons come back here, though never more decoys than a fight would allow.
-	spirit_uses = maxi(stats.spirit_uses - spirits.size(), 0)
 	stun_time = maxf(stun_time - delta, 0.0)
 	_update_fire(delta)
 	_update_spirit(delta)

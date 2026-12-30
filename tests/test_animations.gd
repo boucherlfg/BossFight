@@ -85,6 +85,15 @@ func test_critical_hits_have_their_own_effect() -> void:
 	arena.free()
 
 
+func test_the_players_effects_sit_right_of_the_cooldowns() -> void:
+	var arena := _arena()
+	var at := arena.player_effects_at()
+	var last := Arena.ABILITIES_AT.x + arena.touch.abilities().size() * 48.0
+	check(at.x >= last and at.x < 480.0, "on screen, past the icons")
+	check_eq(at.y, Arena.ABILITIES_AT.y, "in the same row")
+	arena.free()
+
+
 func test_effects_on_the_boss_are_listed() -> void:
 	var arena := _arena()
 	check(arena.boss_effects().is_empty(), "nothing yet")

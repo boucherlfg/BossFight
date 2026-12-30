@@ -20,6 +20,8 @@ const GRABS := 3
 const THORN_RADIUS := 30.0
 const THORN_DAMAGE := 15
 const MAX_THORNS := 10
+const KNOCK_SPEED := 340.0
+const KNOCK_TIME := 0.16
 const WISP_SPEED := 120.0
 const WISP_TIME := 6.0
 const POSSESSED_TIME := 3.0
@@ -81,6 +83,11 @@ var spirit: Dictionary:
 		if not value.is_empty():
 			spirits.append(value)
 var spirit_uses: int
+## Time left before the next summon charge comes back.
+var spirit_recharge: float
+## A thorn's shove, and how long it still carries the player.
+var knock := Vector2.ZERO
+var knock_left := 0.0
 var _burn: float
 ## The boss is standing in the fire a roll left behind.
 var in_fire: bool
@@ -138,6 +145,8 @@ func reset() -> void:
 	wind_shots = 0
 	idle_time = 0.0
 	spirit_uses = stats.spirit_uses
+	spirit_recharge = 0.0
+	knock_left = 0.0
 	_burn = 0.0
 	in_fire = false
 	_mend = 0.0
@@ -199,8 +208,23 @@ func step(delta: float, direction: Vector2, attacking: bool, dashing: bool = fal
 		for name: String in cooldowns:
 			cooldowns[name] = maxf(cooldowns[name] - delta, 0.0)
 		idle_time += delta
+		_recharge_spirits(delta)
 	super(delta, direction, attacking, dashing)
+	if knock_left > 0.0 and not is_over():
+		var push := minf(delta, knock_left)
+		knock_left -= push
+		player_position = _clamp_to_arena(player_position + knock * push, PLAYER_RADIUS)
 	_show_powers()
+
+
+## Spent summons come back one at a time.
+func _recharge_spirits(delta: float) -> void:
+	if not has_power(stats, "spirit") or spirit_uses >= stats.spirit_uses:
+		return
+	spirit_recharge -= delta
+	if spirit_recharge <= 0.0:
+		spirit_uses += 1
+		spirit_recharge = stats.spirit_cooldown
 
 
 ## Tells the power buttons how recharged they are.
@@ -225,10 +249,10 @@ func power_fraction(name: String) -> float:
 		"gale":
 			return 1.0 - clampf(left / stats.gust_cooldown, 0.0, 1.0)
 		"spirit":
-			if spirit_uses <= 0:
-				return 0.0
-			# Every summon left is ready at once.
-			return 1.0
+			# The fill follows the next charge, even while others are in hand.
+			if spirit_uses >= stats.spirit_uses:
+				return 1.0
+			return 1.0 - clampf(spirit_recharge / stats.spirit_cooldown, 0.0, 1.0)
 	return 1.0
 
 
@@ -256,6 +280,8 @@ func use_power(slot: int = 0) -> void:
 				boss_position = _clamp_to_arena(boss_position + away * 120.0, boss_radius)
 			_add_effect("gust", player_position, player_position)
 		"spirit":
+			if spirit_uses == stats.spirit_uses:
+				spirit_recharge = stats.spirit_cooldown
 			spirit_uses -= 1
 			spirits.append({"pos": player_position, "hp": stats.spirit_hp, "tick": stats.spirit_interval})
 			_add_effect("summon", player_position, player_position)
@@ -490,7 +516,15 @@ func _update_thorns(delta: float) -> void:
 		return
 	for thorn in thorns:
 		if thorn.distance_to(player_position) <= THORN_RADIUS + PLAYER_RADIUS:
+			var before := player_health.points
 			hurt_player(_strength(THORN_DAMAGE))
+			# Shoved off it, so that the sting is felt.
+			if player_health.points < before:
+				var away: Vector2 = thorn.direction_to(player_position)
+				if away == Vector2.ZERO:
+					away = Vector2(-facing, 0.0)
+				knock = away * KNOCK_SPEED
+				knock_left = KNOCK_TIME
 			_thorn_wait = 0.8
 			return
 

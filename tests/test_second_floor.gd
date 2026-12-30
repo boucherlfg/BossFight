@@ -300,7 +300,7 @@ func test_each_power_opens_three_upgrades_then_four_more() -> void:
 				continue
 			(first if skill.requires == core else second).append(id)
 		# Gale's quicker cooldown is in the second row, its quiver in the first.
-		check_eq([first.size(), second.size()], [3 if core == "spirit" else 4, 4], core)
+		check_eq([first.size(), second.size()], [4, 4], core)
 		for id: String in second:
 			check(not skills.can_buy(id), id + " waits")
 		for id: String in first:
@@ -448,12 +448,35 @@ func test_power_button_fills_as_the_power_recharges() -> void:
 
 	var spirit := _arena("spirit", {"spirit_uses": 1})
 	spirit.use_power()
-	_wait(spirit, 0.05)
-	check_eq(spirit.touch.power_fraction, 1.0, "the next summon is ready")
-	spirit.spirit_uses = 0
-	_wait(spirit, 0.05)
-	check_eq(spirit.touch.power_fraction, 0.0, "none left")
+	_wait(spirit, 12.0)
+	check(absf(spirit.touch.power_fraction - 0.5) < 0.02, "the spent charge is half back")
+	check(spirit.touch.power_ready, "one still in hand")
 	spirit.free()
+
+
+func test_summon_charges_come_back_one_at_a_time() -> void:
+	for levels: Array in [[{}, 24.0], [{"spirit_quick": 3}, 12.0]]:
+		var arena := _arena("spirit", levels[0])
+		arena.use_power()
+		check_eq(arena.spirit_uses, 0, "spent")
+		arena.use_power()
+		check_eq(arena.spirits.size(), 1, "nothing left to spend")
+		_wait(arena, levels[1] + 0.1)
+		check_eq(arena.spirit_uses, 1, "back")
+		_wait(arena, levels[1] + 0.1)
+		check_eq(arena.spirit_uses, 1, "never more than the most")
+		arena.free()
+
+
+func test_a_thorn_shoves_the_player_off_it() -> void:
+	var arena := _arena("ember")
+	arena.player_position = Vector2(300, 400)
+	arena.thorns.append(Vector2(280, 400))
+	for i in 8:
+		arena.step(0.05, Vector2.ZERO, false)
+	check(arena.player_position.x > 340.0, "knocked away")
+	check(arena.player_health.points < arena.player_health.max_points, "and stung")
+	arena.free()
 
 
 func test_nothing_the_mother_made_outlives_her() -> void:

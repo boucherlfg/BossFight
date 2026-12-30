@@ -204,12 +204,12 @@ static func abilities(canvas: CanvasItem, list: Array[Dictionary], at: Vector2) 
 				HORIZONTAL_ALIGNMENT_LEFT, -1, 15)
 
 
-## What is working on the boss, in a row that ends at the given right edge. Each
-## box drains as its time runs out. See Arena.boss_effects() for the list.
-static func effects(canvas: CanvasItem, list: Array[Dictionary], top_right: Vector2) -> void:
+## Effects in a row that starts at the given top left corner. Each box drains as
+## its time runs out. See Arena.boss_effects() for the list.
+static func effects(canvas: CanvasItem, list: Array[Dictionary], top_left: Vector2) -> void:
 	for i in list.size():
 		var effect := list[i]
-		var at := top_right - Vector2((list.size() - i) * (ICON_SIZE + 6) - 6, 0)
+		var at := top_left + Vector2(i * (ICON_SIZE + 6), 0)
 		var box := Rect2(at, Vector2(ICON_SIZE, ICON_SIZE))
 		canvas.draw_rect(box, Color(0, 0, 0, 0.65))
 		var height: float = ICON_SIZE * clampf(effect.fraction, 0.0, 1.0)

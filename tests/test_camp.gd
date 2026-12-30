@@ -164,7 +164,7 @@ func test_the_dummy_marks_critical_numbers() -> void:
 	camp.free()
 
 
-func test_the_camp_holds_no_more_decoys_than_a_fight() -> void:
+func test_summons_are_spent_at_camp_as_in_a_fight() -> void:
 	var camp := Camp.new()
 	var skills := SkillTree.new()
 	skills.levels = {"spirit_uses": 1}
@@ -177,4 +177,5 @@ func test_the_camp_holds_no_more_decoys_than_a_fight() -> void:
 		camp.use_power()
 		camp.step(0.05, Vector2.ZERO, false)
 	check_eq(camp.practice.spirits.size(), 2, "two summons, two decoys")
+	check_eq(camp.practice.spirit_uses, 0, "both spent")
 	camp.free()
