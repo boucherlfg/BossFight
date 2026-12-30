@@ -1,8 +1,8 @@
 extends Control
 ## The old man's skill tree: spend relics, then go back to camp. A skill appears
-## once the one before it is bought, and every branch grows from the explorer at
-## the top. The tree fits the screen's width and scrolls downwards: drag it, use
-## the wheel or the movement keys. The title and the back button stay in place.
+## once the one before it is bought, and every branch grows out from the explorer
+## in the middle. Drag to move around, or use the movement keys; zoom with the
+## wheel, a pinch, the +/- buttons or keys.
 
 signal close_requested
 signal purchased
@@ -11,47 +11,60 @@ const SkillTree := preload("res://scripts/skill_tree.gd")
 const IconText := preload("res://scripts/icon_text.gd")
 const KeyBindings := preload("res://scripts/key_bindings.gd")
 
-## Grid cell (column, row) of every skill, row 0 being just under the explorer.
-## A skill is always one row below the one it requires. Rows with nothing to show
-## yet are closed up.
+## Where the middle of every skill sits, the explorer being at the origin. The
+## tree is a star: each branch and each power has an arm of its own, and no link
+## crosses another or passes behind a skill.
 const LAYOUT := {
-	# The core's powers, at the top once the guardian has fallen.
-	"ember": Vector2i(0, 0), "gale": Vector2i(1, 0), "spirit": Vector2i(2, 0),
-	"ember_burn": Vector2i(0, 1), "ember_quick": Vector2i(1, 1), "ember_trail": Vector2i(2, 1), "ember_burst": Vector2i(3, 1),
-	"ember_deep": Vector2i(0, 2), "ember_wildfire": Vector2i(1, 2),
-	"ember_cauterize": Vector2i(2, 2), "ember_kindling": Vector2i(3, 2),
-	"gale_stun": Vector2i(0, 1), "gale_quiver": Vector2i(1, 1), "gale_multi": Vector2i(2, 1), "gale_focus": Vector2i(3, 1),
-	"gale_exposed": Vector2i(0, 2), "gale_squall": Vector2i(1, 2),
-	"gale_eye": Vector2i(2, 2), "gale_sharp": Vector2i(3, 2),
-	"spirit_uses": Vector2i(0, 1), "spirit_quick": Vector2i(1, 1), "spirit_hp": Vector2i(2, 1), "spirit_damage": Vector2i(3, 1),
-	"spirit_pace": Vector2i(0, 2), "spirit_kinship": Vector2i(1, 2),
-	"spirit_siphon": Vector2i(2, 2), "spirit_gift": Vector2i(3, 2),
 	# Offense.
-	"crit_chance": Vector2i(0, 5), "crit_power": Vector2i(0, 6),
-	"blade": Vector2i(1, 4), "haste": Vector2i(1, 5), "greed": Vector2i(1, 6),
-	"razor": Vector2i(1, 7), "frenzy": Vector2i(1, 8),
-	"crit_relics": Vector2i(0, 7), "combo_relics": Vector2i(3, 7),
-	"combo_power": Vector2i(2, 6), "combo_max": Vector2i(2, 7), "combo_time": Vector2i(2, 8),
-	# Survival.
-	"stand_health": Vector2i(0, 10), "stand_damage": Vector2i(0, 11), "stand_resist": Vector2i(0, 12),
-	"vitality": Vector2i(1, 9), "armor": Vector2i(1, 10),
-	"bandage_hits": Vector2i(2, 10), "bandage_heal": Vector2i(2, 11),
-	"grace": Vector2i(1, 11), "revive": Vector2i(1, 12),
-	"hourglass": Vector2i(1, 13), "sandglass": Vector2i(1, 14), "appraiser": Vector2i(3, 13),
-	"ward_block": Vector2i(2, 13), "ward_chance": Vector2i(2, 14),
+	"blade": Vector2(-407, -146), "haste": Vector2(-820, -318), "greed": Vector2(-1131, -355),
+	"razor": Vector2(-1396, -304), "frenzy": Vector2(-1699, -316),
+	"crit_chance": Vector2(-569, -337), "crit_power": Vector2(-726, -553),
+	"crit_relics": Vector2(-963, -704), "combo_power": Vector2(-1011, -535),
+	"combo_max": Vector2(-1218, -751), "combo_time": Vector2(-1436, -948),
+	"combo_relics": Vector2(-1287, -607),
 	# Movement.
-	"speed": Vector2i(1, 15), "dash": Vector2i(1, 16), "reach": Vector2i(1, 17),
-	"weak_damage": Vector2i(1, 18), "weak_time": Vector2i(1, 19),
-	"perfect_damage": Vector2i(0, 17), "perfect_window": Vector2i(0, 18),
-	"dash_cooldown": Vector2i(2, 17), "dash_charges": Vector2i(2, 18), "dash_damage": Vector2i(2, 19),
+	"speed": Vector2(367, -161), "dash": Vector2(725, -349), "reach": Vector2(1057, -339),
+	"weak_damage": Vector2(1296, -494), "weak_time": Vector2(1543, -623),
+	"perfect_damage": Vector2(975, -458), "perfect_window": Vector2(1099, -707),
+	"dash_cooldown": Vector2(862, -593), "dash_charges": Vector2(1018, -820),
+	"dash_damage": Vector2(1168, -1075),
+	# Survival.
+	"vitality": Vector2(8, 411), "armor": Vector2(257, 510), "stand_health": Vector2(129, 652),
+	"stand_damage": Vector2(261, 916), "stand_resist": Vector2(330, 1193),
+	"bandage_hits": Vector2(-77, 807), "bandage_heal": Vector2(39, 1037),
+	"grace": Vector2(-150, 1182), "revive": Vector2(-230, 1519),
+	"ward_block": Vector2(-260, 1820), "ward_chance": Vector2(-88, 2040),
+	"hourglass": Vector2(-474, 1654), "sandglass": Vector2(-685, 1875),
+	"appraiser": Vector2(-12, 1649),
+	# Ember.
+	"ember": Vector2(-401, 216), "ember_burn": Vector2(-677, 488),
+	"ember_deep": Vector2(-933, 574), "ember_wildfire": Vector2(-881, 688),
+	"ember_trail": Vector2(-704, 350), "ember_cauterize": Vector2(-966, 451),
+	"ember_burst": Vector2(-690, 223), "ember_kindling": Vector2(-958, 331),
+	"ember_quick": Vector2(-429, 457),
+	# Gale.
+	"gale": Vector2(-24, -362), "gale_stun": Vector2(-177, -624),
+	"gale_exposed": Vector2(-18, -857), "gale_squall": Vector2(-279, -905),
+	"gale_multi": Vector2(74, -684), "gale_eye": Vector2(226, -940),
+	"gale_quiver": Vector2(239, -446), "gale_focus": Vector2(175, -570),
+	"gale_sharp": Vector2(337, -780),
+	# Spirit.
+	"spirit": Vector2(450, 270), "spirit_quick": Vector2(752, 245),
+	"spirit_uses": Vector2(816, 368), "spirit_pace": Vector2(1109, 395),
+	"spirit_kinship": Vector2(1071, 527), "spirit_hp": Vector2(793, 515),
+	"spirit_siphon": Vector2(1090, 642), "spirit_damage": Vector2(548, 547),
+	"spirit_gift": Vector2(819, 648),
 }
 const BUTTON_SIZE := Vector2(215, 84)
-const SPACING := Vector2(235, 110)
 ## The part of the screen that shows the tree, between the title and BACK.
 const VIEW := Rect2(0, 68, 960, 402)
+## Kept free around the outermost skills on the canvas.
 const MARGIN := 20.0
-## The trunk runs this far to the left of the leftmost skill.
-const TRUNK_GAP := 18.0
+const MIN_ZOOM := 0.25
+const MAX_ZOOM := 1.4
+## The zoom the tree opens at is never further out than this, to stay readable.
+const OPENING_ZOOM := 0.6
+const ZOOM_STEP := 1.2
 ## A press that moves further than this is a drag, not a purchase.
 const DRAG_THRESHOLD := 10.0
 const KEY_PAN := 80.0
@@ -62,10 +75,11 @@ var buttons := {}
 ## The starting point of every branch. It is not a skill.
 var root_button: Button
 var back_button: Button
-## Holds the buttons and links; panning moves it.
+## Holds the buttons and links; panning moves it and zooming scales it.
 var canvas: Control
-## Where the trunk runs; it moves as the tree is centred.
-var trunk_x := 0.0
+## The +/- buttons.
+var zoom_in_button: Button
+var zoom_out_button: Button
 var _essence_label: RichTextLabel
 ## What is written on each skill's button.
 var labels := {}
@@ -73,6 +87,8 @@ var _pressing := false
 var _dragged := false
 var _press_at := Vector2.ZERO
 var _last_at := Vector2.ZERO
+## Fingers on the screen, by index: two of them pinch.
+var _fingers := {}
 
 
 func _ready() -> void:
@@ -108,52 +124,47 @@ func _ready() -> void:
 	back_button.size = Vector2(200, 50)
 	back_button.pressed.connect(func() -> void: close_requested.emit())
 	add_child(back_button)
+	zoom_out_button = _new_zoom_button("-", 20, 1.0 / ZOOM_STEP)
+	zoom_in_button = _new_zoom_button("+", 80, ZOOM_STEP)
 	refresh()
+	open_view()
 
 
-## Places the skills that can be seen, skipping empty rows.
+func _new_zoom_button(text: String, x: float, factor: float) -> Button:
+	var button := _new_button()
+	button.text = text
+	button.add_theme_font_size_override("font_size", 26)
+	button.position = Vector2(x, 478)
+	button.size = Vector2(50, 50)
+	button.pressed.connect(func() -> void: zoom_at(VIEW.get_center(), factor))
+	add_child(button)
+	return button
+
+
+## Shows the skills that can be seen. Each keeps its own place.
 func _arrange() -> void:
-	var rows: Array[int] = []
+	var extent := _extent()
+	root_button.position = node_position(Vector2.ZERO)
 	for id: String in buttons:
 		buttons[id].visible = skill_tree.is_available(id) and skill_tree.is_unlocked(id)
-		if buttons[id].visible and not rows.has(_row(id)):
-			rows.append(_row(id))
-	rows.sort()
-	root_button.position = cell_position(Vector2i(1, 0))
-	for id: String in buttons:
-		if buttons[id].visible:
-			# Row 0 of the canvas belongs to the explorer.
-			var cell := Vector2i(LAYOUT[id].x, rows.find(_row(id)) + 1)
-			buttons[id].position = cell_position(cell)
-	_center()
+		buttons[id].position = node_position(LAYOUT[id])
 	# A control is only drawn while its own rectangle is on screen, so the canvas
-	# must cover the whole tree for the links to stay visible while scrolling.
-	canvas.size = Vector2(VIEW.size.x, content_rect().end.y + MARGIN)
+	# must cover the whole tree for the links to stay visible while moving.
+	canvas.size = extent.size
 	canvas.queue_redraw()
 
 
-## The order of a skill's row. A second power, or the choice of one, sits with its
-## upgrades below the first power's.
-func _row(id: String) -> int:
-	var first := skill_tree.core
-	var second: bool = (SkillTree.CORES.has(id) and first != "" and id != first) \
-		or (SkillTree.SKILLS[id].has("core") and SkillTree.SKILLS[id].core == skill_tree.second_core)
-	return 23 + LAYOUT[id].y if second else LAYOUT[id].y * 10
+## Around every place in the layout, whether or not it is shown.
+static func _extent() -> Rect2:
+	var extent := Rect2(-BUTTON_SIZE / 2, BUTTON_SIZE)
+	for at: Vector2 in LAYOUT.values():
+		extent = extent.merge(Rect2(at - BUTTON_SIZE / 2, BUTTON_SIZE))
+	return extent.grow(MARGIN)
 
 
-## Slides what is visible to the middle of the screen, however wide it is.
-func _center() -> void:
-	var content := content_rect()
-	var shift := Vector2(roundf((VIEW.size.x - content.size.x) / 2 - content.position.x), 0)
-	root_button.position += shift
-	for button: Button in buttons.values():
-		button.position += shift
-	trunk_x = content.position.x + shift.x - TRUNK_GAP
-
-
-## Where a cell sits on the canvas, before centring and scrolling.
-static func cell_position(cell: Vector2i) -> Vector2:
-	return Vector2(0, MARGIN) + Vector2(cell) * SPACING
+## Where the button of a skill centred there in the layout goes on the canvas.
+static func node_position(at: Vector2) -> Vector2:
+	return at - BUTTON_SIZE / 2 - _extent().position
 
 
 ## The smallest rectangle around every visible button, on the canvas.
@@ -167,15 +178,58 @@ func content_rect() -> Rect2:
 	return content
 
 
-## Scrolls the tree, never further than what is needed to see its ends.
-func scroll(by: float) -> void:
-	var lowest := minf(VIEW.size.y - content_rect().end.y - MARGIN, 0.0)
-	canvas.position.y = clampf(canvas.position.y + by, lowest, 0.0)
+func zoom() -> float:
+	return canvas.scale.x
+
+
+## Where a point of the canvas shows on screen.
+func screen_point(on_canvas: Vector2) -> Vector2:
+	return VIEW.position + canvas.position + on_canvas * zoom()
+
+
+## Opens on all there is to see, or around the explorer once that is too much to
+## stay readable.
+func open_view() -> void:
+	var content := content_rect()
+	var fit := minf((VIEW.size.x - 2 * MARGIN) / content.size.x,
+		(VIEW.size.y - 2 * MARGIN) / content.size.y)
+	var middle := content.get_center()
+	if fit < OPENING_ZOOM:
+		middle = root_button.position + BUTTON_SIZE / 2
+	var factor := clampf(fit, OPENING_ZOOM, 1.0)
+	canvas.scale = Vector2(factor, factor)
+	canvas.position = VIEW.size / 2 - middle * factor
+	pan(Vector2.ZERO)
+
+
+## Moves the tree. The middle of the screen never leaves what there is to see.
+func pan(by: Vector2) -> void:
+	var content := content_rect()
+	var middle := (VIEW.size / 2 - canvas.position - by) / zoom()
+	middle = middle.clamp(content.position, content.end)
+	canvas.position = VIEW.size / 2 - middle * zoom()
+
+
+## Zooms by a factor, keeping what is under this screen point where it is.
+func zoom_at(point: Vector2, factor: float) -> void:
+	var target := clampf(zoom() * factor, MIN_ZOOM, MAX_ZOOM)
+	var local := point - VIEW.position
+	var held := (local - canvas.position) / zoom()
+	canvas.scale = Vector2(target, target)
+	canvas.position = local - held * target
+	pan(Vector2.ZERO)
 
 
 func _input(event: InputEvent) -> void:
-	# Touches arrive as mouse events too. This runs before the buttons see them.
-	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+	if event is InputEventScreenTouch:
+		if event.pressed:
+			_fingers[event.index] = event.position
+		else:
+			_fingers.erase(event.index)
+	elif event is InputEventScreenDrag:
+		_pinch(event)
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		# Touches arrive as mouse events too. This runs before the buttons see them.
 		_pressing = event.pressed and VIEW.has_point(event.position)
 		if event.pressed:
 			_dragged = false
@@ -185,15 +239,38 @@ func _input(event: InputEvent) -> void:
 		if not _dragged and event.position.distance_to(_press_at) > DRAG_THRESHOLD:
 			_dragged = true
 		if _dragged:
-			scroll(event.position.y - _last_at.y)
+			# Two fingers pinch instead.
+			if _fingers.size() < 2:
+				pan(event.position - _last_at)
 			_last_at = event.position
 	elif event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
-			scroll(KEY_PAN / 2)
+			zoom_at(event.position, ZOOM_STEP)
 		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			scroll(-KEY_PAN / 2)
+			zoom_at(event.position, 1.0 / ZOOM_STEP)
 	elif event is InputEventPanGesture:
-		scroll(-event.delta.y * 20.0)
+		pan(-event.delta * 20.0)
+	elif event is InputEventMagnifyGesture:
+		zoom_at(event.position, event.factor)
+
+
+## Fingers moving apart zoom in, around the point between them, which they also
+## carry along.
+func _pinch(event: InputEventScreenDrag) -> void:
+	if _fingers.size() != 2 or not _fingers.has(event.index):
+		_fingers[event.index] = event.position
+		return
+	var other := Vector2.ZERO
+	for index: int in _fingers:
+		if index != event.index:
+			other = _fingers[index]
+	var before: Vector2 = _fingers[event.index]
+	_fingers[event.index] = event.position
+	_dragged = true
+	var was := before.distance_to(other)
+	if was > 1.0:
+		zoom_at((before + other) / 2, event.position.distance_to(other) / was)
+	pan((event.position - before) / 2)
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -201,9 +278,17 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if not event.pressed or is_queued_for_deletion():
 		return
 	if KeyBindings.matches("up", event):
-		scroll(KEY_PAN)
+		pan(Vector2(0, KEY_PAN))
 	elif KeyBindings.matches("down", event):
-		scroll(-KEY_PAN)
+		pan(Vector2(0, -KEY_PAN))
+	elif KeyBindings.matches("left", event):
+		pan(Vector2(KEY_PAN, 0))
+	elif KeyBindings.matches("right", event):
+		pan(Vector2(-KEY_PAN, 0))
+	elif event.physical_keycode in [KEY_EQUAL, KEY_KP_ADD]:
+		zoom_at(VIEW.get_center(), ZOOM_STEP)
+	elif event.physical_keycode in [KEY_MINUS, KEY_KP_SUBTRACT]:
+		zoom_at(VIEW.get_center(), 1.0 / ZOOM_STEP)
 	elif event.physical_keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_ESCAPE] and not event.echo:
 		# The screen hears keys before the menu does: Escape stops here.
 		get_viewport().set_input_as_handled()
@@ -233,26 +318,19 @@ func _draw() -> void:
 	draw_rect(Rect2(0, 0, 960, 540), Color.BLACK)
 
 
-## The path from a skill's parent down to it. It only runs between rows and along
-## the trunk on the left, so it never goes behind another skill.
+## The straight line from the middle of a skill's parent to its own.
 func link_points(id: String) -> PackedVector2Array:
 	var parent: String = SkillTree.SKILLS[id].requires
-	var to: Vector2 = buttons[id].position + Vector2(BUTTON_SIZE.x / 2, 0)
-	var middle := to.y - (SPACING.y - BUTTON_SIZE.y) / 2
-	# A branch that starts further down is reached along the trunk.
-	if parent == "" and buttons[id].position.y > root_button.position.y + SPACING.y:
-		var side := root_button.position + Vector2(0, BUTTON_SIZE.y / 2)
-		return PackedVector2Array(
-			[side, Vector2(trunk_x, side.y), Vector2(trunk_x, middle), Vector2(to.x, middle), to])
 	var above: Button = root_button if parent == "" else buttons[parent]
-	var from := above.position + Vector2(BUTTON_SIZE.x / 2, BUTTON_SIZE.y)
-	return PackedVector2Array([from, Vector2(from.x, middle), Vector2(to.x, middle), to])
+	return PackedVector2Array(
+		[above.position + BUTTON_SIZE / 2, buttons[id].position + BUTTON_SIZE / 2])
 
 
 func _draw_links() -> void:
 	for id: String in buttons:
 		if buttons[id].visible:
-			canvas.draw_polyline(link_points(id), GOLD, 3)
+			var points := link_points(id)
+			canvas.draw_line(points[0], points[1], GOLD, 4.0, true)
 
 
 func _add_label(text: String, y: float) -> Label:
@@ -300,8 +378,5 @@ static func _box(fill: Color, border: Color) -> StyleBoxFlat:
 
 func _buy(id: String) -> void:
 	if not _dragged and skill_tree.buy(id):
-		var before: float = buttons[id].position.y
 		refresh()
-		# Keep the bought skill under the pointer when rows open up above it.
-		scroll(before - buttons[id].position.y)
 		purchased.emit()

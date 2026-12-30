@@ -4,7 +4,7 @@ const SkillTree := preload("res://scripts/skill_tree.gd")
 const SkillTreeScreen := preload("res://scripts/skill_tree_screen.gd")
 
 
-## Enough bought for the tree to be taller than the screen.
+## Enough bought for the tree to be bigger than the screen.
 const WIDE := {"vitality": 1, "armor": 1, "grace": 1, "revive": 1, "stand_health": 1, "bandage_hits": 1,
 	"ward_block": 1, "speed": 1, "dash": 1, "reach": 1, "perfect_damage": 1, "dash_cooldown": 1}
 
@@ -33,14 +33,15 @@ func _move(screen: SkillTreeScreen, to: Vector2) -> void:
 	screen._input(event)
 
 
-func test_dragging_scrolls_and_does_not_buy() -> void:
+func test_dragging_moves_both_ways_and_does_not_buy() -> void:
 	var screen := _screen()
+	var start: Vector2 = screen.canvas.position
 	_mouse(screen, Vector2(600, 300), true)
-	_move(screen, Vector2(500, 200))
-	check_eq(screen.canvas.position, Vector2(0, -100), "moved down the tree, not sideways")
+	_move(screen, Vector2(540, 250))
+	check(screen.canvas.position.is_equal_approx(start + Vector2(-60, -50)), "moved in 2d")
 	screen.buttons["blade"].pressed.emit()
 	check_eq(screen.skill_tree.level("blade"), 0, "not bought")
-	_mouse(screen, Vector2(500, 200), false)
+	_mouse(screen, Vector2(540, 250), false)
 	_mouse(screen, Vector2(100, 100), true)
 	_mouse(screen, Vector2(100, 100), false)
 	screen.buttons["blade"].pressed.emit()
@@ -48,26 +49,62 @@ func test_dragging_scrolls_and_does_not_buy() -> void:
 	screen.free()
 
 
-func test_scrolling_stops_at_the_ends_of_the_tree() -> void:
+func test_the_tree_cannot_be_lost_off_screen() -> void:
 	var screen := _screen()
-	screen.scroll(5000.0)
-	check_eq(screen.canvas.position, Vector2.ZERO, "top")
-	screen.scroll(-5000.0)
-	var bottom := screen.content_rect().end.y + screen.canvas.position.y
-	check_eq(bottom, SkillTreeScreen.VIEW.size.y - SkillTreeScreen.MARGIN, "bottom")
+	for way: Vector2 in [Vector2(1, 1), Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1)]:
+		screen.pan(way * 100000.0)
+		var middle := (SkillTreeScreen.VIEW.size / 2 - screen.canvas.position) / screen.zoom()
+		check(screen.content_rect().grow(1).has_point(middle), "still in sight")
 	screen.free()
 
 
-func test_the_whole_tree_fits_the_width_and_scrolls_into_view() -> void:
+func test_zooming_holds_the_point_under_the_pointer_and_has_limits() -> void:
 	var screen := _screen(_everything())
-	var view := Rect2(Vector2.ZERO, SkillTreeScreen.VIEW.size)
-	for id: String in screen.buttons:
-		var button: Button = screen.buttons[id]
-		if not button.visible:
-			continue
-		screen.scroll(5000.0)
-		screen.scroll(view.get_center().y - (button.position.y + button.size.y / 2))
-		check(view.encloses(Rect2(button.position + screen.canvas.position, button.size)), id)
+	var root: Vector2 = screen.root_button.position + SkillTreeScreen.BUTTON_SIZE / 2
+	var at := screen.screen_point(root)
+	var before := screen.zoom()
+	screen.zoom_at(at, 1.5)
+	check(absf(screen.zoom() - before * 1.5) < 0.001, "closer")
+	check(screen.screen_point(root).distance_to(at) < 0.5, "held in place")
+	screen.zoom_at(at, 100.0)
+	check(is_equal_approx(screen.zoom(), SkillTreeScreen.MAX_ZOOM), "no closer")
+	screen.zoom_at(at, 0.001)
+	check(is_equal_approx(screen.zoom(), SkillTreeScreen.MIN_ZOOM), "no further")
+	screen.free()
+
+
+func test_the_wheel_and_the_buttons_zoom() -> void:
+	var screen := _screen()
+	var before := screen.zoom()
+	var wheel := InputEventMouseButton.new()
+	wheel.button_index = MOUSE_BUTTON_WHEEL_DOWN
+	wheel.position = Vector2(480, 270)
+	wheel.pressed = true
+	screen._input(wheel)
+	check(screen.zoom() < before, "wheel out")
+	screen.zoom_in_button.pressed.emit()
+	check(is_equal_approx(screen.zoom(), before), "button in")
+	screen.zoom_out_button.pressed.emit()
+	check(screen.zoom() < before, "button out")
+	screen.free()
+
+
+func test_a_pinch_zooms_and_does_not_buy() -> void:
+	var screen := _screen()
+	var before := screen.zoom()
+	for finger in 2:
+		var touch := InputEventScreenTouch.new()
+		touch.index = finger
+		touch.position = Vector2(400 + 100 * finger, 270)
+		touch.pressed = true
+		screen._input(touch)
+	var drag := InputEventScreenDrag.new()
+	drag.index = 1
+	drag.position = Vector2(600, 270)
+	screen._input(drag)
+	check(is_equal_approx(screen.zoom(), before * 2.0), "apart is closer")
+	screen.buttons["blade"].pressed.emit()
+	check_eq(screen.skill_tree.level("blade"), 0, "not bought")
 	screen.free()
 
 
@@ -82,13 +119,13 @@ func test_skills_stay_hidden_until_the_one_before_is_bought() -> void:
 	screen.free()
 
 
-func test_hidden_rows_leave_no_gap() -> void:
-	# A new game: no core, so the rows of the powers are closed up too.
-	var screen := _screen({}, "")
-	var gap: float = screen.buttons.speed.position.y - screen.buttons.vitality.position.y
-	check_eq(gap, SkillTreeScreen.SPACING.y, "branches stacked closely")
-	var rows := 3 * SkillTreeScreen.SPACING.y + SkillTreeScreen.BUTTON_SIZE.y
-	check_eq(screen.content_rect().size.y, rows, "the explorer and three branches, no more")
+func test_buying_moves_nothing() -> void:
+	var screen := _screen({})
+	var view: Vector2 = screen.canvas.position
+	var speed: Vector2 = screen.buttons.speed.position
+	screen.buttons.vitality.pressed.emit()
+	check_eq(screen.canvas.position, view, "view")
+	check_eq(screen.buttons.speed.position, speed, "nodes")
 	screen.free()
 
 
@@ -99,34 +136,57 @@ func _everything() -> Dictionary:
 	return levels
 
 
-func test_every_branch_is_connected_to_the_explorer() -> void:
+func test_the_tree_is_a_star_around_the_explorer() -> void:
+	var sides := {}
+	for at: Vector2 in SkillTreeScreen.LAYOUT.values():
+		sides[Vector2(signf(at.x), signf(at.y))] = true
+	for quarter: Vector2 in [Vector2(1, 1), Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1)]:
+		check(sides.has(quarter), "skills on every side")
+	var screen := _screen({}, "")
+	var middle: Vector2 = SkillTreeScreen.VIEW.get_center()
+	var root: Vector2 = screen.root_button.position + SkillTreeScreen.BUTTON_SIZE / 2
+	check(screen.screen_point(root).distance_to(middle) < 150.0, "opens on the explorer")
+	screen.free()
+
+
+func test_straight_links_join_every_skill_to_its_parent() -> void:
 	var screen := _screen(_everything())
-	for id: String in screen.buttons:
-		if not screen.buttons[id].visible:
-			continue
+	for id: String in SkillTree.SKILLS:
 		var parent: String = SkillTree.SKILLS[id].requires
 		var above: Button = screen.root_button if parent == "" else screen.buttons[parent]
-		var start := screen.link_points(id)[0]
-		check(Rect2(above.position, above.size).grow(1).has_point(start), id)
-		if parent != "":
-			check_eq(screen.buttons[id].position.y - above.position.y, SkillTreeScreen.SPACING.y, id)
-	screen.free()
-
-
-func test_links_never_pass_behind_a_skill() -> void:
-	var screen := _screen(_everything())
-	var nodes: Array = screen.buttons.values() + [screen.root_button]
-	nodes = nodes.filter(func(node: Button) -> bool: return node.visible)
-	for id: String in screen.buttons:
-		if not screen.buttons[id].visible:
-			continue
 		var points := screen.link_points(id)
-		for i in points.size() - 1:
-			var segment := Rect2(points[i], Vector2.ZERO).expand(points[i + 1]).grow(1)
-			for node: Button in nodes:
-				var inside := Rect2(node.position, node.size).grow(-3)
-				check(not inside.intersects(segment), id)
+		check_eq(points.size(), 2, "straight")
+		check_eq(points[0], above.position + SkillTreeScreen.BUTTON_SIZE / 2, id)
 	screen.free()
+
+
+## Checked over the whole layout, whichever powers are taken.
+func test_no_skill_overlaps_and_no_link_crosses() -> void:
+	var places := {"": Vector2.ZERO}
+	places.merge(SkillTreeScreen.LAYOUT)
+	var ids: Array = places.keys()
+	for i in ids.size():
+		for j in range(i + 1, ids.size()):
+			var apart: Vector2 = (places[ids[i]] - places[ids[j]]).abs()
+			check(apart.x >= SkillTreeScreen.BUTTON_SIZE.x + 6.0
+				or apart.y >= SkillTreeScreen.BUTTON_SIZE.y + 6.0, "%s on %s" % [ids[i], ids[j]])
+	for id: String in SkillTree.SKILLS:
+		var parent: String = SkillTree.SKILLS[id].requires
+		var from: Vector2 = places[parent]
+		var to: Vector2 = places[id]
+		for other: String in places:
+			if other != id and other != parent:
+				var box := Rect2(places[other] - SkillTreeScreen.BUTTON_SIZE / 2,
+					SkillTreeScreen.BUTTON_SIZE)
+				var behind := range(101).any(func(t: int) -> bool:
+					return box.has_point(from.lerp(to, t / 100.0)))
+				check(not behind, "%s's link behind %s" % [id, other])
+		for other: String in SkillTree.SKILLS:
+			var above: String = SkillTree.SKILLS[other].requires
+			if other == id or above == id or other == parent or above == parent:
+				continue
+			check(Geometry2D.segment_intersects_segment(from, to, places[above],
+				places[other]) == null, "%s crosses %s" % [id, other])
 
 
 func test_links_stay_drawn_and_nodes_stay_opaque() -> void:
@@ -136,34 +196,6 @@ func test_links_stay_drawn_and_nodes_stay_opaque() -> void:
 		var box: StyleBoxFlat = screen.buttons.blade.get_theme_stylebox(state)
 		check_eq(box.bg_color.a, 1.0, state)
 	screen.free()
-
-
-func test_every_powers_subtree_is_tidy() -> void:
-	for core: String in SkillTree.CORES:
-		var screen := _screen(_everything(), core)
-		var nodes: Array = screen.buttons.values().filter(func(b: Button) -> bool: return b.visible)
-		for i in nodes.size():
-			for j in range(i + 1, nodes.size()):
-				check(nodes[i].position != nodes[j].position, "no two in one place")
-		for id: String in screen.buttons:
-			if not screen.buttons[id].visible:
-				continue
-			var points := screen.link_points(id)
-			for i in points.size() - 1:
-				var segment := Rect2(points[i], Vector2.ZERO).expand(points[i + 1]).grow(1)
-				for node: Button in nodes:
-					check(not Rect2(node.position, node.size).grow(-3).intersects(segment), id)
-		screen.free()
-
-
-func test_the_tree_is_centred() -> void:
-	for levels: Dictionary in [{}, WIDE, _everything()]:
-		var screen := _screen(levels)
-		var content := screen.content_rect()
-		var right := SkillTreeScreen.VIEW.size.x - content.end.x
-		check(absf(content.position.x - right) <= 1.0, "same margin on both sides")
-		check(screen.trunk_x > 0.0, "trunk on screen")
-		screen.free()
 
 
 func test_relics_and_cores_are_shown_as_icons() -> void:
