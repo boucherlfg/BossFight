@@ -704,6 +704,7 @@ func test_every_effect_has_an_icon() -> void:
 	ember.free()
 	var gale := _arena("gale", {"gale_exposed": 1})
 	gale.use_power()
+	gale.step(0.001, Vector2.ZERO, true)
 	var open_to_harm: Array = gale.boss_effects().filter(
 		func(e: Dictionary) -> bool: return e.icon == "weak")
 	check_eq(open_to_harm.size(), 1, "open to harm")
@@ -752,9 +753,11 @@ func test_stacks_of_vulnerability_add_up() -> void:
 	var arena := _arena("gale", {"gale_exposed": 1, "weak_damage": 2, "reach": 1})
 	arena._open_weak_point()
 	arena.use_power()
+	arena.step(0.001, Vector2.ZERO, true)
 	check_eq(arena.vulnerable_stacks(), 14, "ten and four")
+	var dealt := arena.damage_dealt
 	arena._damage_boss(100)
-	check_eq(arena.damage_dealt, 170, "5% a stack")
+	check_eq(arena.damage_dealt - dealt, 170, "5% a stack")
 	arena.free()
 
 
