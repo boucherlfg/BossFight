@@ -103,6 +103,8 @@ var essence := 0
 var slime_beaten := false
 ## The stone guardian drops the second core.
 var guardian_beaten := false
+## The Ember Tyrant leaves no core.
+var demon_beaten := false
 ## The Hollow Mother drops the third core.
 var mother_beaten := false
 ## Cores handed out by the cheat, on top of the guardians'.
@@ -156,13 +158,15 @@ func cores() -> int:
 ## One each from the king, the guardian and the Mother. Beating a boss further on
 ## implies having beaten those before it.
 func _earned_cores() -> int:
-	var past_guardian := guardian_beaten or mother_beaten
+	var past_guardian := guardian_beaten or demon_beaten or mother_beaten
 	return int(slime_beaten or past_guardian) + int(past_guardian) + int(mother_beaten)
 
 
-## Which floor is being fought: 0 to 3.
+## Which floor is being fought: 0 to 4.
 func stage() -> int:
 	if mother_beaten:
+		return 4
+	if demon_beaten:
 		return 3
 	if guardian_beaten:
 		return 2
@@ -172,10 +176,11 @@ func stage() -> int:
 ## Cheat: moves a floor on, or back. Going back past a core takes away the power
 ## it paid for, and returns the relics spent on it.
 func change_stage(by: int) -> void:
-	var to := clampi(stage() + by, 0, 3)
+	var to := clampi(stage() + by, 0, 4)
 	slime_beaten = to >= 1
 	guardian_beaten = to >= 2
-	mother_beaten = to >= 3
+	demon_beaten = to >= 3
+	mother_beaten = to >= 4
 	while chosen().size() > _earned_cores() + bonus_cores:
 		_give_up_last_power()
 
@@ -224,7 +229,8 @@ func choose_core(choice: String) -> bool:
 		# A cheat's core does not move the story on.
 		if bonus_cores == 0:
 			slime_beaten = true
-	elif second_core == "" and (guardian_beaten or mother_beaten or bonus_cores > 0):
+	elif second_core == "" and (guardian_beaten or demon_beaten or mother_beaten
+			or bonus_cores > 0):
 		second_core = choice
 	elif third_core == "" and (mother_beaten or bonus_cores > 0):
 		third_core = choice

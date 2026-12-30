@@ -248,7 +248,7 @@ func test_cheats_give_relics_and_cores_without_moving_on() -> void:
 func test_cheats_change_stage_both_ways() -> void:
 	var game := _game()
 	check(game.camp.cave, "starts outside the cave")
-	for stage: int in [1, 2, 3, 3]:
+	for stage: int in [1, 2, 3, 4, 4]:
 		game.menu.open()
 		game.menu.cheat_buttons.next.pressed.emit()
 		check_eq(game.skill_tree.stage(), stage, "forward")
@@ -258,7 +258,7 @@ func test_cheats_change_stage_both_ways() -> void:
 	game.skill_tree.choose_core("spirit")
 	game.skill_tree.essence = 100000
 	check(game.skill_tree.buy("spirit_hp"), "bought")
-	for i in 2:
+	for i in 3:
 		game.menu.open()
 		game.menu.cheat_buttons.previous.pressed.emit()
 	check_eq([game.skill_tree.stage(), game.skill_tree.core, game.skill_tree.second_core],
@@ -269,7 +269,7 @@ func test_cheats_change_stage_both_ways() -> void:
 		game.menu.open()
 		game.menu.cheat_buttons.previous.pressed.emit()
 	check_eq([game.skill_tree.stage(), game.skill_tree.core], [0, ""], "to the start")
-	check(not game.camp.forest and not game.camp.drowned, "at the first camp")
+	check(not game.camp.volcano and not game.camp.drowned, "at the first camp")
 	_done(game)
 
 

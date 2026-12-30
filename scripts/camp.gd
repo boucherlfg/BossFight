@@ -40,6 +40,8 @@ const FIRST_LORE := "That idol was not carved to keep you out..."
 const LATER_LORE := "Every blow you land wakes the old magic."
 const FOREST_LORE := "I knew her, before the forest took her."
 const FOREST_LATER_LORE := "She still sings when she thinks none hear."
+const VOLCANO_LORE := "He was a warlord. The mountain made him more."
+const VOLCANO_LATER_LORE := "Break what feeds him, or lose the ground you stand on."
 const CORE_LORE := "That core... let me wake its power."
 ## How long a damage number floats above the dummy.
 const NUMBER_TIME := 0.8
@@ -47,9 +49,11 @@ const NUMBER_TIME := 0.8
 ## Set these before adding the camp to the tree.
 ## The first floor: a cave.
 var cave := false
-## The third floor: a haunted forest.
+## The third floor: a ledge on a volcano.
+var volcano := false
+## The fourth floor: a haunted forest.
 var forest := false
-## The fourth floor: a dock over a drowned temple.
+## The fifth floor: a dock over a drowned temple.
 var drowned := false
 ## The guardian's core has not been spent yet.
 var has_core := false
@@ -95,7 +99,7 @@ func set_stats(new_stats: Dictionary) -> void:
 	stats = new_stats
 	practice.stats = stats.duplicate()
 	practice.footing_sound = "step_planks" if drowned else \
-		"step_stone" if cave else "step_leaves"
+		"step_stone" if cave or volcano else "step_leaves"
 	practice.reset()
 	numbers.clear()
 	_counted = 0
@@ -143,6 +147,8 @@ func lore() -> String:
 		return DROWNED_LATER_LORE if returned else DROWNED_LORE
 	if cave:
 		return CAVE_LATER_LORE if returned else CAVE_LORE
+	if volcano:
+		return VOLCANO_LATER_LORE if returned else VOLCANO_LORE
 	if forest:
 		return FOREST_LATER_LORE if returned else FOREST_LORE
 	return LATER_LORE if returned else FIRST_LORE
@@ -264,6 +270,8 @@ func _read_direction() -> Vector2:
 func _draw() -> void:
 	if drowned:
 		Art.drowned_camp(self)
+	elif volcano:
+		Art.volcano_camp(self, anim_time)
 	elif forest:
 		Art.forest_camp(self)
 	elif cave:

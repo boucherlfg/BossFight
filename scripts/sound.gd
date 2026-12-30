@@ -18,7 +18,7 @@ const LEVELS := {
 	"whip": -6.0, "whip_hit": -4.0, "dash": -6.0, "step_stone": -16.0,
 	"step_leaves": -14.0, "step_planks": -16.0, "spirit_strike": -12.0, "heal": -8.0,
 	"power_ready": -10.0, "menu_move": -10.0, "menu_confirm": -8.0, "heartbeat": 0.0,
-	"burn_loop": -16.0, "serpent_maelstrom": -8.0, "instant_death": -10.0,
+	"burn_loop": -16.0, "demon_burn": -8.0, "serpent_maelstrom": -8.0, "instant_death": -10.0,
 }
 ## The volume setting goes round these.
 const VOLUMES: Array[float] = [1.0, 0.75, 0.5, 0.25, 0.0]

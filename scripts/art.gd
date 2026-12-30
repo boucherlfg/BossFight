@@ -64,6 +64,12 @@ const DROWNED_CAMP := preload("res://assets/drowned_camp.png")
 const CAVE := preload("res://assets/cave.png")
 const CAVE_CAMP := preload("res://assets/cave_camp.png")
 const SLIME := preload("res://assets/slime.png")
+const VOLCANO_ARENA := preload("res://assets/volcano_arena.png")
+const VOLCANO_CAMP := preload("res://assets/volcano_camp.png")
+## Frames: armoured, then winged. The imps and pillars likewise have two.
+const DEMON := preload("res://assets/demon.png")
+const IMP := preload("res://assets/imp.png")
+const PILLAR := preload("res://assets/pillar.png")
 ## Per head: teal, crimson, gold.
 const SERPENT_HEADS: Array[Texture2D] = [preload("res://assets/serpent_head_teal.png"),
 	preload("res://assets/serpent_head_crimson.png"), preload("res://assets/serpent_head_gold.png")]
@@ -96,6 +102,50 @@ static func forest(canvas: CanvasItem) -> void:
 
 static func forest_camp(canvas: CanvasItem) -> void:
 	canvas.draw_texture_rect(FOREST_CAMP, Rect2(0, 0, 960, 540), false)
+
+
+static func volcano(canvas: CanvasItem, time: float) -> void:
+	canvas.draw_texture_rect(VOLCANO_ARENA, Rect2(0, 0, 960, 540), false)
+	_bubbles(canvas, time)
+
+
+static func volcano_camp(canvas: CanvasItem, time: float) -> void:
+	canvas.draw_texture_rect(VOLCANO_CAMP, Rect2(0, 0, 960, 540), false)
+	_bubbles(canvas, time)
+
+
+## Lava swelling and bursting round the edges.
+static func _bubbles(canvas: CanvasItem, time: float) -> void:
+	for i in 8:
+		var at := Vector2(30.0 + i * 128.0 if i < 4 else 70.0 + (i - 4) * 260.0,
+			44.0 if i < 4 else 526.0)
+		var grown := fmod(time * 0.6 + i * 0.37, 1.0)
+		canvas.draw_circle(at, 3.0 + 9.0 * grown, Color(1.0, 0.72, 0.25, 0.7 * (1.0 - grown)))
+
+
+## The Ember Tyrant, turned towards facing.
+static func demon(canvas: CanvasItem, at: Vector2, winged: bool, facing: float, tint: Color,
+		time: float) -> void:
+	_shadow(canvas, at + Vector2(0, 34), 40)
+	_sprite(canvas, DEMON, 2, int(winged), at + Vector2(0, -44 + sin(time * 3.0) * 3.0), tint,
+		facing < 0)
+
+
+## hits is how many blows it can still take.
+static func imp(canvas: CanvasItem, at: Vector2, winged: bool, time: float, hits: int) -> void:
+	_shadow(canvas, at + Vector2(0, 14), 14)
+	var hover := sin(time * 8.0 + at.x * 0.05) * 3.0 - (8.0 if winged else 0.0)
+	_sprite(canvas, IMP, 2, int(winged), at + Vector2(0, -12 + hover))
+	for i in hits:
+		var pip := at + Vector2((i - (hits - 1) / 2.0) * 9.0, -46.0 + hover)
+		canvas.draw_circle(pip, 3.5, Color.BLACK)
+		canvas.draw_circle(pip, 2.5, Color(1.0, 0.6, 0.25))
+
+
+static func pillar(canvas: CanvasItem, at: Vector2, glowing: bool, cracked: bool) -> void:
+	_shadow(canvas, at + Vector2(0, 8), 26)
+	_sprite(canvas, PILLAR, 2, int(cracked), at + Vector2(0, -42),
+		Color(1.5, 1.2, 0.9) if glowing else Color.WHITE)
 
 
 static func drowned_arena(canvas: CanvasItem) -> void:

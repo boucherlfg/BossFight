@@ -256,7 +256,7 @@ func test_core_is_permanent_and_limits_the_tree() -> void:
 	check(not skills.buy("ember_burn"), "not the others")
 
 
-func test_beating_the_guardian_leads_to_the_forest() -> void:
+func test_beating_the_guardian_leads_up_the_mountain() -> void:
 	DirAccess.remove_absolute(PATH)
 	var game := Game.new()
 	game.save_path = PATH
@@ -273,7 +273,7 @@ func test_beating_the_guardian_leads_to_the_forest() -> void:
 	fight.step(1.0, Vector2.ZERO, false)
 	fight.player_position = Game.Arena.DOORWAY.get_center()
 	fight.step(0.01, Vector2.ZERO, false)
-	check(game.camp.forest and game.camp.has_core, "haunted forest, core in hand")
+	check(game.camp.volcano and game.camp.has_core, "up the mountain, core in hand")
 	game.show_tree()
 	game.screen.buttons["spirit"].pressed.emit()
 	check_eq(SaveGame.load_tree(PATH).second_core, "spirit", "choice saved")
@@ -282,6 +282,7 @@ func test_beating_the_guardian_leads_to_the_forest() -> void:
 	check(game.screen.buttons["spirit_uses"].visible, "its upgrades appear")
 	game.screen.back_button.pressed.emit()
 	check(not game.camp.has_core, "core spent")
+	game.skill_tree.demon_beaten = true
 	game.start_fight()
 	check(game.arena is ForestArena, "new boss")
 	game.free()

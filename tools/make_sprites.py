@@ -1398,6 +1398,162 @@ def serpent_body(color):
     return strip(outlines + fills)
 
 
+# The volcano.
+DEMON_INK = (20, 10, 14, 255)
+DEMON_SKIN = (120, 32, 38, 255)
+DEMON_DARK = (78, 18, 30, 255)
+DEMON_LIT = (168, 56, 44, 255)
+EMBER = (255, 150, 40, 255)
+EMBER_HOT = (255, 220, 110, 255)
+HORN = (216, 200, 170, 255)
+IRON = (70, 66, 78, 255)
+IRON_LIGHT = (110, 104, 118, 255)
+
+
+def demon_frame(winged):
+    """The Ember Tyrant: armoured, or with the armour torn off and wings out."""
+    image = Image.new("RGBA", (72, 60))
+    d = ImageDraw.Draw(image)
+
+    def poly(points, fill):
+        d.polygon(points, fill=fill, outline=DEMON_INK)
+
+    if winged:
+        for s in (-1, 1):
+            c = 36
+            poly([(c + s * 8, 24), (c + s * 20, 6), (c + s * 35, 4), (c + s * 31, 16), (c + s * 33, 28),
+                  (c + s * 25, 24), (c + s * 24, 34), (c + s * 17, 29), (c + s * 9, 36)], DEMON_DARK)
+            for tip in ((c + s * 35, 4), (c + s * 33, 28), (c + s * 24, 34)):
+                d.line([(c + s * 20, 8), tip], fill=DEMON_LIT)
+    for s in (-1, 1):
+        poly([(36 + s * 3, 40), (36 + s * 11, 42), (36 + s * 12, 52), (36 + s * 14, 57),
+              (36 + s * 5, 57), (36 + s * 6, 50)], DEMON_DARK)
+    poly([(24, 22), (48, 22), (45, 34), (42, 43), (30, 43), (27, 34)], DEMON_SKIN)
+    for s in (-1, 1):
+        poly([(36 + s * 11, 22), (36 + s * 18, 27), (36 + s * 20, 38), (36 + s * 15, 44),
+              (36 + s * 13, 36), (36 + s * 9, 29)], DEMON_SKIN)
+        d.rectangle([36 + s * 17 - 3, 37, 36 + s * 17 + 2, 42], fill=DEMON_DARK, outline=DEMON_INK)
+        if not winged:
+            poly([(36 + s * 8, 19), (36 + s * 17, 20), (36 + s * 19, 28), (36 + s * 9, 27)], IRON)
+            d.line([(36 + s * 10, 21), (36 + s * 16, 22)], fill=IRON_LIGHT)
+            poly([(36 + s * 14, 20), (36 + s * 19, 13), (36 + s * 18, 22)], HORN)
+    cracks = [[(36, 24), (34, 28), (37, 31), (35, 36)], [(34, 28), (29, 27)], [(37, 31), (42, 29)]]
+    if winged:
+        cracks += [[(30, 35), (33, 39), (31, 42)], [(42, 35), (39, 39)], [(22, 30), (20, 35)],
+                   [(50, 30), (52, 36)]]
+    else:
+        poly([(28, 38), (44, 38), (46, 47), (36, 44), (26, 47)], IRON)
+        d.rectangle([34, 39, 38, 42], fill=EMBER)
+    for crack in cracks:
+        d.line(crack, fill=EMBER)
+    d.point((36, 28), fill=EMBER_HOT)
+    d.point((35, 33), fill=EMBER_HOT)
+    poly([(30, 11), (42, 11), (43, 19), (39, 24), (33, 24), (29, 19)], DEMON_SKIN)
+    for s in (-1, 1):
+        poly([(36 + s * 5, 12), (36 + s * 12, 10), (36 + s * 14, 2), (36 + s * 17, 11),
+              (36 + s * 12, 16), (36 + s * 6, 15)], HORN)
+        d.line([(36 + s * 2, 17), (36 + s * 4, 16)], fill=EMBER_HOT)
+        d.point((36 + s * 3, 17), fill=EMBER)
+    d.line([(33, 21), (39, 21)], fill=EMBER_HOT)
+    for x in (34, 36, 38):
+        d.point((x, 21), fill=DEMON_INK)
+    # The cleaver.
+    poly([(54, 40), (57, 39), (62, 12), (59, 11)], IRON)
+    poly([(58, 4), (68, 2), (71, 14), (66, 24), (60, 20)], IRON_LIGHT)
+    d.line([(68, 3), (70, 14), (66, 23)], fill=EMBER_HOT)
+    d.line([(61, 7), (66, 8), (64, 18)], fill=EMBER)
+    return image
+
+
+def demon():
+    return strip([demon_frame(False), demon_frame(True)])
+
+
+def imp_frame(winged):
+    image = Image.new("RGBA", (22, 20))
+    d = ImageDraw.Draw(image)
+    if winged:
+        for s in (-1, 1):
+            d.polygon([(11 + s * 3, 9), (11 + s * 10, 2), (11 + s * 9, 9), (11 + s * 7, 8),
+                       (11 + s * 6, 12)], fill=DEMON_DARK, outline=DEMON_INK)
+    d.line([(14, 15), (19, 16), (20, 12)], fill=DEMON_INK)
+    d.point((20, 11), fill=EMBER)
+    d.ellipse([7, 9, 15, 17], fill=DEMON_LIT, outline=DEMON_INK)
+    d.ellipse([6, 3, 16, 12], fill=DEMON_LIT, outline=DEMON_INK)
+    for s in (-1, 1):
+        d.polygon([(11 + s * 3, 4), (11 + s * 6, 0), (11 + s * 5, 6)], fill=HORN, outline=DEMON_INK)
+        d.point((11 + s * 2, 7), fill=EMBER_HOT)
+        d.line([(11 + s * 2, 16), (11 + s * 3, 18)], fill=DEMON_INK)
+    d.line([(9, 10), (13, 10)], fill=DEMON_INK)
+    return image
+
+
+def imp():
+    return strip([imp_frame(False), imp_frame(True)])
+
+
+def pillar():
+    """Whole, then cracked."""
+    frames = []
+    for cracked in (False, True):
+        image = Image.new("RGBA", (20, 40))
+        d = ImageDraw.Draw(image)
+        d.polygon([(2, 38), (4, 8), (9, 3), (16, 8), (18, 38)], fill=(96, 80, 86, 255), outline=DEMON_INK)
+        d.polygon([(11, 38), (11, 5), (16, 8), (18, 38)], fill=(68, 54, 62, 255))
+        d.line([(6, 13), (9, 20), (6, 28)], fill=(52, 40, 48, 255))
+        d.line([(2, 38), (18, 38)], fill=(200, 90, 40, 255))
+        if cracked:
+            d.line([(4, 16), (10, 19), (8, 25), (14, 29), (12, 36)], fill=EMBER)
+            d.line([(10, 19), (16, 15)], fill=EMBER)
+        frames.append(image)
+    return strip(frames)
+
+
+def lava(seed):
+    rng = random.Random(seed)
+    image = Image.new("RGBA", (320, 180), (150, 44, 12, 255))
+    d = ImageDraw.Draw(image)
+    for _ in range(900):
+        x, y, w = rng.randrange(320), rng.randrange(180), rng.randrange(2, 9)
+        d.line([(x, y), (x + w, y)], fill=rng.choice(
+            ((184, 78, 18, 255), (122, 30, 10, 255), (200, 108, 22, 255), (108, 22, 10, 255))))
+    for _ in range(40):
+        x, y = rng.randrange(320), rng.randrange(180)
+        d.ellipse([x, y, x + 2, y + 2], fill=(236, 164, 56, 255))
+    return image
+
+
+def volcano_arena():
+    """Only the lava: the floor is drawn by the game, as it falls away."""
+    return lava(51)
+
+
+def volcano_camp():
+    """A ledge of black rock above the lava, and the gate into the crater."""
+    rng = random.Random(61)
+    image = lava(62)
+    d = ImageDraw.Draw(image)
+    ledge = [(4, 66), (90, 60), (226, 56), (318, 64), (316, 176), (200, 179), (80, 174), (3, 178)]
+    d.polygon([(x, y + 4) for x, y in ledge], fill=(36, 20, 24, 255))
+    d.polygon(ledge, fill=(58, 47, 54, 255), outline=(255, 170, 50, 255))
+    for _ in range(700):
+        x, y = rng.randrange(8, 312), rng.randrange(68, 174)
+        d.line([(x, y), (x + rng.randrange(1, 4), y)],
+               fill=rng.choice(((72, 60, 66, 255), (46, 36, 42, 255), (80, 66, 70, 255))))
+    # The crater's wall, and the way through it.
+    d.polygon([(196, 72), (206, 34), (228, 14), (250, 6), (274, 16), (296, 38), (306, 72)],
+              fill=(46, 34, 40, 255), outline=DEMON_INK)
+    d.polygon([(236, 74), (238, 46), (250, 34), (262, 46), (264, 74)], fill=(20, 8, 8, 255), outline=EMBER)
+    d.ellipse([243, 56, 257, 72], fill=(150, 56, 16, 255))
+    for x in (228, 270):
+        d.polygon([(x, 56), (x - 5, 42), (x, 46), (x + 1, 36), (x + 5, 47), (x + 6, 56)], fill=EMBER)
+        d.rectangle([x - 2, 56, x + 3, 72], fill=(30, 22, 26, 255), outline=DEMON_INK)
+    # Spikes of rock round the ledge.
+    for x, y, h in ((20, 76, 22), (44, 70, 14), (150, 66, 18), (180, 68, 10), (14, 170, 16), (306, 168, 20)):
+        d.polygon([(x - 6, y), (x - 2, y - h), (x + 6, y)], fill=(76, 62, 70, 255), outline=DEMON_INK)
+    return image
+
+
 SPRITES = {
     "sweep": sweep, "goo": goo, "bow": bow, "arrow": arrow, "icon_slow": icon_slow, "cave": cave, "cave_camp": cave_camp, "slime": slime,
     "drowned_arena": drowned_arena, "drowned_camp": drowned_camp,
@@ -1424,6 +1580,8 @@ SPRITES = {
     "door": door,
     "hollow_tree": hollow_tree, "ghost": ghost, "lantern": lantern, "thorns": thorns, "core": core,
     "forest_arena": forest_arena, "forest_camp": forest_camp,
+    "volcano_arena": volcano_arena, "volcano_camp": volcano_camp,
+    "demon": demon, "imp": imp, "pillar": pillar,
     "fullscreen": fullscreen_icon,
     "camp": camp, "old_man": old_man, "campfire": campfire,
     "background": background, "explorer": explorer, "guardian": guardian, "fist": fist,

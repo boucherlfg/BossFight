@@ -9,9 +9,11 @@ const ForestArena := preload("res://scripts/forest_arena.gd")
 const ForestBrain := preload("res://scripts/forest_brain.gd")
 const SkillTreeScreen := preload("res://scripts/skill_tree_screen.gd")
 const SerpentArena := preload("res://scripts/serpent_arena.gd")
+const DemonArena := preload("res://scripts/demon_arena.gd")
 
 const SLIME_FRAMES := 280
 const SERPENT_FRAMES := 900
+const DEMON_FRAMES := 900
 
 const FIGHT_FRAMES := 900
 ## Frames for each core's fight against the second boss.
@@ -32,6 +34,9 @@ var _slime_draws := 0
 var _serpent: SerpentArena
 var _serpent_frame := 0
 var _serpent_draws := 0
+var _demon: DemonArena
+var _demon_frame := 0
+var _demon_draws := 0
 
 
 func _process(_delta: float) -> bool:
@@ -109,9 +114,12 @@ func _process(_delta: float) -> bool:
 	elif _serpent_frame >= SERPENT_FRAMES and _slime_frame < SLIME_FRAMES:
 		_play_slime(_slime_frame)
 		_slime_frame += 1
-	elif _slime_frame >= SLIME_FRAMES:
+	elif _slime_frame >= SLIME_FRAMES and _demon_frame < DEMON_FRAMES:
+		_play_demon(_demon_frame)
+		_demon_frame += 1
+	elif _demon_frame >= DEMON_FRAMES:
 		var passed := _draws > FIGHT_FRAMES / 2 and _camp_draws > 0 and _forest_draws > 0 and _victory_draws > 1 \
-			and _serpent_draws > 0 and _slime_draws > 0 \
+			and _serpent_draws > 0 and _slime_draws > 0 and _demon_draws > 0 \
 			and _seen.size() == Arena.EFFECT_TIME.size()
 		print("drew %d frames, animations: %s" % [_draws, _seen.keys()])
 		quit(0 if passed else 1)
@@ -187,6 +195,30 @@ func _play_serpent(frame: int) -> void:
 	_serpent.use_power(0)
 	_serpent.use_power(1)
 	_serpent.step(1.0 / 30.0, Vector2.RIGHT, frame % 20 == 0, frame % 90 == 0)
+
+
+## Every act of the tyrant in both forms, its imps, a falling floor and its camp.
+func _play_demon(frame: int) -> void:
+	if frame == 0:
+		_demon = DemonArena.new()
+		root.add_child(_demon)
+		_referee(_demon)
+		_demon.set_process(false)
+		_demon.draw.connect(func() -> void: _demon_draws += 1)
+		var camp := Camp.new()
+		camp.volcano = true
+		root.add_child(camp)
+	if frame == DEMON_FRAMES / 2:
+		_demon.boss_health.damage(_demon.boss_health.points / 2 + 1)
+		_demon.begin_transformation()
+	if frame % 95 == 0 and not _demon.is_transforming():
+		var acts := [DemonArena.Act.IMPS, DemonArena.Act.CHAIN, DemonArena.Act.DIVE,
+			DemonArena.Act.ERUPTION, DemonArena.Act.GATHER]
+		_demon.collapses = frame / 250
+		_demon.begin(acts[(frame / 95) % acts.size()])
+	_demon.elapsed = 0.0
+	_demon.player_health.points = _demon.player_health.max_points
+	_demon.step(1.0 / 30.0, Vector2.ZERO, frame % 15 == 0)
 
 
 func _referee(arena: Arena) -> void:

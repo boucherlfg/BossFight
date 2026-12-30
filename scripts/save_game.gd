@@ -19,6 +19,7 @@ static func _to_json(tree: SkillTree) -> String:
 	return JSON.stringify({"essence": tree.essence, "levels": tree.levels,
 		"slime_beaten": tree.slime_beaten, "guardian_beaten": tree.guardian_beaten,
 		"core": tree.core,
+		"demon_beaten": tree.demon_beaten,
 		"mother_beaten": tree.mother_beaten, "second_core": tree.second_core,
 		"third_core": tree.third_core, "bonus_cores": tree.bonus_cores})
 
@@ -84,6 +85,11 @@ static func _from_data(data: Dictionary) -> SkillTree:
 			and not tree.chosen().has(third):
 		tree.third_core = third
 		tree.mother_beaten = tree.mother_beaten or tree.bonus_cores == 0
+	# The volcano came later, between the temple and the forest: a save from
+	# before it that was past the temple stays past it.
+	var demon: Variant = data.get("demon_beaten")
+	tree.demon_beaten = tree.mother_beaten \
+		or (demon is bool and demon if data.has("demon_beaten") else tree.guardian_beaten)
 	var levels: Variant = data.get("levels")
 	if levels is Dictionary:
 		for id: String in SkillTree.SKILLS:

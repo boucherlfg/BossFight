@@ -79,7 +79,7 @@ var _thorn_wait: float
 
 func _init() -> void:
 	boss_max_health = TREE_HEALTH
-	floor_number = 2
+	floor_number = 3
 	resistance = RESISTANCE
 
 

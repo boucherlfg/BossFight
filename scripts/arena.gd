@@ -105,7 +105,8 @@ var bonus_relics: int
 var crits: int
 ## The share of every blow the boss shrugs off.
 var resistance := 0.0
-## 0 for the cave, 1 for the temple, 2 for the forest, 3 for the drowned temple.
+## 0 for the cave, 1 for the temple, 2 for the volcano, 3 for the forest, 4 for
+## the drowned temple.
 var floor_number := 1
 ## Every guardian but the last leaves a core behind.
 var drops_core := true

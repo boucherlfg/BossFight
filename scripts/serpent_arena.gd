@@ -43,7 +43,7 @@ var _tide_bit: bool
 
 func _init() -> void:
 	boss_max_health = SerpentHead.MAX_HEALTH
-	floor_number = 3
+	floor_number = 4
 	resistance = SCALES
 	drops_core = false
 

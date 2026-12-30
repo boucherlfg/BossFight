@@ -6,6 +6,7 @@ const Arena := preload("res://scripts/arena.gd")
 const ForestArena := preload("res://scripts/forest_arena.gd")
 const SlimeArena := preload("res://scripts/slime_arena.gd")
 const GolemArena := preload("res://scripts/golem_arena.gd")
+const DemonArena := preload("res://scripts/demon_arena.gd")
 const SerpentArena := preload("res://scripts/serpent_arena.gd")
 const SaveGame := preload("res://scripts/save_game.gd")
 const SkillTree := preload("res://scripts/skill_tree.gd")
@@ -85,8 +86,9 @@ func show_camp() -> void:
 	_clear()
 	camp = Camp.new()
 	camp.cave = skill_tree.stage() == 0
-	camp.forest = skill_tree.stage() == 2
-	camp.drowned = skill_tree.stage() == 3
+	camp.volcano = skill_tree.stage() == 2
+	camp.forest = skill_tree.stage() == 3
+	camp.drowned = skill_tree.stage() == 4
 	camp.has_core = skill_tree.cores() > 0
 	camp.returned = _returned
 	camp.move_speed = skill_tree.stats().speed
@@ -107,6 +109,8 @@ func start_fight() -> void:
 		1:
 			arena = GolemArena.new()
 		2:
+			arena = DemonArena.new()
+		3:
 			arena = ForestArena.new()
 		_:
 			arena = SerpentArena.new()
@@ -172,7 +176,10 @@ func _end_fight(won: bool) -> void:
 		elif arena.floor_number == 1 and not skill_tree.guardian_beaten:
 			skill_tree.guardian_beaten = true
 			_returned = false
-		elif arena.floor_number == 2 and not skill_tree.mother_beaten:
+		elif arena.floor_number == 2 and not skill_tree.demon_beaten:
+			skill_tree.demon_beaten = true
+			_returned = false
+		elif arena.floor_number == 3 and not skill_tree.mother_beaten:
 			skill_tree.mother_beaten = true
 			_returned = false
 	_save()

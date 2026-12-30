@@ -339,7 +339,7 @@ func _on_cheat_pressed(cheat: String) -> void:
 
 func _note_cheats() -> void:
 	var tree: SkillTree = current_tree.call()
-	cheat_note.text = "Stage %d of 4    Relics: %d    Cores: %d" % [
+	cheat_note.text = "Stage %d of 5    Relics: %d    Cores: %d" % [
 		tree.stage() + 1, tree.essence, tree.cores()]
 
 
