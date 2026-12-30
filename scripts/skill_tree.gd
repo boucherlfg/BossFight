@@ -207,8 +207,9 @@ func is_maxed(id: String) -> bool:
 
 ## Powers appear with a core, and only the chosen ones' skills remain.
 func is_available(id: String) -> bool:
+	# The powers always show: without a core they are greyed out, not gone.
 	if CORES.has(id):
-		return chosen().has(id) or cores() > 0
+		return true
 	if SKILLS[id].has("needs_power"):
 		return not chosen().is_empty()
 	return not SKILLS[id].has("core") or chosen().has(SKILLS[id].core)

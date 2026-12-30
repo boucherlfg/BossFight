@@ -269,7 +269,8 @@ func test_beating_the_guardian_leads_to_the_forest() -> void:
 	game.show_tree()
 	game.screen.buttons["spirit"].pressed.emit()
 	check_eq(SaveGame.load_tree(PATH).second_core, "spirit", "choice saved")
-	check(not game.screen.buttons["gale"].visible, "the others are gone")
+	var other: Button = game.screen.buttons["gale"]
+	check(other.visible and other.disabled, "the others stay, out of reach")
 	check(game.screen.buttons["spirit_uses"].visible, "its upgrades appear")
 	game.screen.back_button.pressed.emit()
 	check(not game.camp.has_core, "core spent")
@@ -289,6 +290,14 @@ func test_the_core_unlocks_one_power_node() -> void:
 	check_eq(skills.core, "ember", "power")
 	check_eq(skills.cores(), 0, "spent")
 	check(not skills.buy("gale"), "only one")
+
+
+func test_powers_show_before_any_core_is_won() -> void:
+	var skills := SkillTree.new()
+	for id in SkillTree.CORES:
+		check(skills.is_available(id) and skills.is_unlocked(id), id + " shown")
+		check(not skills.can_buy(id), id + " not yet for sale")
+	check(not skills.is_available("spirit_uses"), "its upgrades wait for the power")
 
 
 func test_an_older_save_keeps_its_power() -> void:
