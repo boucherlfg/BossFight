@@ -254,21 +254,21 @@ func test_beating_the_guardian_leads_to_the_forest() -> void:
 	game.save_path = PATH
 	tree.root.add_child(game)
 	game.set_process(false)
-	game.skill_tree.slime_beaten = true
+	game.skill_tree.choose_core("ember")
 	game.start_fight()
 	var fight := game.arena
 	fight.boss_health.damage(Game.Arena.BOSS_HEALTH)
 	check(SaveGame.load_tree(PATH).guardian_beaten, "saved at once")
 	game._process(Game.RESULT_TIME + 0.1)
 	check(game.arena == fight and game.camp == null, "still in the temple")
-	# The guardian leaves no core, only the way on.
-	check(fight.core_taken, "the door is open at once")
+	fight.player_position = fight.core_position
+	fight.step(1.0, Vector2.ZERO, false)
 	fight.player_position = Game.Arena.DOORWAY.get_center()
 	fight.step(0.01, Vector2.ZERO, false)
 	check(game.camp.forest and game.camp.has_core, "haunted forest, core in hand")
 	game.show_tree()
 	game.screen.buttons["spirit"].pressed.emit()
-	check_eq(SaveGame.load_tree(PATH).core, "spirit", "choice saved")
+	check_eq(SaveGame.load_tree(PATH).second_core, "spirit", "choice saved")
 	check(not game.screen.buttons["gale"].visible, "the others are gone")
 	check(game.screen.buttons["spirit_uses"].visible, "its upgrades appear")
 	game.screen.back_button.pressed.emit()
@@ -282,7 +282,7 @@ func test_beating_the_guardian_leads_to_the_forest() -> void:
 func test_the_core_unlocks_one_power_node() -> void:
 	var skills := SkillTree.new()
 	check(not skills.buy("ember"), "the guardian still stands")
-	skills.guardian_beaten = true
+	skills.slime_beaten = true
 	check_eq(skills.cores(), 1, "one core")
 	check(not skills.buy("ember_burn"), "power first")
 	check(skills.buy("ember"), "unlocked without relics")
@@ -323,11 +323,11 @@ func test_core_must_be_walked_over_before_the_door_opens() -> void:
 	arena.free()
 
 
-func test_the_second_boss_drops_a_core_too() -> void:
+func test_the_mother_leaves_only_the_way_on() -> void:
 	var arena := _arena("ember")
 	arena.boss_health.damage(ForestArena.TREE_HEALTH)
 	arena.boss_health.damage(ForestArena.GHOST_HEALTH)
-	check(arena.drops_core and arena.core_position != Vector2.ZERO, "a second core")
+	check(arena.drops_core and arena.core_taken, "the door is open at once")
 	arena.free()
 
 

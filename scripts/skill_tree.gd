@@ -101,9 +101,9 @@ const CORES: Array[String] = ["ember", "gale", "spirit"]
 var essence := 0
 ## The first boss, the Slime King, drops the first core.
 var slime_beaten := false
-## The stone guardian: it opens the way to the forest.
+## The stone guardian drops the second core.
 var guardian_beaten := false
-## The Hollow Mother drops a second core.
+## The Hollow Mother only opens the way on.
 var mother_beaten := false
 ## Cores handed out by the cheat, on top of the guardians'.
 var bonus_cores := 0
@@ -152,9 +152,11 @@ func cores() -> int:
 	return clampi(held, 0, 2 - chosen().size())
 
 
-## Beating the guardian, further on, implies having beaten the king.
+## One from the king and one from the guardian. Beating a boss further on implies
+## having beaten those before it.
 func _earned_cores() -> int:
-	return int(slime_beaten or guardian_beaten) + int(mother_beaten)
+	var past_guardian := guardian_beaten or mother_beaten
+	return int(slime_beaten or past_guardian) + int(past_guardian)
 
 
 ## Which floor is being fought: 0 to 3.
@@ -217,7 +219,7 @@ func choose_core(choice: String) -> bool:
 		# A cheat's core does not move the story on.
 		if bonus_cores == 0:
 			slime_beaten = true
-	elif second_core == "" and (mother_beaten or bonus_cores > 0):
+	elif second_core == "" and (guardian_beaten or mother_beaten or bonus_cores > 0):
 		second_core = choice
 	else:
 		return false

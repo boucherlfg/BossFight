@@ -78,7 +78,7 @@ static func _from_data(data: Dictionary) -> SkillTree:
 	var second: Variant = data.get("second_core")
 	if chosen and second is String and SkillTree.CORES.has(second) and second != core:
 		tree.second_core = second
-		tree.mother_beaten = tree.mother_beaten or tree.bonus_cores == 0
+		tree.guardian_beaten = tree.guardian_beaten or tree.bonus_cores == 0
 	var levels: Variant = data.get("levels")
 	if levels is Dictionary:
 		for id: String in SkillTree.SKILLS:

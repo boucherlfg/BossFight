@@ -253,10 +253,11 @@ func test_cheats_change_stage_both_ways() -> void:
 	game.skill_tree.choose_core("spirit")
 	game.skill_tree.essence = 100000
 	check(game.skill_tree.buy("spirit_hp"), "bought")
-	game.menu.open()
-	game.menu.cheat_buttons.previous.pressed.emit()
+	for i in 2:
+		game.menu.open()
+		game.menu.cheat_buttons.previous.pressed.emit()
 	check_eq([game.skill_tree.stage(), game.skill_tree.core, game.skill_tree.second_core],
-		[2, "ember", ""], "the second power goes back")
+		[1, "ember", ""], "the second power goes back")
 	check_eq([game.skill_tree.essence, game.skill_tree.level("spirit_hp")], [100000, 0],
 		"with its relics")
 	for i in 2:

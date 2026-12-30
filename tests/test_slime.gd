@@ -62,10 +62,10 @@ func test_a_dead_slime_splits_into_three_three_times_over() -> void:
 
 func test_the_bar_empties_as_the_swarm_does() -> void:
 	var arena := _arena()
-	check_eq(SlimeArena.worth(0), 2895, "the whole swarm")
+	check_eq(SlimeArena.worth(0), 3995, "the whole swarm")
 	check_eq(arena.swarm_left(), 1.0, "full")
 	_kill(arena.slimes[0])
-	check(is_equal_approx(arena.swarm_left(), 1395.0 / 2895.0), "the king's share is gone")
+	check(is_equal_approx(arena.swarm_left(), 3495.0 / 3995.0), "the king's share is gone")
 	arena.free()
 
 
@@ -169,7 +169,7 @@ func test_three_of_a_kind_fuse_back_together() -> void:
 	check_eq(arena.merging.size(), 3, "drawing together")
 	_wait(arena, SlimeArena.MERGE_TIME + 0.1)
 	check_eq([arena.slimes.size(), arena.slimes[0].size], [1, 0], "a king again")
-	check_eq(arena.slimes[0].health.points, 3 * SlimeArena.HEALTH[1], "with what they had left")
+	check_eq(arena.slimes[0].health.points, SlimeArena.HEALTH[0], "whole, but no more than that")
 	arena.free()
 
 
@@ -186,7 +186,7 @@ func test_killing_one_breaks_a_merge() -> void:
 	arena.free()
 
 
-func test_the_king_gives_the_first_core_and_the_guardian_none() -> void:
+func test_the_king_and_the_guardian_each_give_a_core() -> void:
 	DirAccess.remove_absolute(PATH)
 	var game := Game.new()
 	game.save_path = PATH
@@ -208,7 +208,7 @@ func test_the_king_gives_the_first_core_and_the_guardian_none() -> void:
 	check(game.arena is GolemArena, "the guardian is second")
 	game.arena.boss_health.damage(GolemArena.BOSS_HEALTH)
 	check(game.skill_tree.guardian_beaten, "beaten")
-	check_eq(game.skill_tree.cores(), 1, "still only the king's core")
+	check_eq(game.skill_tree.cores(), 2, "a second core")
 	game.free()
 	DirAccess.remove_absolute(PATH)
 
@@ -232,5 +232,5 @@ func test_a_save_from_before_the_king_stays_where_it_was() -> void:
 		'{"guardian_beaten": true, "levels": {}}')
 	var skills := SaveGame.load_tree(PATH)
 	check(skills.slime_beaten, "the king counts as beaten")
-	check_eq([skills.stage(), skills.cores()], [2, 1], "at the forest with one core")
+	check_eq([skills.stage(), skills.cores()], [2, 2], "at the forest with both cores")
 	DirAccess.remove_absolute(PATH)

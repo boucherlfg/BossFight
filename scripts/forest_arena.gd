@@ -60,6 +60,8 @@ var _thorn_wait: float
 func _init() -> void:
 	boss_max_health = TREE_HEALTH
 	floor_number = 2
+	# There is no third power for her core to pay for.
+	leaves_core = false
 	resistance = RESISTANCE
 
 

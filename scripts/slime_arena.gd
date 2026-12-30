@@ -5,7 +5,7 @@ extends "res://scripts/power_arena.gd"
 ## fought: _focus() points boss_position and boss_health at it.
 
 ## By size: the king, large, medium, tiny.
-const HEALTH: Array[int] = [1500, 180, 50, 15]
+const HEALTH: Array[int] = [500, 250, 125, 60]
 const RADIUS: Array[float] = [60.0, 36.0, 22.0, 13.0]
 const CRAWL: Array[float] = [45.0, 60.0, 75.0, 90.0]
 ## Rest between one slime's attacks.

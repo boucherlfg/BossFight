@@ -337,12 +337,12 @@ func test_two_powers_each_with_its_own_cooldown() -> void:
 	arena.free()
 
 
-func test_the_second_core_waits_for_the_mother() -> void:
+func test_the_second_core_waits_for_the_guardian() -> void:
 	var skills := SkillTree.new()
-	skills.guardian_beaten = true
+	skills.slime_beaten = true
 	skills.choose_core("spirit")
 	check(not skills.choose_core("ember"), "no second yet")
-	skills.mother_beaten = true
+	skills.guardian_beaten = true
 	check_eq(skills.cores(), 1, "another core")
 	check(skills.is_available("spirit_uses"), "first kept")
 	check(skills.can_buy("ember") and skills.can_buy("gale"), "either of the others")
@@ -354,7 +354,7 @@ func test_the_second_core_waits_for_the_mother() -> void:
 	SaveGame.save_tree(skills, PATH)
 	var loaded := SaveGame.load_tree(PATH)
 	check_eq(loaded.chosen(), ["spirit", "ember"], "saved")
-	check(loaded.mother_beaten and loaded.level("ember") == 1, "and owned")
+	check(loaded.guardian_beaten and loaded.level("ember") == 1, "and owned")
 	DirAccess.remove_absolute(PATH)
 
 
