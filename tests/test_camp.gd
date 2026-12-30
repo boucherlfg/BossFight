@@ -166,7 +166,7 @@ func test_the_dummy_marks_critical_numbers() -> void:
 
 func test_the_camp_holds_no_more_decoys_than_a_fight() -> void:
 	var camp := Camp.new()
-	var skills := load("res://scripts/skill_tree.gd").new()
+	var skills := SkillTree.new()
 	skills.levels = {"spirit_uses": 1}
 	skills.choose_core("spirit")
 	camp.stats = skills.stats()
