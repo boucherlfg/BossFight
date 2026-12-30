@@ -191,7 +191,7 @@ func test_gale_reaches_far_only_after_a_gust_and_its_shots_stun() -> void:
 	check_eq(arena.stun_time, 0.0, "the gust alone does not stun")
 	arena.step(0.001, Vector2.ZERO, true)
 	check(arena.stun_time > 0.0, "the shot does")
-	check(arena.damage_dealt > 0 and arena.damage_dealt < 6, "weaker from afar")
+	check_eq(arena.damage_dealt, 6, "as strong from afar")
 	check_eq(arena.player_effects()[-1].icon, "wind", "shown on the player")
 	var left: float = arena.hazards[0].left
 	_wait(arena, 0.5)
@@ -421,12 +421,12 @@ func test_exposed_and_eye_of_the_storm_work_during_a_stun() -> void:
 	arena.free()
 
 
-func test_sharpshooter_keeps_long_shots_strong() -> void:
+func test_sharpshooter_makes_long_shots_stronger() -> void:
 	var far := _arena("gale", {"gale_sharp": 3})
 	far.player_position = Vector2(40, 290)
 	far.use_power()
 	far.step(0.001, Vector2.ZERO, true)
-	check_eq(far.damage_dealt, 6, "full damage")
+	check(far.damage_dealt > 6, "more than up close")
 	far.free()
 
 

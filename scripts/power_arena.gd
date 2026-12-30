@@ -147,8 +147,8 @@ func _attack() -> void:
 		return
 	var damage: float = stats.damage
 	if windy:
-		# Shots reach anywhere but weaken with distance.
-		damage *= 1.0 - stats.falloff * clampf((gap - 40.0) / 360.0, 0.0, 1.0)
+		# Shots reach anywhere, and a sharpshooter's hit harder the further they fly.
+		damage *= 1.0 + stats.sharp * clampf((gap - 40.0) / 360.0, 0.0, 1.0)
 		damage *= 1.0 + 0.25 * stats.multi
 	if idle_time >= 1.5:
 		damage *= 1.0 + 0.5 * stats.focus
