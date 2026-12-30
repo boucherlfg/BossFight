@@ -823,10 +823,10 @@ func _update_boss(delta: float) -> void:
 	if boss_brain.state == BossBrain.State.CHASE:
 		_walk(delta, haste)
 
-	var before := boss_brain.state
+	var doing := boss_brain.state
 	var landed := boss_brain.step(delta, boss_position, target(), enraged)
 	# Each attack is heard coming, chained ones too.
-	if boss_brain.state == BossBrain.State.WINDUP and before != BossBrain.State.WINDUP:
+	if boss_brain.state == BossBrain.State.WINDUP and doing != BossBrain.State.WINDUP:
 		Sound.play(WARNINGS[boss_brain.attack])
 	if landed == BossBrain.Attack.NONE:
 		return
