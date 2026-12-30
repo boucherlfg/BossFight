@@ -275,6 +275,12 @@ func _process(delta: float) -> void:
 		KeyBindings.is_pressed("roll") or dash_tapped)
 
 
+## Buttons already down have to be let go before they count.
+func swallow_held() -> void:
+	_attack_was_held = true
+	_dash_was_pressed = true
+
+
 ## One attack per press: holding the key or the button does not repeat it.
 func attack_pressed(held: bool, tapped: bool) -> bool:
 	var pressed := tapped or (held and not _attack_was_held)
@@ -723,7 +729,7 @@ func _read_direction() -> Vector2:
 		direction.y -= 1
 	if KeyBindings.is_pressed("down"):
 		direction.y += 1
-	return direction
+	return direction + KeyBindings.stick()
 
 
 func _clamp_to_arena(point: Vector2, radius: float) -> Vector2:

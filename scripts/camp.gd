@@ -244,7 +244,7 @@ func _read_direction() -> Vector2:
 		direction.y -= 1
 	if KeyBindings.is_pressed("down"):
 		direction.y += 1
-	return direction
+	return direction + KeyBindings.stick()
 
 
 func _draw() -> void:

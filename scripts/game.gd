@@ -100,13 +100,19 @@ func start_fight() -> void:
 
 ## The skill tree's shortcut: at camp it opens the tree, and closes it again.
 func _unhandled_key_input(event: InputEvent) -> void:
-	if not event.pressed or event.echo or menu.is_open() \
+	if not event.is_pressed() or event.is_echo() or menu.is_open() \
 			or not KeyBindings.matches("skills", event):
 		return
 	if screen != null:
 		close_tree()
 	elif camp != null:
 		show_tree()
+
+
+## The same shortcut from a controller.
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventJoypadButton:
+		_unhandled_key_input(event)
 
 
 ## The camp stays as it was behind the tree, frozen and hidden.
@@ -224,6 +230,12 @@ func _resume() -> void:
 	for node: Node in [camp, arena]:
 		if node != null:
 			node.touch.reset()
+	# The button that closed the menu is not also an attack, a dash or a greeting.
+	if camp != null:
+		camp.resume()
+		camp.practice.swallow_held()
+	if arena != null:
+		arena.swallow_held()
 
 
 func _save() -> void:

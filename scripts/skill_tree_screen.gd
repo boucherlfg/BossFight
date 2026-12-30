@@ -8,6 +8,7 @@ extends Control
 signal close_requested
 signal purchased
 
+const PadNav := preload("res://scripts/pad_nav.gd")
 const SkillTree := preload("res://scripts/skill_tree.gd")
 const IconText := preload("res://scripts/icon_text.gd")
 const KeyBindings := preload("res://scripts/key_bindings.gd")
@@ -85,6 +86,7 @@ const ZOOM_STEP := 1.2
 const DRAG_THRESHOLD := 10.0
 const GOLD := Color(0.6, 0.5, 0.25)
 
+var _pad := PadNav.new()
 var skill_tree: SkillTree
 var buttons := {}
 ## The skill picked with the keys, "" being the explorer, and the frame round it.
@@ -329,6 +331,28 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 func _node(id: String) -> Button:
 	return root_button if id == "" else buttons[id]
+
+
+## A controller: stick or D-pad to pick, A to buy, B to leave, bumpers to zoom.
+func _unhandled_input(event: InputEvent) -> void:
+	if is_queued_for_deletion() \
+			or not (event is InputEventJoypadButton or event is InputEventJoypadMotion):
+		return
+	var way := _pad.way(event)
+	if way != Vector2.ZERO:
+		steer(way)
+	if not event is InputEventJoypadButton or not event.pressed:
+		return
+	if KeyBindings.matches("attack", event):
+		buy_picked()
+	elif event.button_index == JOY_BUTTON_LEFT_SHOULDER:
+		zoom_at(VIEW.get_center(), 1.0 / ZOOM_STEP)
+	elif event.button_index == JOY_BUTTON_RIGHT_SHOULDER:
+		zoom_at(VIEW.get_center(), ZOOM_STEP)
+	elif event.button_index in [JOY_BUTTON_B, JOY_BUTTON_START, JOY_BUTTON_BACK]:
+		# Stops here, or the menu or the shortcut would act on it too.
+		get_viewport().set_input_as_handled()
+		close_requested.emit()
 
 
 ## Picks the nearest skill that way, favouring those most nearly in line.

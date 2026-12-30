@@ -10,6 +10,7 @@ signal import_requested(tree: SkillTree)
 ## "relics", "core", "next" or "previous".
 signal cheat_requested(cheat: String)
 
+const PadNav := preload("res://scripts/pad_nav.gd")
 const KeyBindings := preload("res://scripts/key_bindings.gd")
 const ICON := preload("res://assets/menu.png")
 const Art := preload("res://scripts/art.gd")
@@ -91,6 +92,11 @@ var binding_labels := {}
 var resume_button: Button
 var give_up_button: Button
 var reset_button: Button
+## Frames the button a controller has picked.
+var cursor: Panel
+var picked := 0
+var _picked_page: Control
+var _pad := PadNav.new()
 
 
 func _init() -> void:
@@ -129,6 +135,8 @@ func _init() -> void:
 	for i in actions.size():
 		var line := Label.new()
 		line.text = "%s: %s" % [KeyBindings.ACTIONS[actions[i]], KeyBindings.label(actions[i])]
+		if KeyBindings.PAD_LABELS.has(actions[i]):
+			line.text += "    (controller: %s)" % KeyBindings.PAD_LABELS[actions[i]]
 		line.position = Vector2(0, 72 + 31 * i)
 		line.size = Vector2(960, 28)
 		line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -193,6 +201,18 @@ func _init() -> void:
 	cheats_back_button = _add_button(cheats_page, "Back", Rect2(360, 455, 240, 54))
 	cheats_back_button.pressed.connect(show_main)
 
+	# Added last, so that it lies over every page.
+	cursor = Panel.new()
+	cursor.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var frame := StyleBoxFlat.new()
+	frame.bg_color = Color(0, 0, 0, 0)
+	frame.border_color = Color(1.0, 0.95, 0.6)
+	frame.set_border_width_all(4)
+	frame.set_corner_radius_all(6)
+	cursor.add_theme_stylebox_override("panel", frame)
+	cursor.visible = false
+	panel.add_child(cursor)
+
 	# Top right corner of the 960 wide screen.
 	open_button = _add_button(self, "", Rect2(908, 8, 44, 44))
 	open_button.icon = ICON
@@ -226,6 +246,7 @@ func close() -> void:
 	if not is_open():
 		return
 	panel.visible = false
+	cursor.visible = false
 	closed.emit()
 
 
@@ -440,6 +461,91 @@ func _add_effects(title: String, list: Dictionary, x: float) -> void:
 func _unhandled_key_input(event: InputEvent) -> void:
 	if event.pressed and not event.echo and KeyBindings.matches("menu", event):
 		toggle()
+
+
+## A controller: Start opens and closes, stick or D-pad picks, A presses, B goes
+## back a page.
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton:
+		cursor.visible = false
+	if not (event is InputEventJoypadButton or event is InputEventJoypadMotion):
+		return
+	var way := _pad.way(event)
+	var pressed: bool = event is InputEventJoypadButton and event.pressed
+	if pressed and KeyBindings.matches("menu", event):
+		toggle()
+		_handled()
+	elif not is_open():
+		return
+	elif way != Vector2.ZERO:
+		step_cursor(1 if way.x + way.y > 0.0 else -1)
+		_handled()
+	elif pressed and event.button_index == JOY_BUTTON_A:
+		press_picked()
+		_handled()
+	elif pressed and event.button_index == JOY_BUTTON_B:
+		if main_page.visible:
+			close()
+		else:
+			show_main()
+			_show_cursor()
+		_handled()
+
+
+func _handled() -> void:
+	if is_inside_tree():
+		get_viewport().set_input_as_handled()
+
+
+## The page on show.
+func _page() -> Control:
+	for page: Control in [keys_page, effects_page, stats_page, save_page, cheats_page]:
+		if page.visible:
+			return page
+	return main_page
+
+
+## The buttons a controller can reach on this page, in order.
+func page_buttons() -> Array[Button]:
+	var list: Array[Button] = []
+	for child in _page().get_children():
+		if child is Button and child.visible:
+			list.append(child)
+	return list
+
+
+func picked_button() -> Button:
+	var list := page_buttons()
+	if _picked_page != _page():
+		_picked_page = _page()
+		picked = 0
+	picked = clampi(picked, 0, list.size() - 1)
+	return list[picked]
+
+
+## The first push only shows where the cursor is.
+func step_cursor(by: int) -> void:
+	var shown := cursor.visible and _picked_page == _page()
+	picked_button()
+	if shown:
+		picked = posmod(picked + by, page_buttons().size())
+	_show_cursor()
+
+
+func press_picked() -> void:
+	if not cursor.visible:
+		_show_cursor()
+		return
+	picked_button().pressed.emit()
+	if is_open():
+		_show_cursor()
+
+
+func _show_cursor() -> void:
+	var button := picked_button()
+	cursor.position = button.position - Vector2(4, 4)
+	cursor.size = button.size + Vector2(8, 8)
+	cursor.visible = true
 
 
 func _add_page() -> Control:

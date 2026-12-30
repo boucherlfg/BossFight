@@ -3,6 +3,7 @@ extends Control
 
 signal respawn_requested
 
+const KeyBindings := preload("res://scripts/key_bindings.gd")
 const IconText := preload("res://scripts/icon_text.gd")
 
 ## Keys wait this long, so that a player still mashing attack sees the screen.
@@ -44,6 +45,12 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if age < KEY_DELAY or is_queued_for_deletion() or not event.pressed or event.echo:
 		return
 	if event.physical_keycode in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER]:
+		respawn_requested.emit()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventJoypadButton and event.pressed and age >= KEY_DELAY \
+			and not is_queued_for_deletion() and KeyBindings.matches("attack", event):
 		respawn_requested.emit()
 
 
