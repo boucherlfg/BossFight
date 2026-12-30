@@ -949,9 +949,27 @@ def cave_camp():
     """A ledge outside the slime's lair: a tent, and the mouth it oozes from."""
     image = cave_floor(52)
     d = ImageDraw.Draw(image)
-    d.ellipse([214, 26, 286, 100], fill=(26, 22, 32, 255), outline=(78, 68, 90, 255))
-    d.pieslice([232, 40, 268, 110], 180, 360, fill=(6, 8, 8, 255))
-    d.rectangle([232, 75, 268, 80], fill=(6, 8, 8, 255))
+    # A lopsided outcrop of broken rock, split by a jagged mouth.
+    lit, edge = (92, 80, 106, 255), (16, 13, 22, 255)
+    d.polygon([(206, 83), (210, 62), (218, 58), (215, 45), (227, 38), (232, 24), (241, 29),
+               (249, 17), (256, 31), (267, 27), (270, 42), (283, 44), (280, 58), (292, 66),
+               (288, 83)], fill=(58, 50, 70, 255), outline=edge)
+    for facet, shade in (([(210, 62), (218, 58), (226, 66), (221, 83), (206, 83)], (44, 37, 55, 255)),
+                         ([(227, 38), (232, 24), (241, 29), (237, 45), (222, 50)], lit),
+                         ([(249, 17), (256, 31), (252, 40), (241, 29)], lit),
+                         ([(270, 42), (283, 44), (280, 58), (268, 55)], lit),
+                         ([(280, 58), (292, 66), (288, 83), (274, 83), (272, 68)], (40, 33, 50, 255))):
+        d.polygon(facet, fill=shade, outline=edge)
+    d.polygon([(232, 82), (235, 68), (232, 60), (240, 53), (242, 44), (248, 49), (253, 40),
+               (257, 52), (265, 55), (263, 65), (270, 71), (267, 82)], fill=(6, 8, 8, 255),
+              outline=edge)
+    # Fangs of stone hanging into the dark.
+    for x, y, length in ((240, 53, 9), (249, 49, 6), (259, 54, 11)):
+        d.polygon([(x - 2, y), (x + 3, y), (x, y + length)], fill=(72, 62, 86, 255))
+    # Fallen stones at the foot.
+    for x, y, r in ((226, 83, 5), (274, 85, 4), (282, 86, 2)):
+        d.polygon([(x - r, y + 2), (x - r + 1, y - 2), (x + 1, y - r), (x + r, y - 1),
+                   (x + r - 1, y + 2)], fill=lit, outline=edge)
     for x, y, r in ((236, 80, 6), (250, 83, 9), (265, 80, 5), (246, 92, 3), (261, 94, 2)):
         d.ellipse([x - r, y - r // 2, x + r, y + r // 2], fill=(90, 190, 80, 255))
         d.point((x - r // 2, y - 1), fill=(200, 250, 180, 255))
