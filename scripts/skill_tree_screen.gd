@@ -88,7 +88,7 @@ func _ready() -> void:
 	canvas.draw.connect(_draw_links)
 	view.add_child(canvas)
 
-	_add_label("\"What will you learn, child?\"  (drag to scroll)", 12)
+	_add_label("\"What will you learn, child?\"", 12)
 	_essence_label = IconText.label(Rect2(0, 40, 960, 28), 16)
 	add_child(_essence_label)
 
@@ -213,7 +213,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 func refresh() -> void:
 	var held := "%d {relic}" % skill_tree.essence
 	if skill_tree.cores() > 0:
-		held += "    %d {core} (unlocks one power, for good)" % skill_tree.cores()
+		held += "    %d {core}" % skill_tree.cores()
 	IconText.set_text(_essence_label, held)
 	for id: String in buttons:
 		var skill: Dictionary = SkillTree.SKILLS[id]
