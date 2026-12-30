@@ -3,6 +3,8 @@ extends Node2D
 
 const Arena := preload("res://scripts/arena.gd")
 const ForestArena := preload("res://scripts/forest_arena.gd")
+const SlimeArena := preload("res://scripts/slime_arena.gd")
+const GolemArena := preload("res://scripts/golem_arena.gd")
 const SerpentArena := preload("res://scripts/serpent_arena.gd")
 const SaveGame := preload("res://scripts/save_game.gd")
 const SkillTree := preload("res://scripts/skill_tree.gd")
@@ -65,8 +67,9 @@ func show_camp() -> void:
 	_result_time = 0.0
 	_clear()
 	camp = Camp.new()
-	camp.forest = skill_tree.guardian_beaten and not skill_tree.mother_beaten
-	camp.drowned = skill_tree.mother_beaten
+	camp.cave = skill_tree.stage() == 0
+	camp.forest = skill_tree.stage() == 2
+	camp.drowned = skill_tree.stage() == 3
 	camp.has_core = skill_tree.cores() > 0
 	camp.returned = _returned
 	camp.move_speed = skill_tree.stats().speed
@@ -79,12 +82,15 @@ func show_camp() -> void:
 func start_fight() -> void:
 	_clear()
 	# There is no way back once a guardian has fallen.
-	if skill_tree.mother_beaten:
-		arena = SerpentArena.new()
-	elif skill_tree.guardian_beaten:
-		arena = ForestArena.new()
-	else:
-		arena = Arena.new()
+	match skill_tree.stage():
+		0:
+			arena = SlimeArena.new()
+		1:
+			arena = GolemArena.new()
+		2:
+			arena = ForestArena.new()
+		_:
+			arena = SerpentArena.new()
 	arena.stats = skill_tree.stats()
 	arena.boss_died.connect(_end_fight.bind(true))
 	arena.player_died.connect(_end_fight.bind(false))
@@ -135,10 +141,13 @@ func _end_fight(won: bool) -> void:
 	_returned = true
 	if won:
 		# No countdown after a core: the player takes it and walks out.
-		if arena.floor_number == 0 and not skill_tree.guardian_beaten:
+		if arena.floor_number == 0 and not skill_tree.slime_beaten:
+			skill_tree.slime_beaten = true
+			_returned = false
+		elif arena.floor_number == 1 and not skill_tree.guardian_beaten:
 			skill_tree.guardian_beaten = true
 			_returned = false
-		elif arena.floor_number == 1 and not skill_tree.mother_beaten:
+		elif arena.floor_number == 2 and not skill_tree.mother_beaten:
 			skill_tree.mother_beaten = true
 			_returned = false
 	_save()

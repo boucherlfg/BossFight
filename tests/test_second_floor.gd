@@ -254,14 +254,15 @@ func test_beating_the_guardian_leads_to_the_forest() -> void:
 	game.save_path = PATH
 	tree.root.add_child(game)
 	game.set_process(false)
+	game.skill_tree.slime_beaten = true
 	game.start_fight()
 	var fight := game.arena
 	fight.boss_health.damage(Game.Arena.BOSS_HEALTH)
 	check(SaveGame.load_tree(PATH).guardian_beaten, "saved at once")
 	game._process(Game.RESULT_TIME + 0.1)
 	check(game.arena == fight and game.camp == null, "still in the temple")
-	fight.player_position = fight.core_position
-	fight.step(1.0, Vector2.ZERO, false)
+	# The guardian leaves no core, only the way on.
+	check(fight.core_taken, "the door is open at once")
 	fight.player_position = Game.Arena.DOORWAY.get_center()
 	fight.step(0.01, Vector2.ZERO, false)
 	check(game.camp.forest and game.camp.has_core, "haunted forest, core in hand")

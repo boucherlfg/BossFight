@@ -17,7 +17,8 @@ static func save_tree(tree: SkillTree, path: String) -> void:
 
 static func _to_json(tree: SkillTree) -> String:
 	return JSON.stringify({"essence": tree.essence, "levels": tree.levels,
-		"guardian_beaten": tree.guardian_beaten, "core": tree.core,
+		"slime_beaten": tree.slime_beaten, "guardian_beaten": tree.guardian_beaten,
+		"core": tree.core,
 		"mother_beaten": tree.mother_beaten, "second_core": tree.second_core,
 		"bonus_cores": tree.bonus_cores})
 
@@ -61,6 +62,9 @@ static func _from_data(data: Dictionary) -> SkillTree:
 		tree.essence = maxi(int(essence), 0)
 	var beaten: Variant = data.get("guardian_beaten")
 	tree.guardian_beaten = beaten is bool and beaten
+	# Saves from before the king stay where they had got to.
+	var slime: Variant = data.get("slime_beaten")
+	tree.slime_beaten = (slime is bool and slime) or tree.guardian_beaten
 	var core: Variant = data.get("core")
 	var mother: Variant = data.get("mother_beaten")
 	tree.mother_beaten = mother is bool and mother
@@ -70,7 +74,7 @@ static func _from_data(data: Dictionary) -> SkillTree:
 	var chosen: bool = core is String and SkillTree.CORES.has(core)
 	if chosen:
 		tree.core = core
-		tree.guardian_beaten = tree.guardian_beaten or tree.bonus_cores == 0
+		tree.slime_beaten = tree.slime_beaten or tree.bonus_cores == 0
 	var second: Variant = data.get("second_core")
 	if chosen and second is String and SkillTree.CORES.has(second) and second != core:
 		tree.second_core = second

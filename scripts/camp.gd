@@ -30,6 +30,8 @@ const DOORWAY := Rect2(715, 215, 70, 30)
 ## The old man, and his speech bubble above him: clicking either opens the tree.
 const OLD_MAN_AREA := Rect2(272, 280, 56, 72)
 const BUBBLE := Rect2(110, 170, 380, 100)
+const CAVE_LORE := "Something down there swallowed a king whole."
+const CAVE_LATER_LORE := "It comes apart. It always comes back together."
 const DROWNED_LORE := "The water keeps what the temple forgot."
 const DROWNED_LATER_LORE := "Three heads, and one hunger between them."
 const CTA := Rect2(225, 232, 150, 30)
@@ -42,9 +44,11 @@ const CORE_LORE := "That core... let me wake its power."
 const NUMBER_TIME := 0.8
 
 ## Set these before adding the camp to the tree.
-## The second floor: a haunted forest.
+## The first floor: a cave.
+var cave := false
+## The third floor: a haunted forest.
 var forest := false
-## The third floor: a dock over a drowned temple.
+## The fourth floor: a dock over a drowned temple.
 var drowned := false
 ## The guardian's core has not been spent yet.
 var has_core := false
@@ -130,6 +134,8 @@ func lore() -> String:
 		return CORE_LORE
 	if drowned:
 		return DROWNED_LATER_LORE if returned else DROWNED_LORE
+	if cave:
+		return CAVE_LATER_LORE if returned else CAVE_LORE
 	if forest:
 		return FOREST_LATER_LORE if returned else FOREST_LORE
 	return LATER_LORE if returned else FIRST_LORE
@@ -246,6 +252,8 @@ func _draw() -> void:
 		Art.drowned_camp(self)
 	elif forest:
 		Art.forest_camp(self)
+	elif cave:
+		Art.cave_camp(self, anim_time)
 	else:
 		Art.camp(self, anim_time)
 	if not drowned:

@@ -1,4 +1,4 @@
-extends "res://scripts/forest_arena.gd"
+extends "res://scripts/power_arena.gd"
 ## Third floor: a serpent of three heads over a drowned temple. Each head runs its
 ## own fight (serpent_head.gd); this arena is the serpent as a whole. It hands out
 ## their turns, brings the tide in when one dies, and announces the boss's death
@@ -42,9 +42,8 @@ var _tide_bit: bool
 
 
 func _init() -> void:
-	super()
 	boss_max_health = SerpentHead.MAX_HEALTH
-	floor_number = 2
+	floor_number = 3
 	resistance = SCALES
 	drops_core = false
 

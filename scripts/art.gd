@@ -47,6 +47,7 @@ const ICONS := {
 	"stand": preload("res://assets/icon_stand.png"),
 	"perfect": preload("res://assets/icon_perfect.png"),
 	"possessed": preload("res://assets/icon_possessed.png"),
+	"slow": preload("res://assets/icon_slow.png"),
 	"bleed": preload("res://assets/icon_bleed.png"),
 	"shield": preload("res://assets/icon_shield.png"),
 	"grudge": preload("res://assets/icon_grudge.png"),
@@ -59,6 +60,9 @@ const FOREST_CAMP := preload("res://assets/forest_camp.png")
 
 const DROWNED_ARENA := preload("res://assets/drowned_arena.png")
 const DROWNED_CAMP := preload("res://assets/drowned_camp.png")
+const CAVE := preload("res://assets/cave.png")
+const CAVE_CAMP := preload("res://assets/cave_camp.png")
+const SLIME := preload("res://assets/slime.png")
 ## Per head: teal, crimson, gold.
 const SERPENT_HEADS: Array[Texture2D] = [preload("res://assets/serpent_head_teal.png"),
 	preload("res://assets/serpent_head_crimson.png"), preload("res://assets/serpent_head_gold.png")]
@@ -99,6 +103,37 @@ static func drowned_arena(canvas: CanvasItem) -> void:
 
 static func drowned_camp(canvas: CanvasItem) -> void:
 	canvas.draw_texture_rect(DROWNED_CAMP, Rect2(0, 0, 960, 540), false)
+
+
+static func cave(canvas: CanvasItem, time: float) -> void:
+	canvas.draw_texture_rect(CAVE, Rect2(0, 0, 960, 540), false)
+	# The glowing mushrooms breathe.
+	for at: Vector2 in [Vector2(66, 108), Vector2(894, 120), Vector2(84, 456), Vector2(876, 450)]:
+		canvas.draw_circle(at, 34 + sin(time * 2.0 + at.x) * 5.0, Color(0.35, 0.9, 0.7, 0.07))
+
+
+static func cave_camp(canvas: CanvasItem, time: float) -> void:
+	canvas.draw_texture_rect(CAVE_CAMP, Rect2(0, 0, 960, 540), false)
+	canvas.draw_circle(Vector2(750, 200), 60 + sin(time * 2.0) * 6.0, Color(0.35, 0.9, 0.5, 0.08))
+
+
+## A slime of this radius, wobbling; squash flattens it and lift holds it in the
+## air over its shadow. The king wears a crown.
+static func slime(canvas: CanvasItem, at: Vector2, radius: float, lift: float, squash: float,
+		time: float, tint: Color, crowned: bool) -> void:
+	_shadow(canvas, at + Vector2(0, radius * 0.6), radius * 0.9)
+	var wobble := sin(time * 5.0) * 0.06 + squash * 0.25
+	var size := Vector2(radius * 2.3 * (1.0 + wobble), radius * 1.9 * (1.0 - wobble))
+	var foot := at + Vector2(0, radius * 0.75 - lift)
+	var frame := 0 if fmod(time, 3.0) > 0.15 else 1
+	canvas.draw_texture_rect_region(SLIME, Rect2(foot - Vector2(size.x / 2, size.y), size),
+		Rect2(frame * SLIME.get_width() / 2.0, 0, SLIME.get_width() / 2.0, SLIME.get_height()), tint)
+	if crowned:
+		var top := foot - Vector2(0, size.y - 6)
+		canvas.draw_colored_polygon(PackedVector2Array([top + Vector2(-22, 4),
+			top + Vector2(-24, -22), top + Vector2(-11, -10), top + Vector2(0, -28),
+			top + Vector2(11, -10), top + Vector2(24, -22), top + Vector2(22, 4)]),
+			Color(1.0, 0.8, 0.2) * tint)
 
 
 ## A serpent's neck along a curve of four points, thin at the water and thick

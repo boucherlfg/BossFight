@@ -1,4 +1,4 @@
-extends "res://scripts/forest_arena.gd"
+extends "res://scripts/power_arena.gd"
 ## The camp's training dummy. It runs on the fight's own rules, so that attacks,
 ## rolls and powers deal what they would against a boss, but nothing fights back.
 ## The camp steps it and draws what it needs; the node itself stays hidden.

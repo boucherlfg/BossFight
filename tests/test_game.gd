@@ -71,6 +71,7 @@ func test_full_screen_button_stays_on_every_screen() -> void:
 
 func test_the_killing_blow_is_paid_in_full() -> void:
 	var game := _game()
+	game.skill_tree.slime_beaten = true
 	game.start_fight()
 	var fight := game.arena
 	fight.boss_health.points = 1

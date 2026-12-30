@@ -97,10 +97,12 @@ var bonus_relics: int
 var crits: int
 ## The share of every blow the boss shrugs off.
 var resistance := 0.0
-## 0 for the temple, 1 for the forest, 2 for the drowned temple.
-var floor_number := 0
+## 0 for the cave, 1 for the temple, 2 for the forest, 3 for the drowned temple.
+var floor_number := 1
 ## Every guardian but the last leaves a core behind.
 var drops_core := true
+## Whether there is a core to pick up before the door opens.
+var leaves_core := true
 var core_position: Vector2
 var core_age: float
 var core_taken: bool
@@ -251,6 +253,8 @@ func end_fight(won: bool) -> void:
 	if won:
 		_clear_boss_things()
 		if drops_core:
+			# With no core to take, the door is open at once.
+			core_taken = not leaves_core
 			core_position = boss_position
 			_add_effect("boulder", boss_position, boss_position)
 	queue_redraw()
@@ -492,7 +496,7 @@ func _move_player(delta: float, direction: Vector2, dashing: bool) -> void:
 		_roll_rewarded = false
 		_dash_direction = direction.normalized()
 
-	var velocity: Vector2 = direction.limit_length(1.0) * stats.speed
+	var velocity: Vector2 = direction.limit_length(1.0) * stats.speed * _speed_scale()
 	if tailwind_left > 0.0:
 		velocity *= 1.0 + stats.tailwind
 	var rolling := dash_time > 0.0
@@ -651,9 +655,9 @@ func _update_boss(delta: float) -> void:
 	var haste := BossBrain.ENRAGED_HASTE if enraged else 1.0
 	if boss_brain.state == BossBrain.State.CHASE:
 		boss_position = _clamp_to_arena(
-			boss_position.move_toward(player_position, BOSS_SPEED * haste * delta), BOSS_RADIUS)
+			boss_position.move_toward(target(), BOSS_SPEED * haste * delta), BOSS_RADIUS)
 
-	var landed := boss_brain.step(delta, boss_position, player_position, enraged)
+	var landed := boss_brain.step(delta, boss_position, target(), enraged)
 	if landed == BossBrain.Attack.NONE:
 		return
 	match landed:
@@ -672,10 +676,36 @@ func _update_boss(delta: float) -> void:
 		if landed == BossBrain.Attack.CHARGE and player_health.points < before:
 			knock_back(_out_of_the_way(boss_brain.origin, boss_brain.target) * CHARGE_KNOCK_SPEED,
 				CHARGE_KNOCK_TIME)
+	_after_strike()
 	if boss_brain.repeats_left == 0:
 		_open_weak_point()
 	if landed == BossBrain.Attack.CHARGE:
 		boss_position = _clamp_to_arena(boss_brain.target, BOSS_RADIUS)
+
+
+## What the boss aims at.
+func target() -> Vector2:
+	return player_position
+
+
+## What else one of the guardian's blows does once it has landed.
+func _after_strike() -> void:
+	pass
+
+
+## The floor itself can slow the player's steps.
+func _speed_scale() -> float:
+	return 1.0
+
+
+## What lies on the floor, under the fighters.
+func _draw_under() -> void:
+	pass
+
+
+## Whoever fights beside the player.
+func _draw_allies() -> void:
+	pass
 
 
 ## Sideways off a charge's path, to the player's side of it; from its very
@@ -754,6 +784,7 @@ func boss_visual_position() -> Vector2:
 
 func _draw() -> void:
 	Art.temple(self, anim_time)
+	_draw_under()
 	if boss_brain.state == BossBrain.State.WINDUP:
 		_draw_telegraph()
 	_draw_ground_effects()
@@ -773,6 +804,7 @@ func _draw() -> void:
 		boss_health.ratio() <= 0.5, flash, anim_time)
 
 	_draw_player()
+	_draw_allies()
 
 	# A boulder drops during the windup and lands exactly when the attack does.
 	if winding > 0.0 and boss_brain.attack == BossBrain.Attack.METEOR:

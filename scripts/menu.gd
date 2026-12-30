@@ -44,6 +44,7 @@ const PLAYER_EFFECTS := {
 	"grudge": "Grudge: more damage after being hit.",
 	"patient": "Patient: your next hit is much stronger.",
 	"tailwind": "Tailwind: faster after a dash.",
+	"slow": "Slowed: wading through slime ooze.",
 }
 const RESET_TEXT := "Reset progression"
 const CONFIRM_TEXT := "Erase everything? Tap again"
@@ -311,7 +312,7 @@ func _on_cheat_pressed(cheat: String) -> void:
 
 func _note_cheats() -> void:
 	var tree: SkillTree = current_tree.call()
-	cheat_note.text = "Stage %d of 3    Relics: %d    Cores: %d" % [
+	cheat_note.text = "Stage %d of 4    Relics: %d    Cores: %d" % [
 		tree.stage() + 1, tree.essence, tree.cores()]
 
 

@@ -3,12 +3,14 @@ extends SceneTree
 
 const Arena := preload("res://scripts/arena.gd")
 const SkillTree := preload("res://scripts/skill_tree.gd")
+const SlimeArena := preload("res://scripts/slime_arena.gd")
 const Camp := preload("res://scripts/camp.gd")
 const ForestArena := preload("res://scripts/forest_arena.gd")
 const ForestBrain := preload("res://scripts/forest_brain.gd")
 const SkillTreeScreen := preload("res://scripts/skill_tree_screen.gd")
 const SerpentArena := preload("res://scripts/serpent_arena.gd")
 
+const SLIME_FRAMES := 280
 const SERPENT_FRAMES := 900
 
 const FIGHT_FRAMES := 900
@@ -24,6 +26,9 @@ var _victory_draws := 0
 var _forest: ForestArena
 var _forest_draws := 0
 var _seen := {}
+var _slime: SlimeArena
+var _slime_frame := 0
+var _slime_draws := 0
 var _serpent: SerpentArena
 var _serpent_frame := 0
 var _serpent_draws := 0
@@ -101,9 +106,12 @@ func _process(_delta: float) -> bool:
 	elif _frame > FIGHT_FRAMES + 20 + FOREST_FRAMES * 3 and _serpent_frame < SERPENT_FRAMES:
 		_play_serpent(_serpent_frame)
 		_serpent_frame += 1
-	elif _serpent_frame >= SERPENT_FRAMES:
+	elif _serpent_frame >= SERPENT_FRAMES and _slime_frame < SLIME_FRAMES:
+		_play_slime(_slime_frame)
+		_slime_frame += 1
+	elif _slime_frame >= SLIME_FRAMES:
 		var passed := _draws > FIGHT_FRAMES / 2 and _camp_draws > 0 and _forest_draws > 0 and _victory_draws > 1 \
-			and _serpent_draws > 0 \
+			and _serpent_draws > 0 and _slime_draws > 0 \
 			and _seen.size() == Arena.EFFECT_TIME.size()
 		print("drew %d frames, animations: %s" % [_draws, _seen.keys()])
 		quit(0 if passed else 1)
@@ -184,3 +192,34 @@ func _play_serpent(frame: int) -> void:
 func _referee(arena: Arena) -> void:
 	arena.boss_died.connect(arena.end_fight.bind(true))
 	arena.player_died.connect(arena.end_fight.bind(false))
+
+
+## Every attack of every size, a merge, the splits and the way out.
+func _play_slime(frame: int) -> void:
+	if _slime == null:
+		_slime = SlimeArena.new()
+		root.add_child(_slime)
+		_referee(_slime)
+		_slime.set_process(false)
+		_slime.draw.connect(func() -> void: _slime_draws += 1)
+		var camp := Camp.new()
+		camp.cave = true
+		root.add_child(camp)
+	_slime.safe_time = 1.0
+	_slime.player_position = Vector2(300, 290)
+	# A generation dies every so often, and the last of them near the end.
+	if frame % 60 == 59 and not _slime.is_over():
+		for slime: Dictionary in _slime.slimes.duplicate():
+			_slime.slimes[0].health.damage(100000)
+	if frame == 250:
+		while not _slime.is_over():
+			_slime.slimes[0].health.damage(100000)
+	if not _slime.is_over():
+		if frame % 60 == 10:
+			_slime.merge_wait = 0.0
+		for i in _slime.slimes.size():
+			var slime: Dictionary = _slime.slimes[i]
+			if i < 3 and slime.attack.is_empty() and not slime.merging:
+				var moves: Array = SlimeArena.MOVES[slime.size]
+				_slime.start_attack(slime, moves[(frame / 20) % moves.size()])
+	_slime.step(1.0 / 30.0, Vector2.ZERO, true)

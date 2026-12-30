@@ -903,6 +903,85 @@ def icon_tailwind():
     return ability_icon(draw)
 
 
+def icon_slow():
+    """A boot stuck in a puddle of ooze."""
+    def draw(d):
+        d.rectangle([3, 1, 5, 6], fill=(168, 120, 72, 255))
+        d.rectangle([3, 5, 8, 7], fill=(168, 120, 72, 255))
+        d.ellipse([0, 7, 10, 10], fill=(96, 200, 84, 255))
+    return ability_icon(draw)
+
+
+def cave_floor(seed):
+    """Wet rock, walled in by darker stone and a few glowing mushrooms."""
+    rng = random.Random(seed)
+    image = Image.new("RGBA", (320, 180), (44, 40, 52, 255))
+    d = ImageDraw.Draw(image)
+    for _ in range(2200):
+        x, y = rng.randrange(320), rng.randrange(180)
+        d.point((x, y), fill=rng.choice(((56, 52, 66, 255), (34, 31, 42, 255), (62, 58, 70, 255))))
+    for _ in range(28):
+        x, y = rng.randrange(30, 290), rng.randrange(35, 160)
+        d.line([(x, y), (x + rng.randint(-9, 9), y + rng.randint(2, 7)),
+                (x + rng.randint(-12, 12), y + rng.randint(6, 12))], fill=(30, 27, 37, 255))
+    rim = [(x, y) for x in range(0, 321, 9) for y in (0, 7, 180)]
+    rim += [(x, y) for y in range(10, 180, 9) for x in (0, 320)]
+    for x, y in rim:
+        r = rng.randint(6, 11)
+        d.ellipse([x - r, y - r, x + r, y + r], fill=(24, 20, 30, 255), outline=(62, 54, 72, 255))
+    # Stalactites along the top.
+    for x in range(6, 320, 17):
+        length = rng.randint(6, 16)
+        d.polygon([(x - 4, 8), (x + 4, 8), (x, 8 + length)], fill=(30, 25, 38, 255))
+    for cx, cy in ((22, 36), (298, 40), (28, 152), (292, 150)):
+        for dx, dy, r in ((0, 0, 4), (7, 3, 3), (-5, 4, 2)):
+            x, y = cx + dx, cy + dy
+            d.line([(x, y), (x, y + r + 1)], fill=(190, 200, 190, 255))
+            d.pieslice([x - r, y - r, x + r, y + r], 180, 360, fill=(80, 220, 170, 255))
+    return image
+
+
+def cave():
+    return cave_floor(31)
+
+
+def cave_camp():
+    """A ledge outside the slime's lair: a tent, and the mouth it oozes from."""
+    image = cave_floor(52)
+    d = ImageDraw.Draw(image)
+    d.ellipse([214, 26, 286, 100], fill=(26, 22, 32, 255), outline=(78, 68, 90, 255))
+    d.pieslice([232, 40, 268, 110], 180, 360, fill=(6, 8, 8, 255))
+    d.rectangle([232, 75, 268, 80], fill=(6, 8, 8, 255))
+    for x, y, r in ((236, 80, 6), (250, 83, 9), (265, 80, 5), (246, 92, 3), (261, 94, 2)):
+        d.ellipse([x - r, y - r // 2, x + r, y + r // 2], fill=(90, 190, 80, 255))
+        d.point((x - r // 2, y - 1), fill=(200, 250, 180, 255))
+    d.polygon([(28, 92), (52, 58), (76, 92)], fill=(176, 148, 96, 255), outline=INK)
+    d.polygon([(44, 92), (52, 68), (60, 92)], fill=(48, 34, 20, 255), outline=INK)
+    d.rectangle([80, 84, 92, 94], fill=(128, 90, 48, 255), outline=INK)
+    return image
+
+
+def slime():
+    """Two frames, eyes open and blinking."""
+    frames = []
+    for blink in (False, True):
+        image = Image.new("RGBA", (46, 38))
+        d = ImageDraw.Draw(image)
+        d.pieslice([1, 1, 44, 62], 180, 360, fill=(96, 200, 84, 235), outline=(30, 84, 36, 255))
+        d.ellipse([1, 24, 44, 37], fill=(96, 200, 84, 235), outline=(30, 84, 36, 255))
+        d.rectangle([3, 25, 42, 31], fill=(96, 200, 84, 235))
+        d.ellipse([10, 8, 18, 14], fill=(188, 246, 160, 255))
+        for x in (13, 28):
+            if blink:
+                d.line([(x, 22), (x + 4, 22)], fill=INK)
+            else:
+                d.ellipse([x, 18, x + 5, 25], fill=INK)
+                d.point((x + 1, 19), fill=(255, 255, 255, 255))
+        d.arc([18, 24, 28, 30], 0, 180, fill=INK)
+        frames.append(image)
+    return strip(frames)
+
+
 def burst():
     """Ember's burst: a ball of fire that opens into a ring."""
     frames = []
@@ -1240,6 +1319,7 @@ def serpent_body(color):
 
 
 SPRITES = {
+    "icon_slow": icon_slow, "cave": cave, "cave_camp": cave_camp, "slime": slime,
     "drowned_arena": drowned_arena, "drowned_camp": drowned_camp,
     "serpent_head_teal": lambda: serpent_head("teal"),
     "serpent_head_crimson": lambda: serpent_head("crimson"),

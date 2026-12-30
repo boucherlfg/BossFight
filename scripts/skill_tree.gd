@@ -99,8 +99,11 @@ const LEVEL_GROWTH := 2.0
 const CORES: Array[String] = ["ember", "gale", "spirit"]
 
 var essence := 0
+## The first boss, the Slime King, drops the first core.
+var slime_beaten := false
+## The stone guardian: it opens the way to the forest.
 var guardian_beaten := false
-## The second guardian drops a second core.
+## The Hollow Mother drops a second core.
 var mother_beaten := false
 ## Cores handed out by the cheat, on top of the guardians'.
 var bonus_cores := 0
@@ -144,23 +147,33 @@ func chosen() -> Array[String]:
 
 ## Cores in hand: each guardian drops one, and a power uses one up.
 func cores() -> int:
-	var held := int(guardian_beaten) + int(mother_beaten) + bonus_cores - chosen().size()
+	var held := _earned_cores() + bonus_cores - chosen().size()
 	# There are only two powers to fill.
 	return clampi(held, 0, 2 - chosen().size())
 
 
-## Which floor is being fought: 0, 1 or 2.
+## Beating the guardian, further on, implies having beaten the king.
+func _earned_cores() -> int:
+	return int(slime_beaten or guardian_beaten) + int(mother_beaten)
+
+
+## Which floor is being fought: 0 to 3.
 func stage() -> int:
-	return 2 if mother_beaten else int(guardian_beaten)
+	if mother_beaten:
+		return 3
+	if guardian_beaten:
+		return 2
+	return int(slime_beaten)
 
 
 ## Cheat: moves a floor on, or back. Going back past a core takes away the power
 ## it paid for, and returns the relics spent on it.
 func change_stage(by: int) -> void:
-	var to := clampi(stage() + by, 0, 2)
-	guardian_beaten = to >= 1
-	mother_beaten = to >= 2
-	while chosen().size() > int(guardian_beaten) + int(mother_beaten) + bonus_cores:
+	var to := clampi(stage() + by, 0, 3)
+	slime_beaten = to >= 1
+	guardian_beaten = to >= 2
+	mother_beaten = to >= 3
+	while chosen().size() > _earned_cores() + bonus_cores:
 		_give_up_last_power()
 
 
@@ -203,7 +216,7 @@ func choose_core(choice: String) -> bool:
 		core = choice
 		# A cheat's core does not move the story on.
 		if bonus_cores == 0:
-			guardian_beaten = true
+			slime_beaten = true
 	elif second_core == "" and (mother_beaten or bonus_cores > 0):
 		second_core = choice
 	else:
