@@ -4,7 +4,7 @@ extends "res://scripts/arena.gd"
 const ForestBrain := preload("res://scripts/forest_brain.gd")
 
 const TREE_HEALTH := 25000
-const GHOST_HEALTH := 50000
+const GHOST_HEALTH := TREE_HEALTH
 ## Both her forms shrug off this share of every blow.
 const RESISTANCE := 0.2
 ## Below half health, either form attacks faster and hits harder.
