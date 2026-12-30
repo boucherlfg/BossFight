@@ -903,6 +903,23 @@ def icon_tailwind():
     return ability_icon(draw)
 
 
+def goo():
+    """Three frames of slime sucking at someone's boots."""
+    frames = []
+    for i in range(3):
+        image = Image.new("RGBA", (18, 16))
+        d = ImageDraw.Draw(image)
+        d.ellipse([1, 10, 16, 15], fill=(96, 200, 84, 190), outline=(30, 84, 36, 255))
+        # Bubbles rising, each at its own height.
+        for x, phase in ((3, 0), (13, 1), (8, 2)):
+            y = 9 - ((i + phase) % 3) * 3
+            d.ellipse([x - 1, y - 1, x + 1, y + 1], fill=(188, 246, 160, 255))
+        # A drip running off.
+        d.line([(5, 5 + i * 2), (5, 7 + i * 2)], fill=(96, 200, 84, 255))
+        frames.append(image)
+    return strip(frames)
+
+
 def bow():
     """A bent bow facing right, its string drawn back behind it."""
     image = Image.new("RGBA", (9, 17))
@@ -1357,7 +1374,7 @@ def serpent_body(color):
 
 
 SPRITES = {
-    "bow": bow, "arrow": arrow, "icon_slow": icon_slow, "cave": cave, "cave_camp": cave_camp, "slime": slime,
+    "goo": goo, "bow": bow, "arrow": arrow, "icon_slow": icon_slow, "cave": cave, "cave_camp": cave_camp, "slime": slime,
     "drowned_arena": drowned_arena, "drowned_camp": drowned_camp,
     "serpent_head_teal": lambda: serpent_head("teal"),
     "serpent_head_crimson": lambda: serpent_head("crimson"),

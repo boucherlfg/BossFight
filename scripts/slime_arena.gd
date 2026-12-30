@@ -20,7 +20,9 @@ const SPIT_RADIUS := 45.0
 const SPIT_DAMAGE := 16
 const ACID_TIME := 4.0
 const ACID_DAMAGE := 6
-const ACID_EVERY := 0.5
+const OOZE_DAMAGE := 3
+## How often a puddle stings whoever stands in it.
+const STING_EVERY := 0.5
 const ROLL_LENGTH := 420.0
 const ROLL_DAMAGE := 25
 const LUNGE_LENGTH := 110.0
@@ -31,8 +33,8 @@ const OOZE_EVERY := 0.6
 ## The pool of slime the king leaves where it lands.
 const POOL_RADIUS := 70.0
 const POOL_TIME := 6.0
-## The share of their speed left to someone wading through ooze.
-const OOZE_SLOW := 0.6
+## The share of their speed left to someone wading through a puddle of any kind.
+const PUDDLE_SLOW := 0.35
 ## Only this many wind up at once, however many there are.
 const MAX_ATTACKERS := 4
 const SPLIT_WAIT := 1.0
@@ -56,7 +58,7 @@ var _next_id := 0
 ## The way the player is walking, or zero when standing still.
 var heading := Vector2.ZERO
 var _last_at := Vector2.ZERO
-var _acid_wait := 0.0
+var _sting_wait := 0.0
 
 
 func _init() -> void:
@@ -67,7 +69,7 @@ func reset() -> void:
 	super()
 	slimes.clear()
 	puddles.clear()
-	_acid_wait = 0.0
+	_sting_wait = 0.0
 	heading = Vector2.ZERO
 	_last_at = player_position
 	_spawn(0, KING_AT, PAUSE[0])
@@ -190,7 +192,11 @@ func is_furious() -> bool:
 
 
 func _speed_scale() -> float:
-	return OOZE_SLOW if _standing_in("ooze") else 1.0
+	return PUDDLE_SLOW if is_mired() else 1.0
+
+
+func is_mired() -> bool:
+	return _standing_in("ooze") or _standing_in("acid")
 
 
 func _standing_in(kind: String) -> bool:
@@ -202,7 +208,7 @@ func _standing_in(kind: String) -> bool:
 
 func player_effects() -> Array[Dictionary]:
 	var list := super()
-	if _speed_scale() < 1.0:
+	if is_mired():
 		list.append({"icon": "slow", "fraction": 1.0, "count": 0})
 	return list
 
@@ -402,10 +408,11 @@ func _update_puddles(delta: float) -> void:
 	for puddle in puddles:
 		puddle.left -= delta
 	puddles = puddles.filter(func(p: Dictionary) -> bool: return p.left > 0.0)
-	_acid_wait = maxf(_acid_wait - delta, 0.0)
-	if _acid_wait == 0.0 and _standing_in("acid"):
-		_acid_wait = ACID_EVERY
-		hurt_player(ACID_DAMAGE)
+	_sting_wait = maxf(_sting_wait - delta, 0.0)
+	# Overlapping puddles do not add up: the worst of them stings.
+	if _sting_wait == 0.0 and is_mired():
+		_sting_wait = STING_EVERY
+		hurt_over_time(ACID_DAMAGE if _standing_in("acid") else OOZE_DAMAGE)
 
 
 func _draw_boss_bar() -> void:
@@ -432,6 +439,8 @@ func _draw() -> void:
 	for slime in slimes:
 		_draw_slime(slime, hit >= 0.0 and hit < 0.5 and slime.health == boss_health)
 	_draw_player()
+	if is_mired() and not is_over():
+		Art.goo(self, player_position, anim_time)
 	_draw_allies()
 	_draw_hud()
 

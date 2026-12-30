@@ -442,6 +442,20 @@ func hurt_player(amount: int) -> void:
 	safe_time = stats.grace
 
 
+## A small harm that keeps coming, such as standing in something foul. It passes
+## stone shields by and grants no moment of safety afterwards.
+func hurt_over_time(amount: int) -> void:
+	if is_over() or dash_time > 0.0 or safe_time > 0.0:
+		return
+	var taken := maxi(roundi(amount * (1.0 - stats.armor)), 1)
+	if taken >= player_health.points and revives_left > 0:
+		revives_left -= 1
+		player_health.points = player_health.max_points / 2
+		safe_time = REVIVE_SAFE_TIME
+		return
+	player_health.damage(taken)
+
+
 ## With the guardian gone, walk over its core, then through the door.
 func _walk_after_victory(delta: float, direction: Vector2, dashing: bool) -> void:
 	_recharge_dash(delta)

@@ -207,6 +207,9 @@ func _play_slime(frame: int) -> void:
 		root.add_child(camp)
 	_slime.safe_time = 1.0
 	_slime.player_position = Vector2(300, 290)
+	# Now and then in a puddle, for the slime that clings.
+	if frame % 40 == 0:
+		_slime.puddles.append({"kind": "ooze", "pos": Vector2(300, 290), "radius": 30.0, "left": 0.5})
 	# A generation dies every so often, and the last of them near the end.
 	if frame % 60 == 59 and not _slime.is_over():
 		for slime: Dictionary in _slime.slimes.duplicate():

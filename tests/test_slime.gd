@@ -161,7 +161,7 @@ func test_medium_slimes_leave_ooze_that_slows() -> void:
 	arena.player_position = Vector2(300, 300)
 	arena.step(0.05, Vector2.RIGHT, false)
 	var slowed: float = arena.player_position.x - 300.0
-	check(is_equal_approx(slowed, arena.stats.speed * SlimeArena.OOZE_SLOW * 0.05), "slowed")
+	check(is_equal_approx(slowed, arena.stats.speed * SlimeArena.PUDDLE_SLOW * 0.05), "slowed")
 	check(arena.player_effects().any(func(e: Dictionary) -> bool: return e.icon == "slow"),
 		"and told so")
 	arena.free()
@@ -325,3 +325,24 @@ func test_no_slime_or_guardian_can_be_stood_inside() -> void:
 	golem.step(0.01, Vector2.ZERO, false)
 	check(golem.player_position.x > golem.boss_position.x, "not left inside")
 	golem.free()
+
+
+func test_a_puddle_slows_and_stings_without_spending_shields() -> void:
+	var arena := _arena()
+	arena.slimes[0].pos = Vector2(850, 100)
+	arena.shields = 2
+	arena.player_position = Vector2(300, 300)
+	arena.puddles.append({"kind": "ooze", "pos": Vector2(300, 300), "radius": 26.0, "left": 10.0})
+	var health := arena.player_health.points
+	arena.step(0.05, Vector2.ZERO, false)
+	check_eq(arena.player_health.points, health - SlimeArena.OOZE_DAMAGE, "stung")
+	check_eq([arena.shields, arena.safe_time], [2, 0.0], "no shield spent, no grace")
+	arena.step(0.05, Vector2.ZERO, false)
+	check_eq(arena.player_health.points, health - SlimeArena.OOZE_DAMAGE, "not every frame")
+	_wait(arena, SlimeArena.STING_EVERY)
+	check_eq(arena.player_health.points, health - 2 * SlimeArena.OOZE_DAMAGE, "again")
+	check(arena.is_mired(), "stuck")
+	arena.puddles.clear()
+	arena.puddles.append({"kind": "acid", "pos": Vector2(300, 300), "radius": 45.0, "left": 10.0})
+	check(arena._speed_scale() < 0.5, "acid holds too")
+	arena.free()

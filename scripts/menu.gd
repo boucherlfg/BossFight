@@ -45,7 +45,7 @@ const PLAYER_EFFECTS := {
 	"grudge": "Grudge: more damage after being hit.",
 	"patient": "Patient: your next hit is much stronger.",
 	"tailwind": "Tailwind: faster after a dash.",
-	"slow": "Slowed: wading through slime ooze.",
+	"slow": "Slowed: stuck in slime, which also stings.",
 }
 const RESET_TEXT := "Reset progression"
 const CONFIRM_TEXT := "Erase everything? Tap again"

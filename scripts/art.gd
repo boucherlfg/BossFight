@@ -25,6 +25,7 @@ const LANTERN := preload("res://assets/lantern.png")
 const THORNS := preload("res://assets/thorns.png")
 const CORE := preload("res://assets/core.png")
 const DOOR := preload("res://assets/door.png")
+const GOO := preload("res://assets/goo.png")
 const BOW := preload("res://assets/bow.png")
 const ARROW := preload("res://assets/arrow.png")
 const DUMMY := preload("res://assets/dummy.png")
@@ -345,6 +346,11 @@ static func whip(canvas: CanvasItem, hand: Vector2, target: Vector2, progress: f
 		canvas.draw_rect(Rect2(point, Vector2(SCALE, SCALE)), color)
 	if progress >= 0.5:
 		_sprite(canvas, SPARK, 3, _frame_at((progress - 0.5) * 2.0, 3), tip)
+
+
+## Slime clinging to a mired player: it bubbles up round their feet and drips.
+static func goo(canvas: CanvasItem, at: Vector2, time: float) -> void:
+	_sprite(canvas, GOO, 3, int(time * 7.0) % 3, at + Vector2(0, 10))
 
 
 ## The bow held while a gust's shots last, on the side the player faces.
