@@ -387,6 +387,7 @@ func _update_fire(delta: float) -> void:
 	if whole > 0 and not is_vanished():
 		_damage_boss(whole)
 
+
 func _update_spirit(delta: float) -> void:
 	# Each stays until it has been struck down, and strikes in its own time.
 	for ghost: Dictionary in spirits.duplicate():

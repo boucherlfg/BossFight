@@ -51,11 +51,11 @@ const VULNERABLE_STACK := 0.05
 ## The guardian's charge carries the player off the way it was going.
 const CHARGE_KNOCK_SPEED := 750.0
 const CHARGE_KNOCK_TIME := 0.18
-## Bleeding and the wound a critical opens.
 ## Burn stacks strike in ticks, so that their numbers show what they are worth.
 const BURN_TICK := 0.5
 ## How long stacks last after the latest one is added.
 const STACK_TIME := 5.0
+## The wound a critical opens.
 const WOUND_TIME := 3.0
 ## A stone shield spent leaves at least this long a moment of safety.
 const SHIELD_SAFE_TIME := 0.5
@@ -372,6 +372,18 @@ func _update_burn(delta: float) -> void:
 	_burn = maxf(_burn - whole, 0.0)
 	if whole > 0 and not is_vanished():
 		_damage_boss(whole)
+
+
+## Only the forest and beyond have bosses that slip out of reach.
+func is_vanished() -> bool:
+	return false
+
+
+## Throws the player that way for a moment, on top of their own steps.
+func knock_back(velocity: Vector2, time: float) -> void:
+	knock = velocity * (1.0 - stats.footing)
+	knock_left = time
+
 
 func _carry_knock(delta: float) -> void:
 	if knock_left <= 0.0:
