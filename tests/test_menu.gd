@@ -83,10 +83,13 @@ func test_the_key_bindings_are_listed() -> void:
 	menu.open()
 	menu.keys_button.pressed.emit()
 	check(menu.keys_page.visible and not menu.main_page.visible, "bindings page")
-	check_eq(menu.binding_labels.attack.text, "Attack / Talk: Space    (controller: A / Cross)",
-		"one key")
-	check_eq(menu.binding_labels.up.text, "Move up: W / Up    (controller: left stick / D-pad)",
-		"two keys")
+	var row := func(action: String) -> Array:
+		return menu.binding_labels[action].map(func(cell: Label) -> String: return cell.text)
+	check_eq(row.call("attack"), ["Attack / Talk", "Space", "A / Cross"], "a row of the table")
+	check_eq(row.call("up"), ["Move up", "W / Up", "left stick / D-pad"], "both keys")
+	check_eq(row.call("give_up"), ["Give up", "R", "-"], "nothing on a controller")
+	check(menu.binding_labels.attack[1].position.x == menu.binding_labels.up[1].position.x,
+		"in columns")
 	check_eq(menu.binding_labels.size(), KeyBindings.ACTIONS.size(), "all of them")
 	menu.back_button.pressed.emit()
 	check(menu.main_page.visible and not menu.keys_page.visible, "back")

@@ -45,6 +45,11 @@ const PLAYER_EFFECTS := {
 	"tailwind": "Tailwind: faster after a dash.",
 	"slow": "Slowed: stuck in slime, which also stings.",
 }
+const KEYS_HEADINGS := ["Action", "Keyboard", "Controller"]
+## Where each column of the key bindings table starts, and the last one ends.
+const KEYS_COLUMNS := [170.0, 420.0, 580.0, 790.0]
+const KEYS_ROW := 27.0
+const HEADING_COLOR := Color(1.0, 0.95, 0.6)
 const RESET_TEXT := "Reset progression"
 const CONFIRM_TEXT := "Erase everything? Tap again"
 
@@ -85,7 +90,7 @@ var cheats_button: Button
 var cheats_back_button: Button
 var cheat_buttons := {}
 var cheat_note: Label
-## One line per action.
+## The cells of each action's row: what it does, its keys, its controller input.
 var binding_labels := {}
 var resume_button: Button
 var give_up_button: Button
@@ -129,17 +134,13 @@ func _init() -> void:
 
 	keys_page = _add_page()
 	keys_page.visible = false
+	_add_binding_row(KEYS_HEADINGS, 0).map(
+		func(cell: Label) -> void: cell.add_theme_color_override("font_color", HEADING_COLOR))
 	var actions: Array = KeyBindings.ACTIONS.keys()
 	for i in actions.size():
-		var line := Label.new()
-		line.text = "%s: %s" % [KeyBindings.ACTIONS[actions[i]], KeyBindings.label(actions[i])]
-		if KeyBindings.PAD_LABELS.has(actions[i]):
-			line.text += "    (controller: %s)" % KeyBindings.PAD_LABELS[actions[i]]
-		line.position = Vector2(0, 72 + 29 * i)
-		line.size = Vector2(960, 28)
-		line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		keys_page.add_child(line)
-		binding_labels[actions[i]] = line
+		var action: String = actions[i]
+		binding_labels[action] = _add_binding_row([KeyBindings.ACTIONS[action],
+			KeyBindings.label(action), KeyBindings.PAD_LABELS.get(action, "-")], i + 1)
 	back_button = _add_button(keys_page, "Back", Rect2(360, 455, 240, 54))
 	back_button.pressed.connect(show_main)
 
@@ -433,6 +434,29 @@ static func _power_lines(core: String, stats: Dictionary) -> Array:
 		if extra[0] > 0:
 			lines.append(extra[1])
 	return lines
+
+
+## A row of the key bindings table, every other one shaded.
+func _add_binding_row(texts: Array, row: int) -> Array:
+	var top := 66.0 + KEYS_ROW * row
+	if row % 2 == 0:
+		var shade := ColorRect.new()
+		shade.color = Color(1, 1, 1, 0.08)
+		shade.position = Vector2(KEYS_COLUMNS[0], top)
+		shade.size = Vector2(KEYS_COLUMNS[-1] - KEYS_COLUMNS[0], KEYS_ROW)
+		shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		keys_page.add_child(shade)
+	var cells: Array = []
+	for i in texts.size():
+		var cell := Label.new()
+		cell.text = texts[i]
+		cell.add_theme_font_size_override("font_size", 15)
+		cell.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		cell.position = Vector2(KEYS_COLUMNS[i] + 12, top)
+		cell.size = Vector2(KEYS_COLUMNS[i + 1] - KEYS_COLUMNS[i] - 12, KEYS_ROW)
+		keys_page.add_child(cell)
+		cells.append(cell)
+	return cells
 
 
 ## One column of the effects page: each icon beside its meaning.
