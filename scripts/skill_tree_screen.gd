@@ -78,6 +78,9 @@ func _ready() -> void:
 	add_child(view)
 	canvas = Control.new()
 	canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# The canvas is scaled to zoom. The game's nearest filtering would then drop
+	# whole strokes of the text: a "+" loses its upright and reads as "-".
+	canvas.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	canvas.draw.connect(_draw_links)
 	view.add_child(canvas)
 

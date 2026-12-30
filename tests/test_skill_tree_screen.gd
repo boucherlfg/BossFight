@@ -318,3 +318,11 @@ func test_a_new_skill_is_placed_without_being_told_where() -> void:
 			var apart: Vector2 = (places[id] - places["new_skill"]).abs()
 			check(apart.x >= SkillTreeScreen.BUTTON_SIZE.x + 6.0
 				or apart.y >= SkillTreeScreen.BUTTON_SIZE.y + 6.0, "clear of " + id)
+
+
+func test_zoomed_text_is_smoothed_so_a_plus_keeps_its_upright() -> void:
+	var screen := _screen({"finisher_damage": 1})
+	check_eq(screen.canvas.texture_filter, CanvasItem.TEXTURE_FILTER_LINEAR, "smoothed")
+	check(screen.skill_tree.description("finisher_damage").begins_with("+20% damage"),
+		"the finisher adds damage")
+	screen.free()
