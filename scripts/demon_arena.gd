@@ -105,7 +105,6 @@ var _sting_wait := 0.0
 func _init() -> void:
 	boss_max_health = HEALTH
 	floor_number = 2
-	drops_core = false
 
 
 func reset() -> void:
@@ -131,6 +130,9 @@ func dry() -> float:
 
 ## Lava is solid: nothing leaves what still stands of the floor.
 func _clamp_to_arena(point: Vector2, radius: float) -> Vector2:
+	# Beaten, the way to the door is open, past where the floor ended.
+	if is_over() and _won:
+		return super(point, radius)
 	var radii := FLOOR_RADII * dry() - Vector2(radius, radius * 0.4)
 	var offset := point - FLOOR_AT
 	var reach := (offset / radii).length()
@@ -639,6 +641,9 @@ func _clear_boss_things() -> void:
 	stagger_left = 0.0
 	zones.clear()
 	imps.clear()
+	# The pillars fall with it and the floor is whole again, to walk to the door.
+	pillars.clear()
+	collapses = 0
 
 
 # Drawing.
@@ -646,6 +651,10 @@ func _clear_boss_things() -> void:
 func _draw() -> void:
 	Art.volcano(self, anim_time)
 	_draw_floor()
+	if _won and drops_core:
+		_draw_ground_effects()
+		_draw_aftermath()
+		return
 	for fire in fires:
 		Art.flame(self, fire.pos, anim_time)
 	for zone in zones:

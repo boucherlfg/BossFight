@@ -298,7 +298,7 @@ func test_a_save_from_before_the_king_stays_where_it_was() -> void:
 		'{"guardian_beaten": true, "levels": {}}')
 	var skills := SaveGame.load_tree(PATH)
 	check(skills.slime_beaten, "the king counts as beaten")
-	check_eq([skills.stage(), skills.cores()], [3, 2], "at the forest with both cores")
+	check_eq([skills.stage(), skills.cores()], [3, 3], "at the forest with the cores on the way")
 	DirAccess.remove_absolute(PATH)
 
 

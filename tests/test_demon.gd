@@ -52,7 +52,7 @@ func test_the_volcano_stands_between_the_temple_and_the_forest() -> void:
 	SaveGame.save_tree(skills, PATH)
 	check_eq(SaveGame.load_tree(PATH).stage(), 2, "a new save waits at the volcano")
 	skills.demon_beaten = true
-	check_eq([skills.stage(), skills.cores()], [3, 2], "the forest, and no core for it")
+	check_eq([skills.stage(), skills.cores()], [3, 3], "the forest, and a third core")
 	SaveGame.save_tree(skills, PATH)
 	check_eq(SaveGame.load_tree(PATH).stage(), 3, "kept")
 	DirAccess.remove_absolute(PATH)
@@ -78,13 +78,41 @@ func test_beating_the_tyrant_leads_to_the_forest() -> void:
 	check(game.camp.volcano and not game.camp.forest, "camped on the mountain")
 	game.start_fight()
 	check(game.arena is DemonArena, "the tyrant")
-	game.arena.boss_health.damage(DemonArena.HEALTH)
+	var arena: DemonArena = game.arena
+	# Beaten with most of the floor gone.
+	arena.collapses = 4
+	arena.boss_health.damage(DemonArena.HEALTH)
 	check(SaveGame.load_tree(PATH).demon_beaten, "saved at once")
-	game._process(Game.RESULT_TIME + 0.1)
+	check(arena.drops_core and not arena.core_taken, "a core to pick up")
+	check(arena.solid_bodies().all(func(b: Dictionary) -> bool: return b.pos == arena.boss_position)
+		and arena.pillars.is_empty(), "nothing left in the way")
+	arena.core_age = DemonArena.CORE_DROP_TIME
+	arena.player_position = arena.core_position
+	arena.step(0.05, Vector2.ZERO, false)
+	check(arena.core_taken, "picked up")
+	# Walked, not placed, so that the floor's edge would stop it.
+	for i in 400:
+		if game.camp != null:
+			break
+		var way: Vector2 = DemonArena.DOORWAY.get_center() - arena.player_position
+		arena.step(0.05, way.normalized(), false)
+		game._process(0.05)
 	check(game.camp != null and game.camp.forest, "on to the forest")
 	game.start_fight()
 	check(game.arena is ForestArena, "the Mother")
 	game.free()
+	DirAccess.remove_absolute(PATH)
+
+
+func test_the_third_power_is_bought_with_its_core_and_saved() -> void:
+	var skills := SkillTree.new()
+	skills.demon_beaten = true
+	skills.guardian_beaten = true
+	for power: String in SkillTree.CORES:
+		check(skills.buy(power), power)
+	SaveGame.save_tree(skills, PATH)
+	var loaded := SaveGame.load_tree(PATH)
+	check_eq([loaded.third_core, loaded.stage()], ["spirit", 3], "kept, and no further on")
 	DirAccess.remove_absolute(PATH)
 
 

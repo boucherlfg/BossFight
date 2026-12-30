@@ -84,12 +84,13 @@ static func _from_data(data: Dictionary) -> SkillTree:
 	if tree.second_core != "" and third is String and SkillTree.CORES.has(third) \
 			and not tree.chosen().has(third):
 		tree.third_core = third
-		tree.mother_beaten = tree.mother_beaten or tree.bonus_cores == 0
 	# The volcano came later, between the temple and the forest: a save from
 	# before it that was past the temple stays past it.
 	var demon: Variant = data.get("demon_beaten")
 	tree.demon_beaten = tree.mother_beaten \
 		or (demon is bool and demon if data.has("demon_beaten") else tree.guardian_beaten)
+	if tree.third_core != "" and tree.bonus_cores == 0:
+		tree.demon_beaten = true
 	var levels: Variant = data.get("levels")
 	if levels is Dictionary:
 		for id: String in SkillTree.SKILLS:

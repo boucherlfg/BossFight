@@ -208,10 +208,15 @@ func _play_demon(frame: int) -> void:
 		var camp := Camp.new()
 		camp.volcano = true
 		root.add_child(camp)
+	# Beaten near the end, so that its core and door are drawn too.
+	if frame == DEMON_FRAMES - 40:
+		_demon.boss_health.damage(_demon.boss_health.points)
+	if frame == DEMON_FRAMES - 20:
+		_demon.core_taken = true
 	if frame == DEMON_FRAMES / 2:
 		_demon.boss_health.damage(_demon.boss_health.points / 2 + 1)
 		_demon.begin_transformation()
-	if frame % 95 == 0 and not _demon.is_transforming():
+	if frame % 95 == 0 and not _demon.is_transforming() and not _demon.is_over():
 		var acts := [DemonArena.Act.IMPS, DemonArena.Act.CHAIN, DemonArena.Act.DIVE,
 			DemonArena.Act.ERUPTION, DemonArena.Act.GATHER]
 		_demon.collapses = frame / 250
