@@ -94,6 +94,21 @@ func reset() -> void:
 	_thorn_wait = 0.0
 
 
+## The tree's fury, the ghost rising and the ghost's fury each show themselves.
+func form() -> int:
+	return (2 if ghost_phase else 0) + super()
+
+
+func _interrupt_boss() -> void:
+	super()
+	hazards.clear()
+	thorns.clear()
+	wisp = {}
+	lantern = {}
+	possessed_time = 0.0
+	rest_time = 0.0
+
+
 func _clear_boss_things() -> void:
 	super()
 	hazards.clear()
@@ -466,7 +481,15 @@ func _draw_mother() -> void:
 	var tint := Color(1.4, 0.65, 0.65) if is_furious() else Color.WHITE
 	if hit >= 0.0 and hit < 0.5:
 		tint = Color(1.6, 1.6, 1.6)
-	if not ghost_phase:
+	if _flickering():
+		tint = Color(1.8, 0.5, 0.5)
+	if ghost_phase and is_transforming() and _form == 2:
+		# The tree fades as the ghost rises out of it.
+		var risen := transformation_progress()
+		Art.hollow_tree(self, TREE_AT, Color(tint, 1.0 - risen))
+		Art.ghost(self, boss_position + Vector2(0, 40.0 * (1.0 - risen)), anim_time,
+			Color(tint, risen))
+	elif not ghost_phase:
 		Art.hollow_tree(self, boss_position, tint)
 	elif not is_vanished():
 		Art.ghost(self, boss_visual_position(), anim_time, tint)

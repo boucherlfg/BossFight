@@ -43,6 +43,8 @@ func _wait(arena: SerpentArena, seconds: float) -> void:
 
 func _sever(arena: SerpentArena, index: int) -> void:
 	arena._focus(index)
+	# Past any change still playing from the head before.
+	arena.transform_left = 0.0
 	arena._damage_boss(SerpentHead.MAX_HEALTH)
 
 

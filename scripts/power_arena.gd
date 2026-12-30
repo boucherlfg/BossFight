@@ -140,7 +140,7 @@ func _strike_boss(damage: float) -> void:
 
 ## Whether an arrow has something to fly to.
 func _can_shoot() -> bool:
-	return not is_vanished()
+	return not is_vanished() and not is_transforming()
 
 
 ## Gale's arrow: it reaches anywhere, stuns what it hits, and leaves the whip's
@@ -151,8 +151,15 @@ func _shoot_arrow() -> void:
 	var damage: float = stats.damage * (1.0 + 0.25 * stats.multi) \
 		* (1.0 + stats.sharp * clampf((gap - 40.0) / 360.0, 0.0, 1.0))
 	_strike_boss(damage)
-	stun_time = stats.stun_time
+	# A boss changing form shakes off a stun.
+	if not is_transforming():
+		stun_time = stats.stun_time
 	_add_shot(boss_position, true)
+
+
+func _interrupt_boss() -> void:
+	stun_time = 0.0
+	super()
 
 
 ## The whip's reach, round a boss of any size.
@@ -337,7 +344,8 @@ func _power_ready(name: String) -> bool:
 	var recharged: bool = cooldowns.get(name, 0.0) == 0.0
 	match name:
 		"ember":
-			return ember_stacks > 0 and recharged and not is_vanished()
+			return ember_stacks > 0 and recharged and not is_vanished() \
+				and not is_transforming()
 		"gale":
 			return gale_uses > 0 and _can_shoot()
 		"spirit":

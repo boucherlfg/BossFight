@@ -57,6 +57,8 @@ const BURN_TICK := 0.5
 const STACK_TIME := 5.0
 ## The wound a critical opens.
 const WOUND_TIME := 3.0
+## A boss changing form shows it for this long, and cannot be hurt meanwhile.
+const TRANSFORM_TIME := 2.0
 ## A stone shield spent leaves at least this long a moment of safety.
 const SHIELD_SAFE_TIME := 0.5
 const PATIENCE := 2.0
@@ -146,6 +148,10 @@ var stack_time := 0.0
 var _burn := 0.0
 var _burning_for := 0.0
 var wound_left := 0.0
+## How much of the boss's transformation is still to play.
+var transform_left := 0.0
+## The furthest form it has taken.
+var _form := 0
 ## Stone shields in hand, and the time left before the next comes back.
 var shields := 0
 var shield_wait := 0.0
@@ -201,6 +207,8 @@ func reset() -> void:
 	_burn = 0.0
 	_burning_for = 0.0
 	wound_left = 0.0
+	transform_left = 0.0
+	_form = 0
 	shields = stats.shields
 	shield_wait = 0.0
 	patience = 0.0
@@ -325,7 +333,11 @@ func step(delta: float, direction: Vector2, attacking: bool, dashing: bool = fal
 		_attack()
 	_update_touch()
 	if not is_over():
-		_update_boss(delta)
+		if is_transforming():
+			transform_left = maxf(transform_left - delta, 0.0)
+			_update_transformation(delta)
+		else:
+			_update_boss(delta)
 	# A boss that lands on the player shoulders them out from under it.
 	_separate()
 	if not is_over():
@@ -676,7 +688,8 @@ func _update_impact(delta: float) -> void:
 
 func _damage_boss(amount: int) -> void:
 	amount = roundi(amount * (1.0 + VULNERABLE_STACK * vulnerable_stacks()))
-	if is_over():
+	if is_over() or is_transforming():
+		_critical = false
 		return
 	# Never so much that a blow does nothing.
 	if resistance > 0.0 and amount > 0:
@@ -689,6 +702,48 @@ func _damage_boss(amount: int) -> void:
 			"pos": boss_position + Vector2(0, -boss_radius - 30.0)})
 	_critical = false
 	boss_health.damage(amount)
+	if not is_over() and form() > _form:
+		_form = form()
+		begin_transformation()
+
+
+## Which form the boss is in; each new one counts higher.
+func form() -> int:
+	return 1 if is_furious() else 0
+
+
+func is_transforming() -> bool:
+	return transform_left > 0.0
+
+
+## Its attacks stop where they are while it changes, so that the change is seen.
+func begin_transformation() -> void:
+	transform_left = TRANSFORM_TIME
+	_interrupt_boss()
+
+
+func _interrupt_boss() -> void:
+	boss_brain.interrupt()
+
+
+## Whatever goes on around a boss while it changes.
+func _update_transformation(_delta: float) -> void:
+	pass
+
+
+## Where the change is drawn.
+func _transformation_points() -> Array[Vector2]:
+	return [boss_visual_position()]
+
+
+## How far through the change it is, from 0 to 1.
+func transformation_progress() -> float:
+	return 1.0 - transform_left / TRANSFORM_TIME
+
+
+## The old and the new form show by turns until the change settles.
+func _flickering() -> bool:
+	return is_transforming() and transformation_progress() < 0.7 and int(anim_time * 14.0) % 2 == 0
 
 
 ## Each roll hurts the boss at most once, anywhere along the way.
@@ -886,8 +941,13 @@ func _draw() -> void:
 	if whipped < 0.0:
 		whipped = effect_progress("strike")
 	var flash := 0.5 * (1.0 - whipped) if whipped >= 0.0 else 0.0
-	Art.guardian(self, boss_visual_position(), BOSS_RADIUS, winding,
-		boss_health.ratio() <= 0.5, flash, anim_time)
+	var swell := 1.0
+	var raging := boss_health.ratio() <= 0.5
+	if is_transforming():
+		swell += 0.25 * sin(transformation_progress() * PI)
+		raging = not _flickering()
+	Art.guardian(self, boss_visual_position(), BOSS_RADIUS * swell, winding,
+		raging, flash, anim_time)
 
 	_draw_player()
 	_draw_allies()
@@ -1002,6 +1062,9 @@ func player_effects() -> Array[Dictionary]:
 
 
 func _draw_hud() -> void:
+	if is_transforming() and not is_over():
+		for at in _transformation_points():
+			Art.transformation(self, at, boss_radius, transformation_progress())
 	# Under the bars and text, over everything else.
 	Art.vignette(self, vignette_color())
 	var reached := reach_target()

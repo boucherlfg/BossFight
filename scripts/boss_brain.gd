@@ -70,6 +70,14 @@ func step(delta: float, boss: Vector2, player: Vector2, enraged: bool = false) -
 	return Attack.NONE
 
 
+## Drops the attack in hand, and starts again from the chase.
+func interrupt() -> void:
+	state = State.CHASE
+	attack = Attack.NONE
+	time_left = CHASE_TIME
+	repeats_left = 0
+
+
 ## Whether a body at this position is inside the current attack's area.
 func hits(point: Vector2, radius: float) -> bool:
 	match attack:

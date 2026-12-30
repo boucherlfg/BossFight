@@ -85,6 +85,15 @@ func calm() -> void:
 		state = "hidden"
 
 
+## Rears up where it is, attacking nothing.
+func roar(time: float, arena: Node2D) -> void:
+	attack = Strike.LUNGE
+	at = arena.rim(spot)
+	_enter("linger", time)
+	place(arena)
+	facing = _toward(arena.FLOOR_AT.x)
+
+
 ## Surfaces to make one attack.
 func start(kind: Strike, arena: Node2D) -> void:
 	attack = kind

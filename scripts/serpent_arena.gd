@@ -137,6 +137,38 @@ func is_furious() -> bool:
 	return kills > 0
 
 
+## Every head lost changes the ones left.
+func form() -> int:
+	return kills
+
+
+## The survivors all rear out of the water together.
+func _interrupt_boss() -> void:
+	super()
+	for head in heads:
+		if head.state == "dead":
+			continue
+		if head.state == "hidden":
+			head.spot = free_spot(head)
+		head.roar(TRANSFORM_TIME, self)
+	turn_left = TURN / _haste()
+
+
+## The tide keeps coming in, and the heads sink again as the roar ends.
+func _update_transformation(delta: float) -> void:
+	_update_tide(delta)
+	for head in heads:
+		head.step(delta, self)
+
+
+func _transformation_points() -> Array[Vector2]:
+	var points: Array[Vector2] = []
+	for head in heads:
+		if head.state != "dead":
+			points.append(head.pos + Vector2(0, -36))
+	return points
+
+
 func _haste() -> float:
 	return 1.0 + HASTE_PER_HEAD * kills
 
@@ -471,6 +503,8 @@ func _draw_head(index: int) -> void:
 	var whipped := effect_progress("whip")
 	if index == focused and whipped >= 0.0 and whipped < 0.5:
 		tint = Color(1.6, 1.6, 1.6, tint.a)
+	if _flickering():
+		tint = Color(1.8, 0.5, 0.5, tint.a)
 	# The neck joins behind the skull, and turns with it.
 	var center := at + Vector2(0, -36)
 	var joint: Vector2 = center + (Vector2(6, -30) if pose.front

@@ -654,6 +654,7 @@ func test_each_form_has_its_own_health_and_only_the_last_ends_the_fight() -> voi
 	check(arena.ghost_phase and not arena.is_over(), "the fight goes on")
 	check_eq(arena.boss_health.points, 25000, "a full ghost, no overkill carried")
 	check_eq(arena.damage_dealt, 25000, "paid for the tree alone")
+	arena.transform_left = 0.0
 	arena._damage_boss(25000)
 	check_eq(deaths.size(), 1, "one death")
 	check(arena.is_over(), "won")

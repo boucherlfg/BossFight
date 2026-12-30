@@ -194,6 +194,30 @@ static func decoy(canvas: CanvasItem, ghost: Dictionary, facing: float) -> void:
 		canvas.draw_circle(pip, 3.0, Color(0.6, 0.95, 1.0))
 
 
+## A boss changing form: motes drawn in, a burst, and all the while the shell
+## that nothing gets through.
+static func transformation(canvas: CanvasItem, at: Vector2, radius: float,
+		progress: float) -> void:
+	var shell := radius + 22.0 + sin(progress * 40.0) * 3.0
+	var fade := minf((1.0 - progress) * 5.0, 1.0)
+	canvas.draw_circle(at, shell, Color(1.0, 0.9, 0.5, 0.16 * fade))
+	canvas.draw_arc(at, shell, 0.0, TAU, 48, Color(1.0, 0.95, 0.7, 0.9 * fade), 4.0)
+	if progress < 0.55:
+		var pulled := progress / 0.55
+		for i in 14:
+			var way := Vector2.from_angle(TAU * i / 14.0 + pulled * 4.0)
+			var far := shell + 110.0 * (1.0 - pulled) * (1.0 + 0.3 * (i % 3))
+			canvas.draw_line(at + way * far, at + way * (far + 16.0), Color(1.0, 0.45, 0.3, pulled), 4.0)
+		return
+	var burst := (progress - 0.55) / 0.45
+	canvas.draw_circle(at, radius * 1.6, Color(1, 1, 1, maxf(0.8 - burst * 3.0, 0.0)))
+	for i in 3:
+		var out := burst - 0.15 * i
+		if out > 0.0:
+			canvas.draw_arc(at, shell + 190.0 * out, 0.0, TAU, 48,
+				Color(1.0, 0.5, 0.3, 1.0 - out), 7.0 - 2.0 * i)
+
+
 static func hollow_tree(canvas: CanvasItem, at: Vector2, tint: Color) -> void:
 	_shadow(canvas, at + Vector2(0, 66), 60)
 	_sprite(canvas, HOLLOW_TREE, 1, 0, at + Vector2(0, -12), tint)
