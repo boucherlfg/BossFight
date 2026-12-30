@@ -61,10 +61,10 @@ func test_a_dead_slime_splits_into_three_three_times_over() -> void:
 
 func test_the_bar_empties_as_the_swarm_does() -> void:
 	var arena := _arena()
-	check_eq(SlimeArena.worth(0), 3995, "the whole swarm")
+	check_eq(SlimeArena.worth(0), 1140, "the whole swarm")
 	check_eq(arena.swarm_left(), 1.0, "full")
 	_kill(arena.slimes[0])
-	check(is_equal_approx(arena.swarm_left(), 3495.0 / 3995.0), "the king's share is gone")
+	check(is_equal_approx(arena.swarm_left(), 840.0 / 1140.0), "the king's share is gone")
 	arena.free()
 
 
