@@ -578,8 +578,10 @@ func test_every_effect_has_an_icon() -> void:
 	ember.free()
 	var gale := _arena("gale", {"gale_exposed": 1})
 	gale.use_power()
-	check_eq(gale.boss_effects()[-1].icon, "weak", "open to harm")
-	check_eq(gale.boss_effects()[-1].count, 4, "four stacks")
+	var open_to_harm: Array = gale.boss_effects().filter(
+		func(e: Dictionary) -> bool: return e.icon == "weak")
+	check_eq(open_to_harm.size(), 1, "open to harm")
+	check_eq(open_to_harm[0].count, 4, "four stacks")
 	gale.free()
 	var spirit := _arena("spirit", {"spirit_uses": 1})
 	spirit.use_power()
