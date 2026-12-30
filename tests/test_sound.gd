@@ -37,14 +37,21 @@ func _asked_for() -> Array:
 	for moves: Array in SlimeArena.MOVES:
 		for kind: String in moves:
 			names.append("warn_" + kind)
-	var literal := RegEx.create_from_string("\"((?:warn|step|amb|slime|golem|tree|ghost|serpent|spirit|menu)_[a-z_]+)\"")
-	var called := RegEx.create_from_string("Sound\\.play\\(\"([a-z_]+)\"")
+	# And every one written out: on a line that plays, or that names steps or a place.
+	var quoted := RegEx.create_from_string("\"([a-z]+(?:_[a-z0-9]+)*)\"")
+	var named := RegEx.create_from_string("\"((?:step|amb)_[a-z]+)\"")
+	var compared := RegEx.create_from_string("== \"[a-z_]+\"")
 	for file in DirAccess.get_files_at("res://scripts"):
 		if not file.ends_with(".gd"):
 			continue
-		var text := FileAccess.get_file_as_string("res://scripts/" + file)
-		for found in literal.search_all(text) + called.search_all(text):
-			names.append(found.get_string(1))
+		for line in FileAccess.get_file_as_string("res://scripts/" + file).split("\n"):
+			if line.strip_edges().begins_with("#"):
+				continue
+			var found := named.search_all(line)
+			if "Sound.play" in line:
+				found = quoted.search_all(compared.sub(line, "", true))
+			for match_ in found:
+				names.append(match_.get_string(1))
 	return names
 
 
@@ -101,6 +108,9 @@ func test_the_mother_warns_of_each_attack() -> void:
 		arena.cast(attack)
 		check(ForestArena.CAST_SOUNDS[attack] in Sound.heard, ForestArena.CAST_SOUNDS[attack])
 	arena.hazards.clear()
+	# Enough to live through the first pass, so that the second comes.
+	arena.player_health.max_points = 10000
+	arena.player_health.points = 10000
 	Sound.heard.clear()
 	arena.cast(ForestBrain.Attack.DASH)
 	check_eq(_times("warn_dash"), 1, "the first pass")

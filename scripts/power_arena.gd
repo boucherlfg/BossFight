@@ -401,6 +401,7 @@ func _heal_player(amount: float) -> void:
 
 
 func _start_cooldown(at: Vector2) -> void:
+	Sound.play("whip")
 	attack_cooldown = stats.cooldown
 	_add_shot(at, false)
 
