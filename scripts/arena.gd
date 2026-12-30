@@ -299,7 +299,7 @@ func vignette_color() -> Color:
 		return Color(0, 0, 0, 0)
 	if is_rage_near():
 		var pulse := _pulse()
-		return Color(0.75 * pulse, 0.0, 0.0, 0.7 + 0.25 * pulse)
+		return Color(0.5 * pulse, 0.0, 0.0, 0.45 + 0.15 * pulse)
 	return Color(0, 0, 0, 0.9 * clampf(elapsed / rage_limit, 0.0, 1.0))
 
 
