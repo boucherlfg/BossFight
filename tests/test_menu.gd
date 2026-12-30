@@ -263,3 +263,7 @@ func test_cheats_change_stage_both_ways() -> void:
 	check_eq([game.skill_tree.stage(), game.skill_tree.core], [0, ""], "to the start")
 	check(not game.camp.forest and not game.camp.drowned, "at the first camp")
 	_done(game)
+
+
+func test_only_escape_is_bound_to_the_menu() -> void:
+	check_eq(KeyBindings.KEYS.menu, [KEY_ESCAPE], "no P")
