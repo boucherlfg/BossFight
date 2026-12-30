@@ -18,6 +18,9 @@ const PAUSE := 1.0
 ## The ghost rushes through her target this many times in a row, and stops this
 ## far beyond it.
 const DASHES := 2
+## In her second phase, below half health, the ghost dashes and darkens harder.
+const FURY_DASHES := 3
+const FURY_LANTERNS := 3
 const DASH_PAST := 180.0
 const DASH_DAMAGE := 90
 const DASH_WINDUP := 0.8
@@ -49,8 +52,17 @@ var hazards: Array[Dictionary] = []
 var thorns: Array[Vector2] = []
 ## {pos, left}, or empty.
 var wisp := {}
-## {pos, hits, age, tick}, or empty. The arena is dark while one is lit.
-var lantern := {}
+## The arena is dark while any lantern is lit.
+## Every lantern alight, each {pos, hits, age, tick}.
+var lanterns: Array[Dictionary] = []
+## The first of them, or {} with none.
+var lantern: Dictionary:
+	get:
+		return {} if lanterns.is_empty() else lanterns[0]
+	set(value):
+		lanterns.clear()
+		if not value.is_empty():
+			lanterns.append(value)
 var possessed_time: float
 var pause_time: float
 var rest_time: float
@@ -130,14 +142,25 @@ func _gust_blows() -> void:
 		boss_position = _clamp_to_arena(boss_position + away * 120.0, boss_radius)
 
 
-## In the dark only the lantern can be struck.
+## The lit lantern closest to the player.
+func nearest_lantern() -> Dictionary:
+	var best := {}
+	for lit in lanterns:
+		if best.is_empty() or lit.pos.distance_to(player_position) \
+				< best.pos.distance_to(player_position):
+			best = lit
+	return best
+
+
+## In the dark only a lantern can be struck.
 func reach_target() -> Dictionary:
 	if is_over() or not is_dark():
 		return super()
 	var reach: float = GALE_LANTERN_REACH if wind_shots > 0 \
 		else stats.range + PLAYER_RADIUS + 20.0
-	if player_position.distance_to(lantern.pos) <= reach:
-		return {"pos": lantern.pos, "radius": 20.0}
+	var lit := nearest_lantern()
+	if player_position.distance_to(lit.pos) <= reach:
+		return {"pos": lit.pos, "radius": 20.0}
 	return super()
 
 
@@ -145,12 +168,13 @@ func _attack() -> void:
 	if attack_cooldown <= 0.0 and is_dark():
 		var windy := wind_shots > 0
 		var reach: float = GALE_LANTERN_REACH if windy else stats.range + PLAYER_RADIUS + 20.0
-		if player_position.distance_to(lantern.pos) <= reach:
-			_start_cooldown(lantern.pos, windy)
+		var lit := nearest_lantern()
+		if player_position.distance_to(lit.pos) <= reach:
+			_start_cooldown(lit.pos, windy)
 			wind_shots = maxi(wind_shots - 1, 0)
-			lantern.hits -= 1
-			if lantern.hits <= 0:
-				lantern = {}
+			lit.hits -= 1
+			if lit.hits <= 0:
+				lanterns.erase(lit)
 			return
 	super()
 
@@ -221,7 +245,7 @@ func cast(attack: ForestBrain.Attack) -> void:
 		ForestBrain.Attack.LANTERN:
 			_light_lantern()
 		ForestBrain.Attack.DASH:
-			_add_dash(DASHES - 1)
+			_add_dash((FURY_DASHES if is_furious() else DASHES) - 1)
 
 
 ## A dash from where she floats straight through her target, with more to
@@ -251,13 +275,15 @@ func is_dashing() -> bool:
 	return hazards.any(func(h: Dictionary) -> bool: return h.kind == ForestBrain.Attack.DASH)
 
 
-## Lights a lantern in the corner farthest from the player.
+## Lights lanterns in the corners farthest from the player: one, or three once
+## the ghost is furious. All must be broken to see again.
 func _light_lantern() -> void:
-	var far := LANTERN_CORNERS[0]
-	for corner in LANTERN_CORNERS:
-		if corner.distance_to(player_position) > far.distance_to(player_position):
-			far = corner
-	lantern = {"pos": far, "hits": LANTERN_HITS, "age": 0.0, "tick": 0.0}
+	var corners := LANTERN_CORNERS.duplicate()
+	corners.sort_custom(func(a: Vector2, b: Vector2) -> bool:
+		return a.distance_to(player_position) > b.distance_to(player_position))
+	lanterns.clear()
+	for i in (FURY_LANTERNS if ghost_phase and is_furious() else 1):
+		lanterns.append({"pos": corners[i], "hits": LANTERN_HITS, "age": 0.0, "tick": 0.0})
 
 
 func _add_hazard(kind: ForestBrain.Attack, at: Vector2, radius: float, windup: float,
@@ -354,9 +380,11 @@ func _update_wisp(delta: float) -> void:
 
 
 func _update_lantern(delta: float) -> void:
-	if lantern.is_empty():
+	if lanterns.is_empty():
 		return
-	lantern.age += delta
+	for lit in lanterns:
+		lit.age += delta
+	# However many burn, they sting as one.
 	if lantern.age < LANTERN_GRACE:
 		return
 	lantern.tick -= delta
@@ -384,13 +412,14 @@ func _draw() -> void:
 	if is_dark():
 		# Everything is black but the lantern's glow and a dim explorer.
 		draw_rect(BOUNDS, Color.BLACK)
-		draw_circle(lantern.pos, 30, Color(0.7, 0.4, 1.0, 0.09))
-		Art.lantern(self, lantern.pos, DARK_LANTERN)
+		for lit in lanterns:
+			draw_circle(lit.pos, 30, Color(0.7, 0.4, 1.0, 0.09))
+			Art.lantern(self, lit.pos, DARK_LANTERN)
 		if fall_progress() >= 0.0:
 			Art.fallen(self, player_position, facing, fall_progress(), DARK_PLAYER)
 		else:
 			Art.explorer(self, player_position, facing, stride, DARK_PLAYER)
-		_draw_text("Break the lantern!", 110, 20)
+		_draw_text("Break the lanterns!" if lanterns.size() > 1 else "Break the lantern!", 110, 20)
 	# Warning zones are drawn last so that they glow even in the dark.
 	_draw_hazards()
 	if not wisp.is_empty():

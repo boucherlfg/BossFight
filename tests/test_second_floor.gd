@@ -802,3 +802,30 @@ func test_the_sweep_lands_as_the_half_circle_it_warned_of() -> void:
 	check(not arena.effects.any(func(e: Dictionary) -> bool: return e.kind == "slam"),
 		"no round burst")
 	arena.free()
+
+
+func test_the_furious_ghost_dashes_thrice_and_lights_three_lanterns() -> void:
+	var arena := _arena("ember")
+	arena.boss_health.damage(ForestArena.TREE_HEALTH)
+	arena.player_health.points = 1000
+	arena.cast(Attack.DASH)
+	check_eq(arena.hazards[0].more, ForestArena.DASHES - 1, "twice while healthy")
+	arena.hazards.clear()
+	arena.cast(Attack.LANTERN)
+	check_eq(arena.lanterns.size(), 1, "one lantern while healthy")
+	arena.lanterns.clear()
+	arena.boss_health.points = ForestArena.GHOST_HEALTH / 2
+	arena.cast(Attack.DASH)
+	check_eq(arena.hazards[0].more, 2, "three dashes")
+	arena.hazards.clear()
+	arena.cast(Attack.LANTERN)
+	check_eq(arena.lanterns.size(), 3, "three lanterns")
+	var places: Array = []
+	for lit in arena.lanterns:
+		check(lit.pos not in places, "each in its own corner")
+		places.append(lit.pos)
+	for i in 3:
+		check(arena.is_dark(), "still dark")
+		_break_lantern(arena)
+	check(not arena.is_dark(), "all broken")
+	arena.free()
