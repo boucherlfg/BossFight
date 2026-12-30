@@ -478,5 +478,7 @@ func test_the_mother_pays_for_a_third_power() -> void:
 	var columns := Menu.stat_columns(skills)
 	check_eq(columns.size(), 5, "a stats column each")
 	skills.change_stage(-1)
-	check_eq([skills.third_core, skills.second_core], ["", "gale"], "a step back takes it")
+	check_eq(skills.third_core, "spirit", "the tyrant's core still pays for it")
+	skills.change_stage(-1)
+	check_eq([skills.third_core, skills.second_core], ["", "gale"], "back past the tyrant takes it")
 	DirAccess.remove_absolute(PATH)
