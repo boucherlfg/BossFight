@@ -224,8 +224,9 @@ func test_the_vignette_closes_in_then_pulses_red_and_lifts_on_death() -> void:
 	arena.elapsed = arena.rage_limit * 0.75
 	var later := arena.vignette_color()
 	check(later.a > early.a and later.r == 0.0, "darker")
-	check(not arena.is_rage_near(), "no warning yet")
-	arena.elapsed = arena.rage_limit - 10.0
+	arena.elapsed = arena.rage_limit - 1.0
+	check(not arena.is_raging() and arena.vignette_color().r == 0.0, "no red before the end")
+	arena.elapsed = arena.rage_limit
 	arena.anim_time = 0.125
 	var high := arena.vignette_color()
 	arena.anim_time = 0.375

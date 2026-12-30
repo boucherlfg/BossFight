@@ -29,8 +29,6 @@ const BOSS_RADIUS := 40.0
 const BOSS_HEALTH := 3000
 const BOSS_SPEED := 130.0
 const RAGE_TIME := 60.0
-## The screen flashes red for this long before the rage.
-const RAGE_WARNING := 10.0
 ## Share of full health the rage takes each second, and how fast that share grows.
 const RAGE_DRAIN := 0.02
 const RAGE_DRAIN_GROWTH := 0.01
@@ -389,9 +387,9 @@ func timer_text() -> String:
 	return "%d:%02d" % [seconds / 60, seconds % 60]
 
 
-## The rage is close enough to flash a warning.
-func is_rage_near() -> bool:
-	return rage_left() <= RAGE_WARNING
+## The time is up: the screen flashes red from here on.
+func is_raging() -> bool:
+	return rage_left() <= 0.0
 
 
 ## Swings from 0 to 1 and back twice a second.
@@ -399,11 +397,11 @@ func _pulse() -> float:
 	return 0.5 + 0.5 * sin(anim_time * TAU * 2.0)
 
 
-## Darkens as the rage nears, then pulses red. A death lifts it.
+## Darkens as the rage nears, then pulses red once it starts. A death lifts it.
 func vignette_color() -> Color:
 	if is_over():
 		return Color(0, 0, 0, 0)
-	if is_rage_near():
+	if is_raging():
 		var pulse := _pulse()
 		return Color(0.5 * pulse, 0.0, 0.0, 0.45 + 0.15 * pulse)
 	return Color(0, 0, 0, 0.9 * clampf(elapsed / rage_limit, 0.0, 1.0))
@@ -970,7 +968,7 @@ func _draw_hud() -> void:
 	_draw_boss_bar()
 	Art.abilities(self, touch.abilities(), ABILITIES_AT)
 	var counter := timer_text()
-	if is_rage_near() and not is_over():
+	if is_raging() and not is_over():
 		var pulse := _pulse()
 		_draw_text(counter, 40, 22 + roundi(10 * pulse),
 			Color(1.0, 0.2, 0.15).lerp(Color(1.0, 0.85, 0.8), pulse))
