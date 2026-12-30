@@ -25,7 +25,7 @@ const KNOCK_TIME := 0.16
 const WISP_SPEED := 120.0
 const WISP_TIME := 6.0
 const POSSESSED_TIME := 3.0
-const LANTERN_HITS := 3
+const LANTERN_HITS := 1
 const LANTERN_GRACE := 5.0
 ## One lantern follows another, with less time for each that follows.
 const LANTERNS := 3
@@ -679,7 +679,7 @@ func _draw() -> void:
 			Art.fallen(self, player_position, facing, fall_progress(), DARK_PLAYER)
 		else:
 			Art.explorer(self, player_position, facing, stride, DARK_PLAYER)
-		_draw_text("Break the lantern! %d" % lantern.hits, 110, 20)
+		_draw_text("Break the lantern!", 110, 20)
 	# Warning zones are drawn last so that they glow even in the dark.
 	_draw_hazards()
 	if not wisp.is_empty():

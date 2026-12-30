@@ -568,6 +568,16 @@ func _break_lantern(arena: ForestArena) -> void:
 		arena.step(0.01, Vector2.ZERO, true)
 
 
+func test_one_blow_breaks_a_lantern() -> void:
+	var arena := _arena("ember")
+	arena.cast(Attack.LANTERN)
+	var first: Vector2 = arena.lantern.pos
+	arena.player_position = first
+	arena.step(0.01, Vector2.ZERO, true)
+	check(arena.lantern.pos != first, "broken, and the next one lit")
+	arena.free()
+
+
 func test_three_lanterns_follow_one_another() -> void:
 	var arena := _arena("ember")
 	arena.player_health.points = 100000
