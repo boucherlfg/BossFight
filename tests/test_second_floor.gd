@@ -392,6 +392,25 @@ func test_kinship_only_while_a_spirit_is_out() -> void:
 	arena.free()
 
 
+func test_every_charge_can_stand_at_once() -> void:
+	var arena := _arena("spirit")
+	arena.player_position = Vector2(200, 200)
+	arena.use_power()
+	arena.power_cooldown = 0.0
+	arena.player_position = Vector2(700, 400)
+	arena.use_power()
+	check_eq(arena.spirits.size(), 2, "both charges standing")
+	check_eq(arena.target(), Vector2(700, 400), "the newest draws her")
+	_wait(arena, 1.2)
+	check_eq(arena.damage_dealt, 4, "each strikes")
+	check_eq(arena.boss_effects()[-1].count, 2, "counted on screen")
+	arena.spirit.hp = 1
+	arena._hit_spirit()
+	check_eq(arena.spirits.size(), 1, "one falls")
+	check_eq(arena.target(), Vector2(200, 200), "the other takes over")
+	arena.free()
+
+
 func test_an_untouched_spirit_never_leaves() -> void:
 	var arena := _arena("spirit")
 	arena.player_position = Vector2(200, 200)

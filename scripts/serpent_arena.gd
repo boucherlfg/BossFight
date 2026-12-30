@@ -137,6 +137,10 @@ func _strength(amount: int) -> int:
 	return roundi(amount * (1.0 + STRENGTH_PER_HEAD * kills))
 
 
+func _aim_spirit(from: Vector2) -> void:
+	_focus(nearest_head(from))
+
+
 func _attack() -> void:
 	_focus(nearest_head(player_position))
 	super()
@@ -168,8 +172,6 @@ func _update_impact(delta: float) -> void:
 func _update_boss(delta: float) -> void:
 	_focus(nearest_head(player_position))
 	_update_fire(delta)
-	if not spirit.is_empty():
-		_focus(nearest_head(spirit.pos))
 	_update_spirit(delta)
 	if is_over():
 		return
@@ -291,8 +293,8 @@ func _draw() -> void:
 
 func _draw_fighters() -> void:
 	_draw_player()
-	if not spirit.is_empty():
-		Art.explorer(self, spirit.pos, facing, 0.0, Color(0.5, 0.9, 1.0, 0.6))
+	for ghost in spirits:
+		Art.explorer(self, ghost.pos, facing, 0.0, Color(0.5, 0.9, 1.0, 0.6))
 
 
 ## The water over whatever the tide has taken, and its foam line.

@@ -70,7 +70,16 @@ var idle_time: float
 ## Fire left behind by rolls: {pos, left}.
 var fires: Array[Dictionary] = []
 ## {pos, hp, left, tick}, or empty.
-var spirit := {}
+## Every spirit standing, each {pos, hp, tick}.
+var spirits: Array[Dictionary] = []
+## The newest of them, or {} with none: the one that draws her attention.
+var spirit: Dictionary:
+	get:
+		return {} if spirits.is_empty() else spirits[-1]
+	set(value):
+		spirits.clear()
+		if not value.is_empty():
+			spirits.append(value)
 var spirit_uses: int
 var _burn: float
 ## The boss is standing in the fire a roll left behind.
@@ -248,7 +257,7 @@ func use_power(slot: int = 0) -> void:
 		"spirit":
 			spirit_uses -= 1
 			cooldowns[name] = stats.spirit_cooldown
-			spirit = {"pos": player_position, "hp": stats.spirit_hp, "tick": stats.spirit_interval}
+			spirits.append({"pos": player_position, "hp": stats.spirit_hp, "tick": stats.spirit_interval})
 			_add_effect("summon", player_position, player_position)
 
 
@@ -260,7 +269,7 @@ func _power_ready(name: String) -> bool:
 		"gale":
 			return recharged
 		"spirit":
-			return spirit_uses > 0 and spirit.is_empty() and recharged
+			return spirit_uses > 0 and recharged
 	return false
 
 
@@ -441,8 +450,9 @@ func _update_hazards(delta: float) -> void:
 			_hazard_covers(hazard, player_position))
 		if _hazard_covers(hazard, player_position):
 			hurt_player(hazard.damage)
-		if not spirit.is_empty() and _hazard_covers(hazard, spirit.pos):
-			_hit_spirit()
+		for ghost: Dictionary in spirits.duplicate():
+			if _hazard_covers(hazard, ghost.pos):
+				_hit_spirit(ghost)
 		# A parting gift can finish a form in the middle of its own attack.
 		if is_over() or ghost_phase != form:
 			return
@@ -529,15 +539,20 @@ func _update_fire(delta: float) -> void:
 
 
 func _update_spirit(delta: float) -> void:
-	if spirit.is_empty():
-		return
-	# It stays until it has been struck down.
-	spirit.tick -= delta
-	if spirit.tick <= 0.0:
-		spirit.tick += stats.spirit_interval
-		if not is_vanished():
-			_spirit_strike(stats.spirit_damage)
-			_add_effect("strike", boss_position, boss_position)
+	# Each stays until it has been struck down, and strikes in its own time.
+	for ghost: Dictionary in spirits.duplicate():
+		ghost.tick -= delta
+		if ghost.tick <= 0.0:
+			ghost.tick += stats.spirit_interval
+			_aim_spirit(ghost.pos)
+			if not is_vanished():
+				_spirit_strike(stats.spirit_damage)
+				_add_effect("strike", boss_position, boss_position)
+
+
+## A boss with more than one body picks here which one a spirit reaches.
+func _aim_spirit(_from: Vector2) -> void:
+	pass
 
 
 ## Damage dealt by the spirit, which can heal its summoner.
@@ -547,20 +562,24 @@ func _spirit_strike(amount: int) -> void:
 	_heal_player((damage_dealt - before) * stats.siphon)
 
 
-func _hit_spirit() -> void:
-	if spirit.is_empty():
+## Takes a hit off a spirit: the newest unless another is named.
+func _hit_spirit(ghost: Dictionary = {}) -> void:
+	if ghost.is_empty():
+		ghost = spirit
+	if ghost.is_empty():
 		return
-	spirit.hp -= 1
-	if spirit.hp <= 0:
-		_end_spirit()
+	ghost.hp -= 1
+	if ghost.hp <= 0:
+		_end_spirit(ghost)
 
 
-func _end_spirit() -> void:
-	var at: Vector2 = spirit.pos
-	spirit = {}
+func _end_spirit(ghost: Dictionary) -> void:
+	var at: Vector2 = ghost.pos
+	spirits.erase(ghost)
 	if stats.gift_damage == 0:
 		return
 	_add_effect("slam", at, at)
+	_aim_spirit(at)
 	if not is_vanished() and at.distance_to(boss_position) <= GIFT_RADIUS + boss_radius:
 		_spirit_strike(stats.gift_damage)
 
@@ -578,8 +597,8 @@ func _draw() -> void:
 	if not is_dark():
 		_draw_mother()
 	_draw_player()
-	if not spirit.is_empty():
-		Art.explorer(self, spirit.pos, facing, 0.0, Color(0.5, 0.9, 1.0, 0.6))
+	for ghost in spirits:
+		Art.explorer(self, ghost.pos, facing, 0.0, Color(0.5, 0.9, 1.0, 0.6))
 
 	if is_dark():
 		# Everything is black but the lantern's glow and a dim explorer.
@@ -611,7 +630,8 @@ func boss_effects() -> Array[Dictionary]:
 	if in_fire:
 		list.append({"icon": "trail", "fraction": 1.0, "count": 0})
 	if not spirit.is_empty():
-		list.append({"icon": "taunt", "fraction": float(spirit.hp) / stats.spirit_hp, "count": 0})
+		list.append({"icon": "taunt", "fraction": float(spirit.hp) / stats.spirit_hp,
+			"count": spirits.size()})
 	return list
 
 

@@ -203,8 +203,9 @@ func _land(arena: Node2D) -> void:
 			var lunge := attack == Strike.LUNGE
 			if covers(arena.player_position, arena.PLAYER_RADIUS):
 				arena.hurt_player(arena._strength(LUNGE_DAMAGE if lunge else TAIL_DAMAGE))
-			if not arena.spirit.is_empty() and covers(arena.spirit.pos, arena.PLAYER_RADIUS):
-				arena._hit_spirit()
+			for ghost: Dictionary in arena.spirits.duplicate():
+				if covers(ghost.pos, arena.PLAYER_RADIUS):
+					arena._hit_spirit(ghost)
 			# A parting gift can take this very head.
 			if state == "dead" or arena.is_over():
 				return
@@ -221,8 +222,9 @@ func _sweep_wave(delta: float, arena: Node2D) -> void:
 	var caught := func(point: Vector2) -> bool:
 		return passes.call(point.x) and absf(point.y - at.y) > WAVE_GAP / 2
 	_shove(WAVE_SPEED * arena._haste() * delta, arena)
-	if not arena.spirit.is_empty() and caught.call(arena.spirit.pos):
-		arena._hit_spirit()
+	for ghost: Dictionary in arena.spirits.duplicate():
+		if caught.call(ghost.pos):
+			arena._hit_spirit(ghost)
 	if state != "dead" and (wave_x - arena.FLOOR_AT.x) * wave_dir > arena.FLOOR_RADII.x * arena.dry:
 		_linger(LINGER, arena)
 
