@@ -211,11 +211,19 @@ func test_the_view_glides_to_a_pick_out_of_sight() -> void:
 	screen.free()
 
 
-func test_steering_follows_the_link_over_a_nearer_skill() -> void:
+func test_steering_puts_direction_before_distance() -> void:
+	# Where Sure Footing and Trail Boots lie from Dodge Dash.
+	var near_but_above := Vector2(-49, -222)
+	var far_but_level := Vector2(-785, -13)
+	check(SkillTreeScreen.steer_score(far_but_level, Vector2.LEFT)
+		< SkillTreeScreen.steer_score(near_but_above, Vector2.LEFT), "the one in line wins")
+	check(SkillTreeScreen.steer_score(Vector2(-100, 0), Vector2.LEFT)
+		< SkillTreeScreen.steer_score(Vector2(-300, 0), Vector2.LEFT), "in line, the nearer")
+	check_eq(SkillTreeScreen.steer_score(Vector2(100, 0), Vector2.LEFT), INF, "not behind")
 	var screen := _screen({"speed": 1}, "")
 	screen.picked = "dash"
 	screen.steer(Vector2.LEFT)
-	check_eq(screen.picked, "speed", "back along the link, not to its sibling")
+	check_eq(screen.picked, "speed", "Trail Boots from Dodge Dash")
 	screen.free()
 
 
