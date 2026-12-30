@@ -174,10 +174,14 @@ func buy(id: String) -> bool:
 ## Adds the essence earned by a fight and returns it. The bonus, collected
 ## during the fight, is not multiplied.
 func reward(damage_dealt: int, bonus: int = 0) -> int:
-	var share := 1.0 + 0.25 * (level("greed") + level("appraiser"))
-	var earned := roundi(damage_dealt * share) + bonus
+	var earned := roundi(damage_dealt * relic_share()) + bonus
 	essence += earned
 	return earned
+
+
+## Relics earned per point of damage.
+func relic_share() -> float:
+	return 1.0 + 0.25 * (level("greed") + level("appraiser"))
 
 
 ## What a skill's button says it does. Most are fixed; Perfect Roll, Bandage and

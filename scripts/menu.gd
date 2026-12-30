@@ -1,6 +1,6 @@
 extends Control
 ## The menu button and its panel: resume, give up, key bindings, the list of
-## effects, reset progression.
+## effects, the player's stats, reset progression.
 
 signal opened
 signal closed
@@ -10,6 +10,8 @@ signal reset_requested
 const KeyBindings := preload("res://scripts/key_bindings.gd")
 const ICON := preload("res://assets/menu.png")
 const Art := preload("res://scripts/art.gd")
+const SkillTree := preload("res://scripts/skill_tree.gd")
+const Arena := preload("res://scripts/arena.gd")
 ## Every effect the fights show as an icon, and what it means. First those on the
 ## boss, then those on the player.
 const BOSS_EFFECTS := {
@@ -49,6 +51,13 @@ var effects_button: Button
 var effects_back_button: Button
 ## One line per effect, by icon.
 var effect_labels := {}
+var stats_page: Control
+var stats_button: Button
+var stats_back_button: Button
+## One block of lines per column of the stats page.
+var stat_labels: Array[Label] = []
+## The tree whose stats are shown. Set by the game.
+var current_tree := func() -> SkillTree: return SkillTree.new()
 ## One line per action.
 var binding_labels := {}
 var resume_button: Button
@@ -67,17 +76,19 @@ func _init() -> void:
 	panel.visible = false
 	add_child(panel)
 	main_page = _add_page()
-	resume_button = _add_button(main_page, "Resume", Rect2(330, 100, 300, 60))
+	resume_button = _add_button(main_page, "Resume", Rect2(330, 80, 300, 56))
 	resume_button.pressed.connect(close)
-	give_up_button = _add_button(main_page, "Give up", Rect2(330, 170, 300, 60))
+	give_up_button = _add_button(main_page, "Give up", Rect2(330, 144, 300, 56))
 	give_up_button.pressed.connect(func() -> void:
 		close()
 		give_up_requested.emit())
-	keys_button = _add_button(main_page, "Key bindings", Rect2(330, 240, 300, 60))
+	keys_button = _add_button(main_page, "Key bindings", Rect2(330, 208, 300, 56))
 	keys_button.pressed.connect(show_keys)
-	effects_button = _add_button(main_page, "Effects", Rect2(330, 310, 300, 60))
+	effects_button = _add_button(main_page, "Effects", Rect2(330, 272, 300, 56))
 	effects_button.pressed.connect(show_effects)
-	reset_button = _add_button(main_page, RESET_TEXT, Rect2(330, 420, 300, 60))
+	stats_button = _add_button(main_page, "Stats", Rect2(330, 336, 300, 56))
+	stats_button.pressed.connect(show_stats)
+	reset_button = _add_button(main_page, RESET_TEXT, Rect2(330, 430, 300, 56))
 	reset_button.pressed.connect(_on_reset_pressed)
 
 	keys_page = _add_page()
@@ -100,6 +111,19 @@ func _init() -> void:
 	_add_effects("On you", PLAYER_EFFECTS, 500)
 	effects_back_button = _add_button(effects_page, "Back", Rect2(360, 478, 240, 50))
 	effects_back_button.pressed.connect(show_main)
+
+	stats_page = _add_page()
+	stats_page.visible = false
+	for i in 4:
+		var column := Label.new()
+		column.position = Vector2(20 + 236 * i, 66)
+		column.size = Vector2(224, 400)
+		column.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		column.add_theme_font_size_override("font_size", 14)
+		stats_page.add_child(column)
+		stat_labels.append(column)
+	stats_back_button = _add_button(stats_page, "Back", Rect2(360, 478, 240, 50))
+	stats_back_button.pressed.connect(show_main)
 
 	# Top right corner of the 960 wide screen.
 	open_button = _add_button(self, "", Rect2(908, 8, 44, 44))
@@ -140,6 +164,7 @@ func close() -> void:
 func show_main() -> void:
 	keys_page.visible = false
 	effects_page.visible = false
+	stats_page.visible = false
 	main_page.visible = true
 
 
@@ -153,6 +178,96 @@ func show_effects() -> void:
 	reset_button.text = RESET_TEXT
 	main_page.visible = false
 	effects_page.visible = true
+
+
+func show_stats() -> void:
+	reset_button.text = RESET_TEXT
+	main_page.visible = false
+	stats_page.visible = true
+	var columns := stat_columns(current_tree.call())
+	for i in stat_labels.size():
+		stat_labels[i].text = "\n".join(PackedStringArray(columns[i])) if i < columns.size() else ""
+
+
+## The stats page, a list of lines per column, the first of each being its title:
+## attack, then survival and movement, then each power in hand.
+static func stat_columns(tree: SkillTree) -> Array:
+	var stats := tree.stats()
+	var attack: Array = ["ATTACK", "Damage: %d" % stats.damage,
+		"Attack cooldown: %.2f s" % stats.cooldown, "Reach: %d" % stats.range,
+		"Critical chance: %d%%" % roundi(stats.crit_chance * 100),
+		"Critical damage: x%.1f" % stats.crit_multiplier,
+		"Combo: " + ("+%d%% per hit, up to %d" % [roundi(stats.combo_step * 100), stats.combo_max]
+			if stats.combo_step > 0.0 else "none"),
+		"Combo lasts: %.1f s" % stats.combo_window,
+		"Weak point: " + ("+%d%% for %.1f s" % [
+			roundi(stats.weak_stacks * Arena.VULNERABLE_STACK * 100), stats.weak_time]
+			if stats.weak_stacks > 0 else "none"),
+		"Perfect roll blast: " + (str(stats.perfect_damage) if stats.perfect_damage > 0 else "none"),
+		"Perfect roll window: %.2f s" % stats.perfect_window,
+		"", "Relics per damage: %d%%" % roundi(tree.relic_share() * 100),
+		"Relics per critical: +%d" % stats.crit_relics,
+		"Relics per combo: +%d" % stats.combo_relics]
+	var survival: Array = ["SURVIVAL", "Health: %d" % stats.health,
+		"Damage blocked: %d%%" % roundi(stats.armor * 100),
+		"Safe after a hit: %.1f s" % stats.grace, "Revives: %d" % stats.revives,
+		"Bandage: " + ("%d health every %d hits" % [stats.bandage_heal, stats.bandage_every]
+			if stats.bandage_every > 0 else "none"),
+		"Idol: " + ("%d%% chance to block %d%%" % [roundi(stats.ward_chance * 100),
+			roundi(stats.ward_block * 100)] if stats.ward_block > 0.0 else "none"),
+		"Last stand: " + ("under %d%% health,\n  x%.2f damage, -%d%% taken" % [
+			roundi(stats.stand_health * 100), stats.stand_damage, roundi(stats.stand_resist * 100)]
+			if stats.stand_health > 0.0 else "none"),
+		"Extra time: %d s" % stats.extra_time,
+		"", "MOVEMENT", "Speed: %d" % stats.speed]
+	if stats.dash:
+		survival.append_array(["Roll charges: %d" % stats.dash_charges,
+			"Roll cooldown: %.1f s" % stats.dash_cooldown,
+			"Roll damage: %d" % stats.dash_damage])
+	else:
+		survival.append("Roll: not learned")
+	var columns: Array = [attack, survival]
+	for core: String in stats.cores:
+		columns.append(_power_lines(core, stats))
+	if stats.cores.is_empty():
+		columns.append(["POWERS", "none yet"])
+	return columns
+
+
+## A power's numbers. Upgrades not bought are left out.
+static func _power_lines(core: String, stats: Dictionary) -> Array:
+	var lines: Array = []
+	var extras: Array = []
+	match core:
+		"ember":
+			lines = ["EMBER", "Burn: %d per second a stack" % stats.burn_dps,
+				"Most stacks: %d" % stats.max_stacks, "Burst: %d a stack" % stats.burst_damage,
+				"Burst cooldown: %d s" % stats.burst_cooldown,
+				"Fire trail: %d per second" % stats.trail_dps]
+			extras = [[stats.wildfire, "Full stacks burn +%d%%" % roundi(stats.wildfire * 100)],
+				[stats.cauterize, "Burst heals %d a stack" % stats.cauterize],
+				[stats.kindling, "Burst leaves %d stacks" % stats.kindling]]
+		"gale":
+			lines = ["GALE", "Gust cooldown: %d s" % stats.gust_cooldown,
+				"Wind shots: %d" % stats.wind_shots, "Stun: %.1f s" % stats.stun_time,
+				"Damage lost at range: %d%%" % roundi(stats.falloff * 100)]
+			extras = [[stats.multi, "Wind shots: +%d%% damage" % (25 * stats.multi)],
+				[stats.focus, "Focus: +%d%% damage" % (50 * stats.focus)],
+				[stats.exposed_stacks, "Stunned: +%d%% taken" % roundi(
+					stats.exposed_stacks * Arena.VULNERABLE_STACK * 100)],
+				[stats.storm_heal, "Stunned hits heal %d%%" % roundi(stats.storm_heal * 100)]]
+		"spirit":
+			lines = ["SPIRIT", "Summon charges: %d" % stats.spirit_uses,
+				"Recharge: %d s" % stats.spirit_cooldown, "Hits a decoy takes: %d" % stats.spirit_hp,
+				"Decoy damage: %d" % stats.spirit_damage,
+				"Strikes every %.2f s" % stats.spirit_interval]
+			extras = [[stats.kinship, "Your damage beside one: +%d%%" % roundi(stats.kinship * 100)],
+				[stats.siphon, "Heals %d%% of their damage" % roundi(stats.siphon * 100)],
+				[stats.gift_damage, "Dying blast: %d" % stats.gift_damage]]
+	for extra: Array in extras:
+		if extra[0] > 0:
+			lines.append(extra[1])
+	return lines
 
 
 ## One column of the effects page: each icon beside its meaning.

@@ -2,6 +2,7 @@ extends "res://tests/test_case.gd"
 
 const Game := preload("res://scripts/game.gd")
 const Menu := preload("res://scripts/menu.gd")
+const SkillTree := preload("res://scripts/skill_tree.gd")
 const SaveGame := preload("res://scripts/save_game.gd")
 const Arena := preload("res://scripts/arena.gd")
 
@@ -145,3 +146,36 @@ func test_the_effects_page_explains_every_effect_icon() -> void:
 	menu.effects_back_button.pressed.emit()
 	check(menu.main_page.visible and not menu.effects_page.visible, "back")
 	menu.free()
+
+
+func test_the_stats_page_shows_what_the_player_has_now() -> void:
+	var game := _game()
+	game.menu.open()
+	game.menu.stats_button.pressed.emit()
+	check(game.menu.stats_page.visible and not game.menu.main_page.visible, "shown")
+	check(game.menu.stat_labels[0].text.contains("Damage: 6"), "bare damage")
+	check(game.menu.stat_labels[1].text.contains("Health: 70"), "bare health")
+	check(game.menu.stat_labels[2].text.contains("none yet"), "no power")
+	game.menu.stats_back_button.pressed.emit()
+	check(game.menu.main_page.visible, "back")
+	game.skill_tree.levels = {"blade": 2, "vitality": 1, "greed": 1, "spirit_siphon": 1}
+	game.skill_tree.choose_core("spirit")
+	game.menu.stats_button.pressed.emit()
+	check(game.menu.stat_labels[0].text.contains("Damage: 26"), "upgraded")
+	check(game.menu.stat_labels[0].text.contains("Relics per damage: 125%"), "economy")
+	check(game.menu.stat_labels[1].text.contains("Health: 110"), "health")
+	check(game.menu.stat_labels[2].text.contains("Heals 20% of their damage"), "power")
+	_done(game)
+
+
+func test_every_power_has_its_lines() -> void:
+	var levels := {}
+	for id: String in SkillTree.SKILLS:
+		levels[id] = 1
+	for core: String in SkillTree.CORES:
+		var skills := SkillTree.new()
+		skills.levels = levels.duplicate()
+		skills.choose_core(core)
+		var columns := Menu.stat_columns(skills)
+		check_eq(columns.size(), 3, core)
+		check(columns[2].size() >= 8, "its numbers and upgrades")

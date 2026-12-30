@@ -34,6 +34,7 @@ func _ready() -> void:
 	var overlay := CanvasLayer.new()
 	add_child(overlay)
 	menu = Menu.new()
+	menu.current_tree = func() -> SkillTree: return skill_tree
 	menu.can_give_up = func() -> bool: return arena != null and not arena.is_over()
 	menu.go_back = func() -> bool:
 		if screen == null:
