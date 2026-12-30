@@ -136,3 +136,10 @@ func test_a_skill_bought_before_it_moved_stays_in_sight() -> void:
 	var skills := SkillTree.new()
 	skills.levels = {"momentum": 2}
 	check(skills.is_unlocked("momentum"), "still shown")
+
+
+func test_the_end_of_the_timer_is_called_instant_death() -> void:
+	var skills := SkillTree.new()
+	for id: String in ["hourglass", "sandglass"]:
+		var text := skills.description(id)
+		check(text.contains("instant death") and not text.contains("rage"), id)

@@ -50,6 +50,6 @@ zoom it.
 On a phone or tablet, hold the device sideways. Drag on the left half to move,
 and tap the Attack, Dash and Power buttons.
 
-The screen darkens as a boss's rage nears, and after 60 seconds (more with
+The screen darkens as instant death nears: after 60 seconds (more with
 upgrades) your health drains, faster and faster. Progress is saved in your
 browser.
