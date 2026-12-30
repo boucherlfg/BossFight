@@ -136,15 +136,6 @@ func _on_land(point: Vector2) -> Vector2:
 	return best if best.distance_to(point) <= other.distance_to(point) else other
 
 
-## The same air as the fight beyond.
-func sound_loops() -> Array[String]:
-	if drowned:
-		return ["amb_waves"]
-	if cave:
-		return ["amb_cave"]
-	return ["amb_wind" if forest else "amb_jungle"]
-
-
 func lore() -> String:
 	if has_core:
 		return CORE_LORE

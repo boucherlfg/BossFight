@@ -328,10 +328,6 @@ func _sever(head: SerpentHead) -> void:
 	Sound.play("serpent_tide")
 
 
-func ambience() -> String:
-	return "amb_waves"
-
-
 func sound_loops() -> Array[String]:
 	var list := super()
 	if not is_over() and heads.any(func(h: SerpentHead) -> bool:

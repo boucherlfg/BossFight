@@ -198,10 +198,6 @@ func _speed_scale() -> float:
 	return PUDDLE_SLOW if is_mired() else 1.0
 
 
-func ambience() -> String:
-	return "amb_cave"
-
-
 func is_mired() -> bool:
 	return _standing_in("ooze") or _standing_in("acid")
 

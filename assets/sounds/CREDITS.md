@@ -11,5 +11,4 @@ the originals. Every pack is CC0 (public domain), from OpenGameArt:
 - [512 sound effects (8-bit style)](https://opengameart.org/content/512-sound-effects-8-bit-style) by Juhani Junkala
 
 Synthesized by the script itself: the heartbeat, the footsteps on leaves, the
-fire, maelstrom, instant death and wind loops, the cave drips, and the mix of the
-jungle birds and the waves (from recordings in the OwlishMedia pack).
+fire, maelstrom and instant death loops.

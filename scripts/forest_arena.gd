@@ -77,10 +77,6 @@ var rest_time: float
 var _thorn_wait: float
 
 
-func ambience() -> String:
-	return "amb_wind"
-
-
 func _init() -> void:
 	boss_max_health = TREE_HEALTH
 	floor_number = 2

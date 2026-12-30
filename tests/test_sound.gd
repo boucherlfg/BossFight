@@ -37,9 +37,9 @@ func _asked_for() -> Array:
 	for moves: Array in SlimeArena.MOVES:
 		for kind: String in moves:
 			names.append("warn_" + kind)
-	# And every one written out: on a line that plays, or that names steps or a place.
+	# And every one written out: on a line that plays, or that names steps.
 	var quoted := RegEx.create_from_string("\"([a-z]+(?:_[a-z0-9]+)*)\"")
-	var named := RegEx.create_from_string("\"((?:step|amb)_[a-z]+)\"")
+	var named := RegEx.create_from_string("\"((?:step)_[a-z]+)\"")
 	var compared := RegEx.create_from_string("== \"[a-z_]+\"")
 	for file in DirAccess.get_files_at("res://scripts"):
 		if not file.ends_with(".gd"):
@@ -177,7 +177,7 @@ func test_a_heartbeat_quickens_until_time_is_up() -> void:
 	arena.stacks = 2
 	check("burn_loop" in arena.sound_loops(), "fire on the boss")
 	arena.end_fight(true)
-	check_eq(arena.sound_loops(), ["amb_jungle"] as Array[String], "only the place after")
+	check(arena.sound_loops().is_empty(), "nothing goes on after")
 	arena.free()
 
 
@@ -189,10 +189,13 @@ func test_loops_start_and_stop_and_the_menu_silences_them() -> void:
 	tree.root.add_child(game)
 	game.set_process(false)
 	game._process(0.05)
-	check_eq(game.sound.loops.keys(), game.camp.sound_loops(), "the camp's air")
+	check(game.sound.loops.is_empty(), "no birds, wind or waves at camp")
 	game.start_fight()
 	game._process(0.05)
-	check_eq(game.sound.loops.keys(), ["amb_cave"], "the cave's")
+	check(game.sound.loops.is_empty(), "nor in a fight")
+	game.arena.stacks = 1
+	game._process(0.05)
+	check_eq(game.sound.loops.keys(), ["burn_loop"], "only what happens in it")
 	game.menu.open()
 	game._process(0.05)
 	check(game.sound.loops.is_empty(), "quiet under the menu")

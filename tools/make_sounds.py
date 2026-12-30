@@ -178,7 +178,7 @@ def place(into, samples, at):
         into[index] += part
 
 
-def synthesized(found):
+def synthesized():
     rng = np.random.default_rng(7)
     made = {}
     # Two low thumps.
@@ -209,33 +209,6 @@ def synthesized(found):
     t = times(1.0)
     drone = np.sign(np.sin(2 * np.pi * np.where(t < 0.5, 220, 196) * t)) * 0.25
     made["instant_death"] = smooth(drone, 4)
-    # Wind through the trees. Loops: every swell has a whole number of turns.
-    t = times(8.0)
-    wind = smooth(rng.normal(0, 1, len(t)), 40)
-    wind *= 0.6 + 0.4 * np.sin(2 * np.pi * 2 * t / 8.0) * np.sin(2 * np.pi * 3 * t / 8.0)
-    made["amb_wind"] = wind * 0.5 / np.abs(wind).max()
-    # Water dripping in the cave, with its echo. Loops.
-    cave = np.zeros(int(8.0 * RATE))
-    for at, pitch in ((0.6, 900), (2.3, 1250), (3.1, 780), (4.9, 1100), (6.4, 950), (7.2, 1400)):
-        t = times(0.12)
-        drip = np.sin(2 * np.pi * np.cumsum(pitch + 2500 * t) / RATE) * np.exp(-t * 45)
-        for echo in range(4):
-            place(cave, drip * 0.5 ** echo, at + 0.23 * echo)
-    made["amb_cave"] = cave * 0.6 / np.abs(cave).max()
-    # Birds in the jungle and waves round the dock, from the packs' recordings.
-    jungle = smooth(rng.normal(0, 0.03, int(9.0 * RATE)), 20)
-    for at, bird in ((0.5, "birdchirp"), (2.4, "birdchirp3"), (4.2, "birdchirp2"),
-                     (5.0, "birdchirp5"), (7.3, "birdchirp4")):
-        place(jungle, finish(decode(found[("owlish", bird)]), peak=0.5), at)
-    made["amb_jungle"] = jungle
-    waves = np.zeros(int(9.0 * RATE))
-    for at, wave_name in ((0.0, "oceanwave1"), (2.8, "oceanwave4"), (5.9, "oceanwave3")):
-        swell = finish(decode(found[("owlish", wave_name)]), longest=3.4, peak=0.6)
-        ramp = int(0.6 * RATE)
-        swell[:ramp] *= np.linspace(0, 1, ramp)
-        swell[-ramp:] *= np.linspace(1, 0, ramp)
-        place(waves, swell, at)
-    made["amb_waves"] = waves
     return made
 
 
@@ -247,7 +220,7 @@ def main():
     found = fetch(cache)
     for name, (pack, file, longest, speed) in FROM_PACKS.items():
         save(name, finish(decode(found[(pack, file)], speed), longest))
-    made = synthesized(found)
+    made = synthesized()
     for name, samples in made.items():
         save(name, samples)
     print(len(FROM_PACKS), "from packs,", len(made), "made")

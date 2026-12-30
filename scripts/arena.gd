@@ -381,19 +381,15 @@ func _beat(delta: float) -> void:
 		Sound.play("heartbeat")
 
 
-## What is heard without end here: the place itself, and what is going on in it.
+## What is heard without end just now, for what is going on in the fight.
 func sound_loops() -> Array[String]:
-	var list: Array[String] = [ambience()]
+	var list: Array[String] = []
 	if not is_over():
 		if stacks > 0:
 			list.append("burn_loop")
 		if is_raging():
 			list.append("instant_death")
 	return list
-
-
-func ambience() -> String:
-	return "amb_jungle"
 
 
 ## Adds burn stacks, and keeps them all alight for at least this long.

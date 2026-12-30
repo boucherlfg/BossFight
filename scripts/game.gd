@@ -77,8 +77,6 @@ func sound_loops() -> Array[String]:
 		return list
 	if arena != null:
 		list = arena.sound_loops()
-	elif camp != null:
-		list = camp.sound_loops()
 	return list
 
 
