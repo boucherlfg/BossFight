@@ -13,7 +13,7 @@ const Art := preload("res://scripts/art.gd")
 ## Every effect the fights show as an icon, and what it means. First those on the
 ## boss, then those on the player.
 const BOSS_EFFECTS := {
-	"resist": "Thick hide: it shrugs off part of every blow.",
+	"resist": "Thick hide: reduces damage taken by boss.",
 	"combo": "Combo: hits in a row. Each one adds damage.",
 	"weak": "Weak point: just after attacking, it takes more damage.",
 	"fury": "Fury: wounded or a head short, it grows fiercer.",
