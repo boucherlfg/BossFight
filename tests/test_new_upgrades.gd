@@ -139,3 +139,21 @@ func test_attunement_needs_a_power_and_quickens_them_all() -> void:
 	skills.levels["attunement"] = 5
 	for key: String in ["burst_cooldown", "gust_cooldown", "spirit_cooldown"]:
 		check(absf(skills.stats()[key] - plain[key] * 0.6) < 0.001, key + " two fifths sooner")
+
+
+func test_bleeding_builds_in_stacks_like_a_burn() -> void:
+	var arena := _arena({"bleed_damage": 1})
+	arena.stats.crit_chance = 1.0
+	_swing(arena)
+	check_eq(arena.bleed_stacks, 4, "four a critical")
+	check_eq(arena.boss_effects().filter(
+		func(e: Dictionary) -> bool: return e.icon == "bleed")[0].count, 4, "counted")
+	for i in 4:
+		_swing(arena)
+	check_eq(arena.bleed_stacks, 12, "three criticals' worth at most")
+	var before := arena.damage_dealt
+	_wait(arena, 1.0)
+	check_eq(arena.damage_dealt - before, 12, "1 a second a stack")
+	_wait(arena, 4.0)
+	check_eq(arena.bleed_stacks, 0, "dries up")
+	arena.free()

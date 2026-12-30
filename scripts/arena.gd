@@ -136,6 +136,9 @@ var numbers: Array[Dictionary] = []
 var knock := Vector2.ZERO
 var knock_left := 0.0
 var bleed_left := 0.0
+## Bleeding builds like a burn: each stack is 1 damage a second until it dries.
+var bleed_stacks := 0
+var _bleed_owed := 0.0
 var _bleed_wait := 0.0
 var wound_left := 0.0
 ## Stone shields in hand, and the time left before the next comes back.
@@ -188,6 +191,8 @@ func reset() -> void:
 	_critical = false
 	knock_left = 0.0
 	bleed_left = 0.0
+	bleed_stacks = 0
+	_bleed_owed = 0.0
 	_bleed_wait = 0.0
 	wound_left = 0.0
 	shields = stats.shields
@@ -341,8 +346,13 @@ func _update_bleed(delta: float) -> void:
 	_bleed_wait -= delta
 	if _bleed_wait <= 0.0:
 		_bleed_wait += BLEED_TICK
-		if not is_vanished():
-			_damage_boss(roundi(stats.bleed_dps * BLEED_TICK))
+		_bleed_owed += bleed_stacks * BLEED_TICK
+		var whole := floori(_bleed_owed)
+		_bleed_owed -= whole
+		if whole > 0 and not is_vanished():
+			_damage_boss(whole)
+	if bleed_left <= 0.0:
+		bleed_stacks = 0
 
 
 ## Only the forest and beyond have bosses that slip out of reach.
@@ -587,7 +597,8 @@ func _hit_boss(base: float) -> void:
 			_damage_boss(roundi(damage))
 			_add_effect("strike", boss_position, boss_position)
 	if critical:
-		if stats.bleed_dps > 0:
+		if stats.bleed_stacks > 0:
+			bleed_stacks = mini(bleed_stacks + stats.bleed_stacks, stats.bleed_max)
 			if bleed_left <= 0.0:
 				_bleed_wait = BLEED_TICK
 			bleed_left = stats.bleed_time
@@ -931,7 +942,8 @@ func boss_effects() -> Array[Dictionary]:
 	if is_furious():
 		list.append({"icon": "fury", "fraction": 1.0, "count": 0})
 	if bleed_left > 0.0:
-		list.append({"icon": "bleed", "fraction": bleed_left / stats.bleed_time, "count": 0})
+		list.append({"icon": "bleed", "fraction": bleed_left / stats.bleed_time,
+			"count": bleed_stacks})
 	return list
 
 

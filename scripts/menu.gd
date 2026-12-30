@@ -32,7 +32,7 @@ const BOSS_EFFECTS := {
 	"stun": "Stun: prevents any action for some time.",
 	"trail": "Fire trail: it burns in the flames your dash leaves.",
 	"taunt": "Distracted: the boss's attack is diverted from you.",
-	"bleed": "Bleed: damage over time from a critical hit.",
+	"bleed": "Bleed: stacks from critical hits, 1 damage a second each.",
 }
 const PLAYER_EFFECTS := {
 	"safe": "Untouchable: for a moment, nothing can hurt you.",
@@ -352,8 +352,8 @@ static func stat_columns(tree: SkillTree) -> Array:
 		"Combo lasts: %.1f s" % stats.combo_window,
 		"Double lash: " + ("%d%% for %d more" % [roundi(stats.double_chance * 100),
 			stats.extra_strikes] if stats.double_chance > 0.0 else "none"),
-		"Bleed: " + ("%d a second for %d s" % [stats.bleed_dps, stats.bleed_time]
-			if stats.bleed_dps > 0 else "none"),
+		"Bleed: " + ("+%d a critical, up to %d" % [stats.bleed_stacks, stats.bleed_max]
+			if stats.bleed_stacks > 0 else "none"),
 		"Open wound: " + ("+%d%% taken" % roundi(
 			stats.crit_stacks * Arena.VULNERABLE_STACK * 100) if stats.crit_stacks > 0 else "none"),
 		"Finisher: " + ("+%d%% under %d%%" % [roundi(stats.finisher_bonus * 100),
