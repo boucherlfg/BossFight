@@ -840,14 +840,6 @@ def icon_stand():
     return ability_icon(draw)
 
 
-def icon_perfect():
-    def draw(d):
-        d.polygon([(5, 0), (6, 4), (10, 5), (6, 6), (5, 10), (4, 6), (0, 5), (4, 4)],
-                  fill=(190, 240, 255, 255))
-        d.point([(5, 5), (2, 2), (8, 2), (2, 8), (8, 8)], fill=(255, 255, 255, 255))
-    return ability_icon(draw)
-
-
 def icon_possessed():
     def draw(d):
         d.ellipse([1, 1, 9, 9], fill=(150, 220, 110, 255), outline=INK)
@@ -1427,7 +1419,7 @@ SPRITES = {
     "serpent_body_gold": lambda: serpent_body("gold"),
     "vignette": vignette,
     "icon_fury": icon_fury, "icon_resist": icon_resist, "icon_safe": icon_safe, "icon_trail": icon_trail,
-    "icon_taunt": icon_taunt, "icon_stand": icon_stand, "icon_perfect": icon_perfect,
+    "icon_taunt": icon_taunt, "icon_stand": icon_stand,
     "icon_possessed": icon_possessed, "burst": burst,
     "icon_bleed": icon_bleed, "icon_shield": icon_shield, "icon_grudge": icon_grudge,
     "icon_patient": icon_patient, "icon_tailwind": icon_tailwind, "gust": gust, "summon": summon,

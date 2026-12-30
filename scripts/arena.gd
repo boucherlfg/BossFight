@@ -42,8 +42,7 @@ const CORE_DROP_TIME := 0.6
 const CORE_REACH := 30.0
 const DOOR_AT := Vector2(480, 93)
 const DOORWAY := Rect2(450, 60, 60, 36)
-## A perfect roll: the next hit is stronger, and an impact is left behind.
-const PERFECT_BOOST := 1.5
+## A perfect roll leaves an impact behind.
 const IMPACT_DELAY := 0.25
 const IMPACT_RADIUS := 150.0
 ## How long each animation lasts, in seconds.
@@ -107,7 +106,6 @@ var combo: int
 var combo_left: float
 var bandage_count: int
 var weak_left: float
-var boosted: bool
 ## {pos, left}, or empty: the impact a perfect roll leaves behind.
 var impact := {}
 var _roll_from: Vector2
@@ -214,7 +212,6 @@ func reset() -> void:
 	combo_left = 0.0
 	bandage_count = 0
 	weak_left = 0.0
-	boosted = false
 	impact = {}
 	_roll_from = Vector2.ZERO
 	_roll_age = 100.0
@@ -576,9 +573,6 @@ func _hit_boss(base: float) -> void:
 		_critical = true
 		var struck := boss_position + boss_position.direction_to(player_position) * boss_radius * 0.6
 		_add_effect("crit", struck, struck)
-	if boosted:
-		damage *= PERFECT_BOOST
-		boosted = false
 	combo = mini(combo + 1, stats.combo_max)
 	combo_left = stats.combo_window
 	# One relic at combo 1, two at combo 2 and so on, per level.
@@ -623,7 +617,6 @@ func _check_perfect_roll(covered_start: bool, covered_now: bool) -> void:
 			or _roll_age > stats.perfect_window:
 		return
 	_roll_rewarded = true
-	boosted = true
 	dash_charges = mini(dash_charges + 1, stats.dash_charges)
 	impact = {"pos": _roll_from, "left": IMPACT_DELAY}
 
@@ -949,8 +942,6 @@ func player_effects() -> Array[Dictionary]:
 		list.append({"icon": "combo", "fraction": combo_left / stats.combo_window, "count": combo})
 	if in_last_stand():
 		list.append({"icon": "stand", "fraction": 1.0, "count": 0})
-	if boosted:
-		list.append({"icon": "perfect", "fraction": 1.0, "count": 0})
 	if shields > 0:
 		list.append({"icon": "shield", "fraction": 1.0, "count": shields})
 	if grudge_left > 0.0:

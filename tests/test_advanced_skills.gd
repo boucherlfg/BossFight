@@ -169,20 +169,18 @@ func _roll_out_of_slam(arena: Arena, delay: float) -> void:
 func test_perfect_roll_leaves_an_impact_and_refunds_the_roll() -> void:
 	var arena := _arena({"dash": 1, "perfect_damage": 2})
 	_roll_out_of_slam(arena, 0.15)
-	check(arena.boosted, "next hit boosted")
 	check_eq(arena.dash_charges, 1, "charge back")
 	for i in 30:
 		arena.step(0.01, Vector2.ZERO, false)
-	check_eq(arena.damage_dealt, 50, "impact")
-	check_eq(_hit(arena), 9, "boosted hit")
-	check_eq(_hit(arena), 6, "only once")
+	check_eq(arena.damage_dealt, 120, "impact")
+	check_eq(_hit(arena), 6, "the next hit is no stronger")
 	arena.free()
 
 
 func test_rolling_too_early_is_not_perfect() -> void:
 	var arena := _arena({"dash": 1, "perfect_damage": 1})
 	_roll_out_of_slam(arena, 0.6)
-	check(not arena.boosted, "too early")
+	check(arena.impact.is_empty(), "too early")
 	check_eq(arena.dash_charges, 0, "no refund")
 	arena.free()
 

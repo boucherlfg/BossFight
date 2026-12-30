@@ -49,7 +49,6 @@ const ICONS := {
 	"trail": preload("res://assets/icon_trail.png"),
 	"taunt": preload("res://assets/icon_taunt.png"),
 	"stand": preload("res://assets/icon_stand.png"),
-	"perfect": preload("res://assets/icon_perfect.png"),
 	"possessed": preload("res://assets/icon_possessed.png"),
 	"slow": preload("res://assets/icon_slow.png"),
 	"bleed": preload("res://assets/icon_bleed.png"),

@@ -38,7 +38,6 @@ const PLAYER_EFFECTS := {
 	"safe": "Untouchable: for a moment, nothing can hurt you.",
 	"combo": "Combo: hits in a row.",
 	"stand": "Last Stand: at low health, you deal more and take less.",
-	"perfect": "Perfect Dash: your next hit deals 50% more.",
 	"wind": "Wind: after a gust, a few shots reach anywhere, weaker from afar.",
 	"possessed": "Possessed: your controls are reversed.",
 	"shield": "Stone Skin: each shield blocks one hit.",

@@ -153,11 +153,10 @@ func test_effects_on_the_boss_are_listed() -> void:
 func test_the_players_effects_are_listed() -> void:
 	var arena := _arena()
 	check(arena.player_effects().is_empty(), "nothing yet")
-	arena.boosted = true
 	arena.stats.stand_health = 0.5
 	arena.player_health.points = 10
 	check_eq(arena.player_effects().map(func(e: Dictionary) -> String: return e.icon),
-		["stand", "perfect"], "both")
+		["stand"], "listed")
 	arena.boss_health.points = arena.boss_health.max_points / 2
 	check_eq(arena.boss_effects()[-1].icon, "fury", "the boss is furious")
 	arena.free()

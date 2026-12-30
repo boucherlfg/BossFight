@@ -55,7 +55,7 @@ const SKILLS := {
 	"ward_chance": {"name": "Devotion", "text": "+10% ward chance", "max": 3, "requires": "ward_block"},
 	"hourglass": {"name": "Old Man's Hourglass", "text": "+10s before\ninstant death", "max": 5, "requires": "revive"},
 	"sandglass": {"name": "Endless Sands", "text": "+15s before\ninstant death", "max": 5, "requires": "hourglass"},
-	"perfect_damage": {"name": "Perfect Dash", "text": "+25 impact damage", "max": 3, "requires": "dash"},
+	"perfect_damage": {"name": "Perfect Dash", "text": "+60 impact damage", "max": 3, "requires": "dash"},
 	"perfect_window": {"name": "Keen Timing", "text": "+0.07s perfect window", "max": 3, "requires": "perfect_damage"},
 	"weak_damage": {"name": "Weak Point", "text": "+5 vulnerable after its attacks", "max": 3, "requires": "reach"},
 	"weak_time": {"name": "Patient Eye", "text": "+0.4s weak point", "max": 3, "requires": "weak_damage"},
@@ -262,8 +262,7 @@ func reward(damage_dealt: int, bonus: int = 0) -> int:
 ## Last Stand spell out their effects with the numbers as they stand.
 func description(id: String) -> String:
 	if id == "perfect_damage":
-		return "Last instant dodge: %d blast,\nnext hit +50%%, dash refunded" \
-			% (25 * maxi(level(id), 1))
+		return "Last instant dodge:\n%d blast, dash refunded" % (60 * maxi(level(id), 1))
 	if id == "bandage_hits":
 		var owned_hits := level(id)
 		var text := "Heal %d health\nevery %d whip hits" % [
@@ -334,7 +333,7 @@ func stats() -> Dictionary:
 		"ward_block": [0.0, 0.5, 0.75, 1.0][level("ward_block")],
 		"extra_time": 10.0 * level("hourglass") + 15.0 * level("sandglass"),
 		"grace": 0.3 * level("grace"),
-		"perfect_damage": 25 * level("perfect_damage"),
+		"perfect_damage": 60 * level("perfect_damage"),
 		"perfect_window": 0.2 + 0.07 * level("perfect_window"),
 		"weak_stacks": 5 * level("weak_damage"),
 		"weak_time": 0.8 + 0.4 * level("weak_time"),
