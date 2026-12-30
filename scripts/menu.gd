@@ -1,17 +1,21 @@
 extends Control
 ## The menu button and its panel: resume, give up, key bindings, the list of
-## effects, the player's stats, reset progression.
+## effects, the player's stats, save export and import, reset progression.
 
 signal opened
 signal closed
 signal give_up_requested
 signal reset_requested
+signal import_requested(tree: SkillTree)
 
 const KeyBindings := preload("res://scripts/key_bindings.gd")
 const ICON := preload("res://assets/menu.png")
 const Art := preload("res://scripts/art.gd")
 const SkillTree := preload("res://scripts/skill_tree.gd")
 const Arena := preload("res://scripts/arena.gd")
+const SaveGame := preload("res://scripts/save_game.gd")
+const IMPORT_TEXT := "Import"
+const CONFIRM_IMPORT_TEXT := "Replace your progress? Tap again"
 ## Every effect the fights show as an icon, and what it means. First those on the
 ## boss, then those on the player.
 const BOSS_EFFECTS := {
@@ -63,6 +67,14 @@ var stats_back_button: Button
 var stat_labels: Array[Label] = []
 ## The tree whose stats are shown. Set by the game.
 var current_tree := func() -> SkillTree: return SkillTree.new()
+var save_page: Control
+var save_button: Button
+var save_back_button: Button
+var export_button: Button
+var import_button: Button
+## Holds the exported code, or the one to import.
+var code_field: LineEdit
+var save_note: Label
 ## One line per action.
 var binding_labels := {}
 var resume_button: Button
@@ -81,18 +93,20 @@ func _init() -> void:
 	panel.visible = false
 	add_child(panel)
 	main_page = _add_page()
-	resume_button = _add_button(main_page, "Resume", Rect2(330, 80, 300, 56))
+	resume_button = _add_button(main_page, "Resume", Rect2(330, 72, 300, 50))
 	resume_button.pressed.connect(close)
-	give_up_button = _add_button(main_page, "Give up", Rect2(330, 144, 300, 56))
+	give_up_button = _add_button(main_page, "Give up", Rect2(330, 128, 300, 50))
 	give_up_button.pressed.connect(func() -> void:
 		close()
 		give_up_requested.emit())
-	keys_button = _add_button(main_page, "Key bindings", Rect2(330, 208, 300, 56))
+	keys_button = _add_button(main_page, "Key bindings", Rect2(330, 184, 300, 50))
 	keys_button.pressed.connect(show_keys)
-	effects_button = _add_button(main_page, "Effects", Rect2(330, 272, 300, 56))
+	effects_button = _add_button(main_page, "Effects", Rect2(330, 240, 300, 50))
 	effects_button.pressed.connect(show_effects)
-	stats_button = _add_button(main_page, "Stats", Rect2(330, 336, 300, 56))
+	stats_button = _add_button(main_page, "Stats", Rect2(330, 296, 300, 50))
 	stats_button.pressed.connect(show_stats)
+	save_button = _add_button(main_page, "Export / Import", Rect2(330, 352, 300, 50))
+	save_button.pressed.connect(show_save)
 	reset_button = _add_button(main_page, RESET_TEXT, Rect2(330, 430, 300, 56))
 	reset_button.pressed.connect(_on_reset_pressed)
 
@@ -130,6 +144,26 @@ func _init() -> void:
 		stat_labels.append(column)
 	stats_back_button = _add_button(stats_page, "Back", Rect2(360, 478, 240, 50))
 	stats_back_button.pressed.connect(show_main)
+
+	save_page = _add_page()
+	save_page.visible = false
+	export_button = _add_button(save_page, "Export: copy my save", Rect2(330, 110, 300, 54))
+	export_button.pressed.connect(_on_export_pressed)
+	code_field = LineEdit.new()
+	code_field.placeholder_text = "Paste a save code here"
+	code_field.position = Vector2(130, 196)
+	code_field.size = Vector2(700, 40)
+	code_field.text_changed.connect(func(_text: String) -> void: import_button.text = IMPORT_TEXT)
+	save_page.add_child(code_field)
+	import_button = _add_button(save_page, IMPORT_TEXT, Rect2(330, 262, 300, 54))
+	import_button.pressed.connect(_on_import_pressed)
+	save_note = Label.new()
+	save_note.position = Vector2(0, 340)
+	save_note.size = Vector2(960, 28)
+	save_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	save_page.add_child(save_note)
+	save_back_button = _add_button(save_page, "Back", Rect2(360, 455, 240, 54))
+	save_back_button.pressed.connect(show_main)
 
 	# Top right corner of the 960 wide screen.
 	open_button = _add_button(self, "", Rect2(908, 8, 44, 44))
@@ -171,6 +205,7 @@ func show_main() -> void:
 	keys_page.visible = false
 	effects_page.visible = false
 	stats_page.visible = false
+	save_page.visible = false
 	main_page.visible = true
 
 
@@ -193,6 +228,45 @@ func show_stats() -> void:
 	var columns := stat_columns(current_tree.call())
 	for i in stat_labels.size():
 		stat_labels[i].text = "\n".join(PackedStringArray(columns[i])) if i < columns.size() else ""
+
+
+func show_save() -> void:
+	reset_button.text = RESET_TEXT
+	main_page.visible = false
+	save_page.visible = true
+	code_field.text = ""
+	save_note.text = ""
+	import_button.text = IMPORT_TEXT
+
+
+func _on_export_pressed() -> void:
+	var code := SaveGame.export_code(current_tree.call())
+	code_field.text = code
+	code_field.select_all()
+	import_button.text = IMPORT_TEXT
+	DisplayServer.clipboard_set(code)
+	save_note.text = "Copied. Keep it somewhere safe."
+	# Browsers may refuse the clipboard: a prompt lets the code be copied by hand.
+	if OS.has_feature("web"):
+		JavaScriptBridge.eval("window.prompt('Copy your save code:', %s)" % JSON.stringify(code))
+
+
+## Takes two presses, like erasing, and only for a code that is a save.
+func _on_import_pressed() -> void:
+	# A browser's text box cannot always be pasted into: its own prompt can.
+	if code_field.text.strip_edges() == "" and OS.has_feature("web"):
+		var pasted: Variant = JavaScriptBridge.eval("window.prompt('Paste your save code:', '')")
+		code_field.text = pasted if pasted is String else ""
+	var tree := SaveGame.import_code(code_field.text)
+	if tree == null:
+		save_note.text = "That is not a save code."
+		import_button.text = IMPORT_TEXT
+	elif import_button.text == IMPORT_TEXT:
+		save_note.text = "Your current progress will be lost."
+		import_button.text = CONFIRM_IMPORT_TEXT
+	else:
+		close()
+		import_requested.emit(tree)
 
 
 ## The stats page, a list of lines per column, the first of each being its title:

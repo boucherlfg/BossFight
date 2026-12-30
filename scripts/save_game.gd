@@ -3,42 +3,75 @@ extends RefCounted
 
 const SkillTree := preload("res://scripts/skill_tree.gd")
 
+## What an exported save code starts with.
+const CODE_PREFIX := "BF1:"
+
 
 static func save_tree(tree: SkillTree, path: String) -> void:
 	var file := FileAccess.open(path, FileAccess.WRITE)
 	if file == null:
 		push_warning("Cannot write save: %s" % path)
 		return
-	file.store_string(JSON.stringify({"essence": tree.essence, "levels": tree.levels,
+	file.store_string(_to_json(tree))
+
+
+static func _to_json(tree: SkillTree) -> String:
+	return JSON.stringify({"essence": tree.essence, "levels": tree.levels,
 		"guardian_beaten": tree.guardian_beaten, "core": tree.core,
-		"mother_beaten": tree.mother_beaten, "second_core": tree.second_core}))
+		"mother_beaten": tree.mother_beaten, "second_core": tree.second_core})
+
+
+## The whole save as one line of text, to carry to another device.
+static func export_code(tree: SkillTree) -> String:
+	return CODE_PREFIX + Marshalls.utf8_to_base64(_to_json(tree))
+
+
+## The tree a save code holds, or null when it is not one.
+static func import_code(code: String) -> SkillTree:
+	# Codes pasted from a chat or a note may have picked up spaces and breaks.
+	var text := code.replace(" ", "").replace("\n", "").replace("\r", "").replace("\t", "")
+	if not text.begins_with(CODE_PREFIX):
+		return null
+	var body := text.substr(CODE_PREFIX.length())
+	var shape := RegEx.create_from_string("^[A-Za-z0-9+/]+={0,2}$")
+	if body.length() % 4 != 0 or shape.search(body) == null:
+		return null
+	var json := JSON.new()
+	if json.parse(Marshalls.base64_to_utf8(body)) != OK or not json.data is Dictionary \
+			or not json.data.get("essence") is float:
+		return null
+	return _from_data(json.data)
 
 
 ## A missing or damaged save gives a fresh tree.
 static func load_tree(path: String) -> SkillTree:
-	var tree := SkillTree.new()
 	if not FileAccess.file_exists(path):
-		return tree
+		return SkillTree.new()
 	var json := JSON.new()
 	if json.parse(FileAccess.get_file_as_string(path)) != OK or not json.data is Dictionary:
-		return tree
-	var essence: Variant = json.data.get("essence")
+		return SkillTree.new()
+	return _from_data(json.data)
+
+
+static func _from_data(data: Dictionary) -> SkillTree:
+	var tree := SkillTree.new()
+	var essence: Variant = data.get("essence")
 	if essence is float:
 		tree.essence = maxi(int(essence), 0)
-	var beaten: Variant = json.data.get("guardian_beaten")
+	var beaten: Variant = data.get("guardian_beaten")
 	tree.guardian_beaten = beaten is bool and beaten
-	var core: Variant = json.data.get("core")
-	var mother: Variant = json.data.get("mother_beaten")
+	var core: Variant = data.get("core")
+	var mother: Variant = data.get("mother_beaten")
 	tree.mother_beaten = mother is bool and mother
 	var chosen: bool = core is String and SkillTree.CORES.has(core)
 	if chosen:
 		tree.core = core
 		tree.guardian_beaten = true
-	var second: Variant = json.data.get("second_core")
+	var second: Variant = data.get("second_core")
 	if chosen and second is String and SkillTree.CORES.has(second) and second != core:
 		tree.second_core = second
 		tree.mother_beaten = true
-	var levels: Variant = json.data.get("levels")
+	var levels: Variant = data.get("levels")
 	if levels is Dictionary:
 		for id: String in SkillTree.SKILLS:
 			var value: Variant = levels.get(id)

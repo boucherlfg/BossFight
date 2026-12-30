@@ -87,7 +87,9 @@ func test_stone_skin_blocks_whole_blows_and_comes_back() -> void:
 	arena.hurt_player(10)
 	check(arena.player_health.points < arena.player_health.max_points, "none left")
 	_wait(arena, 8.0)
-	check_eq(arena.shields, 2, "back, one at a time")
+	check_eq(arena.shields, 1, "one back")
+	_wait(arena, 8.0)
+	check_eq(arena.shields, 2, "then the other")
 	arena.free()
 
 
@@ -133,8 +135,7 @@ func test_attunement_needs_a_power_and_quickens_them_all() -> void:
 	skills.choose_core("ember")
 	check(skills.is_available("attunement"), "offered")
 	check_eq(skills.cost("attunement"), 700, "priced as if further down")
-	var plain: float = skills.stats().burst_cooldown
-	skills.levels.attunement = 5
+	var plain := skills.stats()
+	skills.levels["attunement"] = 5
 	for key: String in ["burst_cooldown", "gust_cooldown", "spirit_cooldown"]:
-		check(skills.stats()[key] < plain * 2.01, key)
-	check(absf(skills.stats().burst_cooldown - plain * 0.6) < 0.001, "two fifths sooner")
+		check(absf(skills.stats()[key] - plain[key] * 0.6) < 0.001, key + " two fifths sooner")

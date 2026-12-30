@@ -179,3 +179,42 @@ func test_every_power_has_its_lines() -> void:
 		var columns := Menu.stat_columns(skills)
 		check_eq(columns.size(), 3, core)
 		check(columns[2].size() >= 8, "its numbers and upgrades")
+
+
+func test_a_save_can_be_exported_and_imported_back() -> void:
+	var game := _game()
+	game.skill_tree.essence = 4321
+	game.skill_tree.levels = {"blade": 3}
+	game.skill_tree.choose_core("gale")
+	game.menu.open()
+	game.menu.save_button.pressed.emit()
+	game.menu.export_button.pressed.emit()
+	var code: String = game.menu.code_field.text
+	check(code.begins_with(SaveGame.CODE_PREFIX), "a code")
+	game.reset_progression()
+	check_eq(game.skill_tree.essence, 0, "gone")
+	game.menu.open()
+	game.menu.save_button.pressed.emit()
+	game.menu.code_field.text = " " + code.substr(0, 20) + "\n" + code.substr(20) + " "
+	game.menu.import_button.pressed.emit()
+	check_eq(game.skill_tree.essence, 0, "asks first")
+	game.menu.import_button.pressed.emit()
+	check_eq([game.skill_tree.essence, game.skill_tree.level("blade"), game.skill_tree.core],
+		[4321, 3, "gale"], "restored")
+	check_eq(SaveGame.load_tree(PATH).essence, 4321, "and saved")
+	check(not game.menu.is_open(), "back in the game")
+	_done(game)
+
+
+func test_a_bad_save_code_changes_nothing() -> void:
+	var game := _game()
+	game.skill_tree.essence = 50
+	game.menu.open()
+	game.menu.save_button.pressed.emit()
+	for code: String in ["", "hello", "BF1:", "BF1:abc", "BF1:!!!!", "BF1:aGVsbG8="]:
+		check(SaveGame.import_code(code) == null, code)
+		game.menu.code_field.text = code
+		game.menu.import_button.pressed.emit()
+		game.menu.import_button.pressed.emit()
+	check_eq(game.skill_tree.essence, 50, "untouched")
+	_done(game)

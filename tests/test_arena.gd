@@ -18,6 +18,8 @@ func _maxed_stats() -> Dictionary:
 	for id: String in SkillTree.SKILLS:
 		skills.levels[id] = SkillTree.SKILLS[id].max
 	var stats := skills.stats()
+	# Stone skin has tests of its own.
+	stats.shields = 0
 	# No chance of blocking, so that damage can be checked exactly.
 	stats.ward_chance = 0.0
 	return stats

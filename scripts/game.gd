@@ -45,6 +45,7 @@ func _ready() -> void:
 	menu.closed.connect(_resume)
 	menu.give_up_requested.connect(func() -> void: arena.give_up())
 	menu.reset_requested.connect(reset_progression)
+	menu.import_requested.connect(import_progression)
 	overlay.add_child(menu)
 	fullscreen_button = FullscreenButton.new()
 	overlay.add_child(fullscreen_button)
@@ -149,6 +150,14 @@ func _show_death(damage_dealt: int, earned: int) -> void:
 func reset_progression() -> void:
 	DirAccess.remove_absolute(save_path)
 	skill_tree = SkillTree.new()
+	_returned = false
+	show_camp()
+
+
+## Carries on from another save, back at its camp.
+func import_progression(tree: SkillTree) -> void:
+	skill_tree = tree
+	_save()
 	_returned = false
 	show_camp()
 
