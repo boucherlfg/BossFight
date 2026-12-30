@@ -1,6 +1,6 @@
 extends "res://scripts/power_arena.gd"
 ## First floor: the Slime King in its cave. A slime that dies splits into three
-## smaller ones, three times over, and three of a kind can fuse back together.
+## smaller ones, three times over.
 ## For the whip and the powers, the arena's "boss" is whichever slime is being
 ## fought: _focus() points boss_position and boss_health at it.
 
@@ -36,20 +36,13 @@ const OOZE_SLOW := 0.6
 ## Only this many wind up at once, however many there are.
 const MAX_ATTACKERS := 4
 const SPLIT_WAIT := 1.0
-const MERGE_EVERY := 12.0
-const MERGE_TIME := 2.5
 const KING_AT := Vector2(700, 290)
 
-## {id, size, pos, health, cool, move, attack, merging, ooze}. An attack is
+## {id, size, pos, health, cool, move, attack, ooze}. An attack is
 ## {kind, left, to, spots} or empty.
 var slimes: Array[Dictionary] = []
 ## Acid and ooze on the floor: {kind, pos, radius, left}.
 var puddles: Array[Dictionary] = []
-## The ids of the slimes fusing, where, and how long they have left to get there.
-var merging: Array[int] = []
-var merge_at := Vector2.ZERO
-var merge_left := 0.0
-var merge_wait := 0.0
 var _next_id := 0
 var _acid_wait := 0.0
 
@@ -62,8 +55,6 @@ func reset() -> void:
 	super()
 	slimes.clear()
 	puddles.clear()
-	merging.clear()
-	merge_wait = MERGE_EVERY
 	_acid_wait = 0.0
 	_spawn(0, KING_AT, PAUSE[0])
 	_focus(slimes[0])
@@ -72,7 +63,6 @@ func reset() -> void:
 func _clear_boss_things() -> void:
 	super()
 	puddles.clear()
-	merging.clear()
 	for slime in slimes:
 		slime.attack = {}
 
@@ -83,7 +73,7 @@ func _spawn(size: int, at: Vector2, cool: float) -> Dictionary:
 	# Bound by number: a slime bound to its own health would never be freed.
 	health.died.connect(_split.bind(_next_id))
 	var slime := {"id": _next_id, "size": size, "pos": _clamp_to_arena(at, RADIUS[size]),
-		"health": health, "cool": cool, "move": 0, "attack": {}, "merging": false, "ooze": 0.0}
+		"health": health, "cool": cool, "move": 0, "attack": {}, "ooze": 0.0}
 	slimes.append(slime)
 	return slime
 
@@ -101,8 +91,6 @@ func _split(id: int) -> void:
 	if slime.is_empty():
 		return
 	slimes.erase(slime)
-	if merging.has(id):
-		_break_merge()
 	_add_effect("slam", slime.pos, slime.pos)
 	var size: int = slime.size
 	if size < HEALTH.size() - 1:
@@ -223,12 +211,11 @@ func _update_boss(delta: float) -> void:
 	if stun_time > 0.0:
 		stun_time -= delta
 		return
-	_update_merge(delta)
 	for slime in slimes.duplicate():
 		if is_over():
 			return
 		# A parting blast may have burst it while this loop was running.
-		if not slimes.has(slime) or slime.merging:
+		if not slimes.has(slime):
 			continue
 		if not slime.attack.is_empty():
 			slime.attack.left -= delta
@@ -359,65 +346,6 @@ func _update_puddles(delta: float) -> void:
 		hurt_player(ACID_DAMAGE)
 
 
-## Now and then three of a kind draw together, and unless one is killed on the
-## way they fuse into the size above.
-func _update_merge(delta: float) -> void:
-	if merging.is_empty():
-		merge_wait -= delta
-		if merge_wait <= 0.0:
-			merge_wait = MERGE_EVERY
-			_start_merge()
-		return
-	merge_left -= delta
-	for id in merging:
-		var slime := _find(id)
-		slime.pos = slime.pos.move_toward(merge_at,
-			slime.pos.distance_to(merge_at) * minf(delta / maxf(merge_left + delta, delta), 1.0))
-	if merge_left <= 0.0:
-		_fuse()
-
-
-func _start_merge() -> void:
-	# The smallest first: they are the most numerous.
-	for size: int in [3, 2, 1]:
-		var kin := slimes.filter(func(s: Dictionary) -> bool: return s.size == size)
-		if kin.size() < 3:
-			continue
-		var first: Vector2 = kin[0].pos
-		kin.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-			return a.pos.distance_to(first) < b.pos.distance_to(first))
-		merge_at = Vector2.ZERO
-		for slime: Dictionary in kin.slice(0, 3):
-			slime.merging = true
-			slime.attack = {}
-			merging.append(slime.id)
-			merge_at += slime.pos / 3.0
-		merge_left = MERGE_TIME
-		return
-
-
-func _break_merge() -> void:
-	for id in merging:
-		var slime := _find(id)
-		if not slime.is_empty():
-			slime.merging = false
-	merging.clear()
-
-
-func _fuse() -> void:
-	var size := 0
-	var points := 0
-	for id in merging:
-		var slime := _find(id)
-		size = slime.size - 1
-		points += slime.health.points
-		slimes.erase(slime)
-	merging.clear()
-	var whole := _spawn(size, merge_at, PAUSE[size])
-	whole.health.points = mini(points, HEALTH[size])
-	_add_effect("slam", merge_at, merge_at)
-
-
 func _draw_boss_bar() -> void:
 	_draw_bar(BOSS_BAR, swarm_left(), Color(0.45, 0.85, 0.35))
 
@@ -472,8 +400,6 @@ func _draw_slime(slime: Dictionary, flash: bool) -> void:
 			lift = sin(leap * PI * 0.75) * 130.0
 		else:
 			squash = done
-	if slime.merging:
-		draw_circle(at, RADIUS[slime.size] * 1.7, Color(0.8, 1.0, 0.6, 0.25))
 	var tint := Color(1.7, 1.7, 1.7) if flash else Color.WHITE
 	Art.slime(self, at, RADIUS[slime.size], lift, squash, anim_time + slime.id * 0.37, tint,
 		slime.size == 0)

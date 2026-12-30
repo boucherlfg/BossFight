@@ -19,7 +19,6 @@ func _arena(stats: Dictionary = {}) -> SlimeArena:
 	# Far from the king, who attacks only when a test says so.
 	arena.player_position = Vector2(100, 450)
 	arena.slimes[0].cool = 1000.0
-	arena.merge_wait = 1000.0
 	return arena
 
 
@@ -181,32 +180,6 @@ func test_only_a_few_attack_at_once() -> void:
 	arena.player_position = Vector2(400, 290)
 	arena.step(0.01, Vector2.ZERO, false)
 	check_eq(arena.attackers(), SlimeArena.MAX_ATTACKERS, "the rest wait")
-	arena.free()
-
-
-func test_three_of_a_kind_fuse_back_together() -> void:
-	var arena := _arena()
-	_kill(arena.slimes[0])
-	_hold(arena)
-	arena.merge_wait = 0.0
-	arena.step(0.05, Vector2.ZERO, false)
-	check_eq(arena.merging.size(), 3, "drawing together")
-	_wait(arena, SlimeArena.MERGE_TIME + 0.1)
-	check_eq([arena.slimes.size(), arena.slimes[0].size], [1, 0], "a king again")
-	check_eq(arena.slimes[0].health.points, SlimeArena.HEALTH[0], "whole, but no more than that")
-	arena.free()
-
-
-func test_killing_one_breaks_a_merge() -> void:
-	var arena := _arena()
-	_kill(arena.slimes[0])
-	_hold(arena)
-	arena.merge_wait = 0.0
-	arena.step(0.05, Vector2.ZERO, false)
-	_kill(arena.slimes[0])
-	check(arena.merging.is_empty(), "broken up")
-	check(arena.slimes.all(func(s: Dictionary) -> bool: return not s.merging), "all let go")
-	check_eq(arena.slimes.size(), 5, "two large and three from the third")
 	arena.free()
 
 

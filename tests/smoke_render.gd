@@ -194,7 +194,7 @@ func _referee(arena: Arena) -> void:
 	arena.player_died.connect(arena.end_fight.bind(false))
 
 
-## Every attack of every size, a merge, the splits and the way out.
+## Every attack of every size, the splits and the way out.
 func _play_slime(frame: int) -> void:
 	if _slime == null:
 		_slime = SlimeArena.new()
@@ -215,11 +215,9 @@ func _play_slime(frame: int) -> void:
 		while not _slime.is_over():
 			_slime.slimes[0].health.damage(100000)
 	if not _slime.is_over():
-		if frame % 60 == 10:
-			_slime.merge_wait = 0.0
 		for i in _slime.slimes.size():
 			var slime: Dictionary = _slime.slimes[i]
-			if i < 3 and slime.attack.is_empty() and not slime.merging:
+			if i < 3 and slime.attack.is_empty():
 				var moves: Array = SlimeArena.MOVES[slime.size]
 				_slime.start_attack(slime, moves[(frame / 20) % moves.size()])
 	_slime.step(1.0 / 30.0, Vector2.ZERO, true)
