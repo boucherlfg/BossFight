@@ -327,6 +327,21 @@ static func bolt(canvas: CanvasItem, from: Vector2, to: Vector2, progress: float
 	canvas.draw_circle(from.lerp(to, flight), 4.0, Color.WHITE)
 
 
+## Brackets around whatever the whip can reach: gold and breathing when a swing
+## is ready, pale and still while it recharges.
+static func reach_marker(canvas: CanvasItem, at: Vector2, radius: float, ready: bool,
+		time: float) -> void:
+	var out := radius + 8.0 + (sin(time * 8.0) * 3.0 if ready else 0.0)
+	var color := Color(1.0, 0.85, 0.3) if ready else Color(1.0, 1.0, 1.0, 0.35)
+	var arm := maxf(radius * 0.4, 9.0)
+	for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+		var tip := at + corner * out
+		var points := PackedVector2Array(
+			[tip - Vector2(corner.x * arm, 0), tip, tip - Vector2(0, corner.y * arm)])
+		canvas.draw_polyline(points, Color(0, 0, 0, color.a * 0.7), 7.0)
+		canvas.draw_polyline(points, color, 3.0)
+
+
 ## The stone idol. raise lifts its fists (0 to 1) before it strikes.
 static func guardian(canvas: CanvasItem, at: Vector2, radius: float, raise: float,
 		enraged: bool, flash: float, time: float) -> void:

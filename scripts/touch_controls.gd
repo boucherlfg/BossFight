@@ -37,6 +37,8 @@ var action_label := "ATTACK"
 var action_shown := true
 ## How recharged the attack is, from 0 (just used) to 1 (ready).
 var ready_fraction := 1.0
+## Something is within reach of an attack.
+var in_range := false
 var _action_tapped := false
 var move_finger := -1
 var attack_finger := -1
@@ -162,6 +164,8 @@ func _draw() -> void:
 		_draw_fill(ready_fraction, ATTACK_CENTER, ATTACK_RADIUS,
 			Color(1.0, 0.5, 0.3, 0.7 if is_attacking() else 0.45))
 		draw_arc(ATTACK_CENTER, ATTACK_RADIUS, 0, TAU, 48, Color(1.0, 0.7, 0.5, 0.7), 3)
+		if in_range and action_label == "ATTACK":
+			draw_arc(ATTACK_CENTER, ATTACK_RADIUS + 7.0, 0, TAU, 48, Color(1.0, 0.85, 0.3), 6)
 		_draw_label(action_label, ATTACK_CENTER + Vector2(0, 6))
 	if dash_unlocked:
 		draw_circle(DASH_CENTER, DASH_RADIUS, Color(1, 1, 1, 0.08))

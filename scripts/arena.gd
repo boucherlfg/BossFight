@@ -450,6 +450,7 @@ func _walk_after_victory(delta: float, direction: Vector2, dashing: bool) -> voi
 ## Tells the on-screen buttons how recharged they are.
 func _update_touch() -> void:
 	touch.ready_fraction = 1.0 - clampf(attack_cooldown / stats.cooldown, 0.0, 1.0)
+	touch.in_range = not reach_target().is_empty()
 	touch.dash_ready = dash_charges > 0
 	touch.dash_count = dash_charges
 	# The fill follows the next charge, even while others are still in hand.
@@ -509,9 +510,17 @@ func _move_player(delta: float, direction: Vector2, dashing: bool) -> void:
 	stride = stride + delta * 16.0 if velocity != Vector2.ZERO else 0.0
 
 
-func _attack() -> void:
+## What a swing made now would hit, as {pos, radius}, or empty when nothing is in
+## reach. It does not wait for the cooldown.
+func reach_target() -> Dictionary:
 	var gap := player_position.distance_to(boss_position) - BOSS_RADIUS - PLAYER_RADIUS
-	if attack_cooldown > 0.0 or gap > stats.range:
+	if is_over() or gap > stats.range:
+		return {}
+	return {"pos": boss_position, "radius": BOSS_RADIUS}
+
+
+func _attack() -> void:
+	if attack_cooldown > 0.0 or reach_target().is_empty():
 		return
 	_hit_boss(stats.damage)
 	attack_cooldown = stats.cooldown
@@ -867,6 +876,9 @@ func player_effects() -> Array[Dictionary]:
 func _draw_hud() -> void:
 	# Under the bars and text, over everything else.
 	Art.vignette(self, vignette_color())
+	var reached := reach_target()
+	if not reached.is_empty():
+		Art.reach_marker(self, reached.pos, reached.radius, attack_cooldown == 0.0, anim_time)
 	_draw_numbers()
 	_draw_bar(Vector2(20, 24), player_health.ratio(), Color(0.45, 0.75, 0.3))
 	_draw_boss_bar()

@@ -318,6 +318,21 @@ func _power_ready(name: String) -> bool:
 	return false
 
 
+## In the dark only the lantern can be struck; a gust's shots reach anywhere.
+func reach_target() -> Dictionary:
+	if is_over():
+		return {}
+	if is_dark():
+		var reach: float = GALE_LANTERN_REACH if wind_shots > 0 \
+			else stats.range + PLAYER_RADIUS + 20.0
+		if player_position.distance_to(lantern.pos) <= reach:
+			return {"pos": lantern.pos, "radius": 20.0}
+	var gap := player_position.distance_to(boss_position) - boss_radius - PLAYER_RADIUS
+	if is_vanished() or (gap > stats.range and wind_shots == 0):
+		return {}
+	return {"pos": boss_position, "radius": boss_radius}
+
+
 func _attack() -> void:
 	if attack_cooldown > 0.0:
 		return

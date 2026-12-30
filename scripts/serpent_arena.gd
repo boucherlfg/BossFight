@@ -141,6 +141,18 @@ func _aim_spirit(from: Vector2) -> void:
 	_focus(nearest_head(from))
 
 
+## The closest head, if the whip or a shot would get to it.
+func reach_target() -> Dictionary:
+	var index := nearest_head(player_position)
+	if is_over() or index < 0:
+		return {}
+	var at: Vector2 = heads[index].pos
+	var gap := player_position.distance_to(at) - SerpentHead.RADIUS - PLAYER_RADIUS
+	if gap > stats.range and wind_shots == 0:
+		return {}
+	return {"pos": at, "radius": SerpentHead.RADIUS}
+
+
 func _attack() -> void:
 	_focus(nearest_head(player_position))
 	super()

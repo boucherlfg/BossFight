@@ -216,6 +216,7 @@ func _practise(delta: float, direction: Vector2, attacking: bool, rolling: bool)
 
 	touch.ready_fraction = practice.touch.ready_fraction
 	touch.dash_ready = practice.touch.dash_ready
+	touch.in_range = not practice.reach_target().is_empty()
 	touch.dash_count = practice.touch.dash_count
 	touch.dash_fraction = practice.touch.dash_fraction
 	touch.power_ready = practice.touch.power_ready
@@ -282,6 +283,10 @@ func _draw_practice() -> void:
 			Art.bolt(self, effect.from, effect.to, progress)
 		elif effect.kind in Practice.POWER_EFFECTS:
 			Art.power(self, effect.kind, effect.from, progress)
+	var reached := practice.reach_target()
+	if not reached.is_empty():
+		Art.reach_marker(self, reached.pos, reached.radius,
+			practice.attack_cooldown == 0.0, anim_time)
 	for number in numbers:
 		_draw_text(str(number.amount),
 			practice.dummy_at + Vector2(0, -40 - 40 * number.age / NUMBER_TIME),
