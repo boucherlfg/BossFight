@@ -180,14 +180,16 @@ func test_ember_burns_and_bursts() -> void:
 	arena.free()
 
 
-func test_gale_reaches_far_only_after_a_gust_which_stuns() -> void:
+func test_gale_reaches_far_only_after_a_gust_and_its_shots_stun() -> void:
 	var arena := _arena("gale")
 	arena.player_position = Vector2(60, 290)
 	arena.step(0.01, Vector2.ZERO, true)
 	check_eq(arena.damage_dealt, 0, "a plain whip is short")
 	arena.cast(Attack.SWEEP)
 	arena.use_power()
+	check_eq(arena.stun_time, 0.0, "the gust alone does not stun")
 	arena.step(0.001, Vector2.ZERO, true)
+	check(arena.stun_time > 0.0, "the shot does")
 	check(arena.damage_dealt > 0 and arena.damage_dealt < 6, "weaker from afar")
 	check_eq(arena.player_effects()[-1].icon, "wind", "shown on the player")
 	var left: float = arena.hazards[0].left
@@ -409,9 +411,11 @@ func test_exposed_and_eye_of_the_storm_work_during_a_stun() -> void:
 	check_eq(arena.player_health.points, 10, "no healing")
 	arena.use_power()
 	check_eq(arena.power_cooldown, 11.0, "quick squall")
+	arena.step(0.001, Vector2.ZERO, true)
 	check(arena.power_cooldown > arena.stun_time, "never stunned for good")
+	var dealt := arena.damage_dealt
 	arena._damage_boss(100)
-	check_eq(arena.damage_dealt, 260, "exposed")
+	check_eq(arena.damage_dealt - dealt, 160, "exposed")
 	check_eq(arena.player_health.points, 24, "9% of 160")
 	arena.free()
 
@@ -685,6 +689,7 @@ func test_burn_and_stun_show_on_the_boss() -> void:
 	ember.free()
 	var gale := _arena("gale")
 	gale.use_power()
+	gale.step(0.001, Vector2.ZERO, true)
 	check_eq(gale.boss_effects()[-1].icon, "stun", "stunned")
 	gale.free()
 

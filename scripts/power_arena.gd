@@ -115,7 +115,7 @@ func holds_bow() -> bool:
 	return wind_shots > 0
 
 
-## What a gust does to the floor itself, beyond stunning.
+## What a gust does to the floor itself as it blows.
 func _gust_blows() -> void:
 	pass
 
@@ -146,6 +146,9 @@ func _attack() -> void:
 	# Spent by the swing itself, however long it was saved.
 	wind_shots = maxi(wind_shots - 1, 0)
 	_hit_boss(damage)
+	# Each arrow stuns what it hits.
+	if windy:
+		stun_time = stats.stun_time
 	if has_power(stats, "ember"):
 		stacks = mini(stacks + 1, stats.max_stacks)
 		stack_time = STACK_TIME
@@ -283,7 +286,6 @@ func use_power(slot: int = 0) -> void:
 			_add_effect("burst", boss_position, boss_position)
 		"gale":
 			cooldowns[name] = stats.gust_cooldown
-			stun_time = stats.stun_time
 			wind_shots = stats.wind_shots
 			_gust_blows()
 			_add_effect("gust", player_position, player_position)

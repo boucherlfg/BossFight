@@ -60,7 +60,7 @@ const SKILLS := {
 	"weak_damage": {"name": "Weak Point", "text": "+5 vulnerable after its attacks", "max": 3, "requires": "reach"},
 	"weak_time": {"name": "Patient Eye", "text": "+0.4s weak point", "max": 3, "requires": "weak_damage"},
 	"ember": {"name": "Ember", "text": "hits burn, then burst", "max": 1, "requires": ""},
-	"gale": {"name": "Gale", "text": "gust stuns, whip reaches far", "max": 1, "requires": ""},
+	"gale": {"name": "Gale", "text": "a bow whose arrows stun", "max": 1, "requires": ""},
 	"spirit": {"name": "Spirit", "text": "a decoy that fights", "max": 1, "requires": ""},
 	"ember_burn": {"name": "Hotter Flame", "text": "+1 burn damage per stack", "max": 3, "requires": "ember", "core": "ember"},
 	"ember_trail": {"name": "Fire Trail", "text": "dashes leave fire", "max": 3, "requires": "ember", "core": "ember"},
