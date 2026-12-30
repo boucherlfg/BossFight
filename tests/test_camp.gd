@@ -179,3 +179,15 @@ func test_summons_are_spent_at_camp_as_in_a_fight() -> void:
 	check_eq(camp.practice.spirits.size(), 2, "two summons, two decoys")
 	check_eq(camp.practice.spirit_uses, 0, "both spent")
 	camp.free()
+
+
+func test_the_cave_camp_draws_a_wall_where_the_walking_stops() -> void:
+	var art: Image = preload("res://assets/cave_camp.png").get_image()
+	# The art is drawn at 3x.
+	var lip := int((Camp.BOUNDS.position.y + Camp.PLAYER_RADIUS) / 3.0)
+	var above := 0.0
+	var below := 0.0
+	for x in range(20, 180):
+		above += art.get_pixel(x, lip - 12).get_luminance()
+		below += art.get_pixel(x, lip + 12).get_luminance()
+	check(above < below * 0.85, "darker rock above than the floor below")

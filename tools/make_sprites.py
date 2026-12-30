@@ -1016,6 +1016,19 @@ def cave_camp():
     """A ledge outside the slime's lair: a tent, and the mouth it oozes from."""
     image = cave_floor(52)
     d = ImageDraw.Draw(image)
+    # The back wall of the cave. Its foot is where the camp stops being walkable.
+    rng = random.Random(77)
+    foot = [(x, rng.randint(73, 78)) for x in range(0, 321, 10)]
+    d.polygon([(0, 0), (320, 0)] + foot[::-1], fill=(27, 22, 35, 255))
+    for x in range(4, 320, 13):
+        top = rng.randint(14, 44)
+        d.polygon([(x, top), (x + 7, top + 6), (x + 5, 70), (x - 3, 68)],
+                  fill=rng.choice(((34, 28, 43, 255), (40, 33, 50, 255))))
+    for x in range(6, 320, 17):
+        d.polygon([(x - 4, 0), (x + 4, 0), (x, rng.randint(9, 22))], fill=(17, 14, 23, 255))
+    # A pale lip and the shade under it, so that the edge reads at a glance.
+    d.line(foot, fill=(104, 92, 120, 255), width=2)
+    d.line([(x, y + 3) for x, y in foot], fill=(20, 17, 27, 255), width=2)
     # A lopsided outcrop of broken rock, split by a jagged mouth.
     lit, edge = (92, 80, 106, 255), (16, 13, 22, 255)
     d.polygon([(206, 83), (210, 62), (218, 58), (215, 45), (227, 38), (232, 24), (241, 29),
