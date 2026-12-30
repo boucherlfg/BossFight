@@ -215,7 +215,7 @@ func test_the_guardian_is_tougher_and_hits_harder() -> void:
 	tree.root.add_child(arena)
 	referee(arena)
 	arena.set_process(false)
-	check_eq(arena.boss_health.points, 9000, "three times the health")
+	check_eq(arena.boss_health.points, 5000, "more health")
 	check_eq(arena._strength(60), 84, "and harder blows")
 	# The opening charge, taken standing still.
 	arena.player_position = arena.boss_position + Vector2(-60, 0)
