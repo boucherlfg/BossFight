@@ -3,6 +3,7 @@ extends Node
 ## be heard; the node the game adds turns that into audio. With no node, as in
 ## most tests, the call is only noted.
 
+const Haptics := preload("res://scripts/haptics.gd")
 const FOLDER := "res://assets/sounds/"
 const SETTINGS_PATH := "user://settings.cfg"
 const VOICES := 12
@@ -42,6 +43,7 @@ static func play(sound: String) -> void:
 	heard.append(sound)
 	if heard.size() > 200:
 		heard.remove_at(0)
+	Haptics.on_sound(sound)
 	if is_instance_valid(current):
 		current._start(sound)
 
@@ -65,6 +67,7 @@ static func volume_text() -> String:
 func _enter_tree() -> void:
 	current = self
 	load_volume()
+	Haptics.load_setting(settings_path)
 
 
 func _exit_tree() -> void:
@@ -83,6 +86,8 @@ func set_volume(value: float) -> void:
 	volume = clampf(value, 0.0, 1.0)
 	_apply()
 	var file := ConfigFile.new()
+	# Other settings live in the same file.
+	file.load(settings_path)
 	file.set_value("sound", "volume", volume)
 	file.save(settings_path)
 

@@ -11,6 +11,7 @@ signal import_requested(tree: SkillTree)
 signal cheat_requested(cheat: String)
 
 const Sound := preload("res://scripts/sound.gd")
+const Haptics := preload("res://scripts/haptics.gd")
 const PadNav := preload("res://scripts/pad_nav.gd")
 const KeyBindings := preload("res://scripts/key_bindings.gd")
 const ICON := preload("res://assets/menu.png")
@@ -96,6 +97,7 @@ var resume_button: Button
 var give_up_button: Button
 var reset_button: Button
 var sound_button: Button
+var vibration_button: Button
 ## Frames the button a controller has picked.
 var cursor: Panel
 var picked := 0
@@ -130,8 +132,10 @@ func _init() -> void:
 	save_button.pressed.connect(show_save)
 	cheats_button = _add_button(main_page, "Cheats", Rect2(330, 344, 300, 42))
 	cheats_button.pressed.connect(show_cheats)
-	sound_button = _add_button(main_page, Sound.volume_text(), Rect2(330, 391, 300, 42))
+	sound_button = _add_button(main_page, Sound.volume_text(), Rect2(330, 391, 147, 42))
 	sound_button.pressed.connect(_on_sound_pressed)
+	vibration_button = _add_button(main_page, Haptics.text(), Rect2(483, 391, 147, 42))
+	vibration_button.pressed.connect(_on_vibration_pressed)
 	reset_button = _add_button(main_page, RESET_TEXT, Rect2(330, 450, 300, 46))
 	reset_button.pressed.connect(_on_reset_pressed)
 
@@ -241,6 +245,7 @@ func open() -> void:
 	give_up_button.visible = can_give_up.call()
 	reset_button.text = RESET_TEXT
 	sound_button.text = Sound.volume_text()
+	vibration_button.text = Haptics.text()
 	opened.emit()
 
 
@@ -604,6 +609,15 @@ func _on_sound_pressed() -> void:
 	else:
 		Sound.volume = value
 	sound_button.text = Sound.volume_text()
+
+
+func _on_vibration_pressed() -> void:
+	var path: String = Sound.current.settings_path if is_instance_valid(Sound.current) \
+		else Sound.SETTINGS_PATH
+	Haptics.set_enabled(not Haptics.enabled, path)
+	vibration_button.text = Haptics.text()
+	# A buzz to show what has just been turned on.
+	Haptics.on_sound("hurt")
 
 
 ## Erasing takes two presses.
