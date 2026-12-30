@@ -99,6 +99,8 @@ func test_the_chain_drags_you_in_and_the_blast_leaves_fire() -> void:
 	_finish_act(arena)
 	check_eq(_lost(arena), DemonArena.CHAIN_DAMAGE + DemonArena.BLAST_DAMAGE, "caught in it")
 	check_eq(arena.zones.size(), 1, "the ground burns")
+	# Held still again, or it goes on to its next chain and lights new fires.
+	arena.rest = 1000.0
 	var before := arena.player_health.points
 	_wait(arena, 1.2)
 	check(before - arena.player_health.points >= DemonArena.ZONE_DAMAGE * 2, "and hurts")
