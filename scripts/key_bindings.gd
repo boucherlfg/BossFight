@@ -3,7 +3,7 @@ extends RefCounted
 
 const ACTIONS := {
 	"up": "Move up", "down": "Move down", "left": "Move left", "right": "Move right",
-	"attack": "Attack / Talk", "roll": "Roll", "power": "First power", "power2": "Second power", "give_up": "Give up",
+	"attack": "Attack / Talk", "roll": "Dash", "power": "First power", "power2": "Second power", "give_up": "Give up",
 	"menu": "Menu", "fullscreen": "Full screen",
 }
 const KEYS := {

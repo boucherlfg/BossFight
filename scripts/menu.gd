@@ -20,14 +20,14 @@ const BOSS_EFFECTS := {
 	"fury": "Fury: faster hit and more damage dealt.",
 	"burn": "Burn: damage over time.",
 	"stun": "Stun: prevents any action for some time.",
-	"trail": "Fire trail: it burns in the flames your roll leaves.",
+	"trail": "Fire trail: it burns in the flames your dash leaves.",
 	"taunt": "Distracted: the boss's attack is diverted from you.",
 }
 const PLAYER_EFFECTS := {
 	"safe": "Untouchable: for a moment, nothing can hurt you.",
 	"combo": "Combo: hits in a row.",
 	"stand": "Last Stand: at low health, you deal more and take less.",
-	"perfect": "Perfect Roll: your next hit deals 50% more.",
+	"perfect": "Perfect Dash: your next hit deals 50% more.",
 	"wind": "Wind: after a gust, a few shots reach anywhere, weaker from afar.",
 	"possessed": "Possessed: your controls are reversed.",
 }
@@ -203,8 +203,8 @@ static func stat_columns(tree: SkillTree) -> Array:
 		"Weak point: " + ("+%d%% for %.1f s" % [
 			roundi(stats.weak_stacks * Arena.VULNERABLE_STACK * 100), stats.weak_time]
 			if stats.weak_stacks > 0 else "none"),
-		"Perfect roll blast: " + (str(stats.perfect_damage) if stats.perfect_damage > 0 else "none"),
-		"Perfect roll window: %.2f s" % stats.perfect_window,
+		"Perfect dash blast: " + (str(stats.perfect_damage) if stats.perfect_damage > 0 else "none"),
+		"Perfect dash window: %.2f s" % stats.perfect_window,
 		"", "Relics per damage: %d%%" % roundi(tree.relic_share() * 100),
 		"Relics per critical: +%d" % stats.crit_relics,
 		"Relics per combo: +%d" % stats.combo_relics]
@@ -221,11 +221,11 @@ static func stat_columns(tree: SkillTree) -> Array:
 		"Extra time: %d s" % stats.extra_time,
 		"", "MOVEMENT", "Speed: %d" % stats.speed]
 	if stats.dash:
-		survival.append_array(["Roll charges: %d" % stats.dash_charges,
-			"Roll cooldown: %.1f s" % stats.dash_cooldown,
-			"Roll damage: %d" % stats.dash_damage])
+		survival.append_array(["Dash charges: %d" % stats.dash_charges,
+			"Dash cooldown: %.1f s" % stats.dash_cooldown,
+			"Dash damage: %d" % stats.dash_damage])
 	else:
-		survival.append("Roll: not learned")
+		survival.append("Dash: not learned")
 	var columns: Array = [attack, survival]
 	for core: String in stats.cores:
 		columns.append(_power_lines(core, stats))

@@ -20,10 +20,10 @@ const SKILLS := {
 	"armor": {"name": "Leather Jacket", "text": "-10% damage taken", "max": 3, "requires": "vitality"},
 	"revive": {"name": "Lucky Idol", "text": "survive death once", "max": 1, "requires": "grace"},
 	"speed": {"name": "Trail Boots", "text": "+10% move speed", "max": 3, "requires": ""},
-	"dash": {"name": "Dodge Roll", "text": "dodge through hits", "max": 1, "requires": "speed"},
-	"dash_cooldown": {"name": "Second Breath", "text": "roll cooldown -30%", "max": 3, "requires": "dash"},
-	"dash_charges": {"name": "Tumbler", "text": "+1 roll charge", "max": 2, "requires": "dash_cooldown"},
-	"dash_damage": {"name": "Battering Roll", "text": "+8 damage rolling into it", "max": 3, "requires": "dash_charges"},
+	"dash": {"name": "Dodge Dash", "text": "dodge through hits", "max": 1, "requires": "speed"},
+	"dash_cooldown": {"name": "Second Breath", "text": "dash cooldown -30%", "max": 3, "requires": "dash"},
+	"dash_charges": {"name": "Tumbler", "text": "+1 dash charge", "max": 2, "requires": "dash_cooldown"},
+	"dash_damage": {"name": "Battering Dash", "text": "+8 damage dashing into it", "max": 3, "requires": "dash_charges"},
 	"crit_chance": {"name": "Lucky Strike", "text": "+5% critical chance", "max": 3, "requires": "blade"},
 	"crit_power": {"name": "Critical Crack", "text": "critical x2, then +0.5", "max": 6, "requires": "crit_chance"},
 	"combo_power": {"name": "Combo", "text": "+4% damage per combo", "max": 5, "requires": "haste"},
@@ -39,7 +39,7 @@ const SKILLS := {
 	"ward_chance": {"name": "Devotion", "text": "+10% ward chance", "max": 3, "requires": "ward_block"},
 	"hourglass": {"name": "Old Man's Hourglass", "text": "+10s before rage", "max": 5, "requires": "revive"},
 	"sandglass": {"name": "Endless Sands", "text": "+15s before rage", "max": 5, "requires": "hourglass"},
-	"perfect_damage": {"name": "Perfect Roll", "text": "+25 impact damage", "max": 3, "requires": "dash"},
+	"perfect_damage": {"name": "Perfect Dash", "text": "+25 impact damage", "max": 3, "requires": "dash"},
 	"perfect_window": {"name": "Keen Timing", "text": "+0.07s perfect window", "max": 3, "requires": "perfect_damage"},
 	"weak_damage": {"name": "Weak Point", "text": "+5 vulnerable after its attacks", "max": 3, "requires": "reach"},
 	"weak_time": {"name": "Patient Eye", "text": "+0.4s weak point", "max": 3, "requires": "weak_damage"},
@@ -47,7 +47,7 @@ const SKILLS := {
 	"gale": {"name": "Gale", "text": "gust stuns, whip reaches far", "max": 1, "requires": ""},
 	"spirit": {"name": "Spirit", "text": "a decoy that fights", "max": 1, "requires": ""},
 	"ember_burn": {"name": "Hotter Flame", "text": "+1 burn damage per stack", "max": 3, "requires": "ember", "core": "ember"},
-	"ember_trail": {"name": "Fire Trail", "text": "rolls leave fire", "max": 3, "requires": "ember", "core": "ember"},
+	"ember_trail": {"name": "Fire Trail", "text": "dashes leave fire", "max": 3, "requires": "ember", "core": "ember"},
 	"ember_burst": {"name": "Inferno", "text": "+8 burst per stack", "max": 3, "requires": "ember", "core": "ember"},
 	"ember_quick": {"name": "Quick Fuse", "text": "burst cooldown -2s", "max": 3, "requires": "ember", "core": "ember"},
 	"spirit_quick": {"name": "Quick Calling", "text": "summon recharge -4s", "max": 3, "requires": "spirit", "core": "spirit"},
@@ -192,7 +192,7 @@ func relic_share() -> float:
 ## Last Stand spell out their effects with the numbers as they stand.
 func description(id: String) -> String:
 	if id == "perfect_damage":
-		return "Last instant dodge: %d blast,\nnext hit +50%%, roll refunded" \
+		return "Last instant dodge: %d blast,\nnext hit +50%%, dash refunded" \
 			% (25 * maxi(level(id), 1))
 	if id == "bandage_hits":
 		var owned_hits := level(id)

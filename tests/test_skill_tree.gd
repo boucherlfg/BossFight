@@ -102,7 +102,7 @@ func test_last_stand_says_what_it_does() -> void:
 func test_perfect_roll_says_what_it_does() -> void:
 	var skills := SkillTree.new()
 	check_eq(skills.description("perfect_damage"),
-		"Last instant dodge: 25 blast,\nnext hit +50%, roll refunded", "before buying")
+		"Last instant dodge: 25 blast,\nnext hit +50%, dash refunded", "before buying")
 	skills.levels = {"perfect_damage": 3}
 	check(skills.description("perfect_damage").contains("75 blast"), "upgraded")
 
@@ -116,3 +116,10 @@ func test_bandage_says_what_it_does() -> void:
 		"Heal 6 health\nevery 10 whip hits (next 8)", "with upgrades")
 	skills.levels.bandage_hits = 3
 	check_eq(skills.description("bandage_hits"), "Heal 6 health\nevery 8 whip hits", "maxed")
+
+
+func test_the_dash_is_never_called_a_roll() -> void:
+	var skills := SkillTree.new()
+	for id: String in SkillTree.SKILLS:
+		var shown: String = SkillTree.SKILLS[id].name + " " + skills.description(id)
+		check(not shown.to_lower().contains("roll"), id)

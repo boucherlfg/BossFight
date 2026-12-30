@@ -168,7 +168,7 @@ func _draw() -> void:
 		_draw_fill(dash_fraction, DASH_CENTER, DASH_RADIUS,
 			Color(1, 1, 1, 0.3 if dash_ready else 0.15))
 		draw_arc(DASH_CENTER, DASH_RADIUS, 0, TAU, 48, Color(1, 1, 1, 0.6 if dash_ready else 0.2), 3)
-		var label := "ROLL" if dash_count < 2 else "ROLL %d" % dash_count
+		var label := "DASH" if dash_count < 2 else "DASH %d" % dash_count
 		_draw_label(label, DASH_CENTER + Vector2(0, 6))
 	if power_label != "":
 		_draw_power(POWER_CENTER, power_label, power_fraction, power_ready)
