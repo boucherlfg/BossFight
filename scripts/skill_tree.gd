@@ -102,6 +102,8 @@ var essence := 0
 var guardian_beaten := false
 ## The second guardian drops a second core.
 var mother_beaten := false
+## Cores handed out by the cheat, on top of the guardians'.
+var bonus_cores := 0
 ## The unlocked powers, empty until a core is spent. The choices are permanent.
 var core := ""
 var second_core := ""
@@ -142,7 +144,38 @@ func chosen() -> Array[String]:
 
 ## Cores in hand: each guardian drops one, and a power uses one up.
 func cores() -> int:
-	return int(guardian_beaten) + int(mother_beaten) - chosen().size()
+	var held := int(guardian_beaten) + int(mother_beaten) + bonus_cores - chosen().size()
+	# There are only two powers to fill.
+	return clampi(held, 0, 2 - chosen().size())
+
+
+## Which floor is being fought: 0, 1 or 2.
+func stage() -> int:
+	return 2 if mother_beaten else int(guardian_beaten)
+
+
+## Cheat: moves a floor on, or back. Going back past a core takes away the power
+## it paid for, and returns the relics spent on it.
+func change_stage(by: int) -> void:
+	var to := clampi(stage() + by, 0, 2)
+	guardian_beaten = to >= 1
+	mother_beaten = to >= 2
+	while chosen().size() > int(guardian_beaten) + int(mother_beaten) + bonus_cores:
+		_give_up_last_power()
+
+
+func _give_up_last_power() -> void:
+	var lost := second_core if second_core != "" else core
+	for id: String in SKILLS:
+		if SKILLS[id].get("core", "") == lost:
+			for bought in level(id):
+				essence += roundi(DEPTH_PRICES[depth(id)] * pow(LEVEL_GROWTH, bought))
+			levels.erase(id)
+	levels.erase(lost)
+	if second_core != "":
+		second_core = ""
+	else:
+		core = ""
 
 
 func is_unlocked(id: String) -> bool:
@@ -168,8 +201,10 @@ func choose_core(choice: String) -> bool:
 		return false
 	if core == "":
 		core = choice
-		guardian_beaten = true
-	elif second_core == "" and mother_beaten:
+		# A cheat's core does not move the story on.
+		if bonus_cores == 0:
+			guardian_beaten = true
+	elif second_core == "" and (mother_beaten or bonus_cores > 0):
 		second_core = choice
 	else:
 		return false

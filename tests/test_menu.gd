@@ -218,3 +218,48 @@ func test_a_bad_save_code_changes_nothing() -> void:
 		game.menu.import_button.pressed.emit()
 	check_eq(game.skill_tree.essence, 50, "untouched")
 	_done(game)
+
+
+func test_cheats_give_relics_and_cores_without_moving_on() -> void:
+	var game := _game()
+	game.menu.open()
+	game.menu.cheats_button.pressed.emit()
+	game.menu.cheat_buttons.relics.pressed.emit()
+	game.menu.cheat_buttons.relics.pressed.emit()
+	check_eq(game.skill_tree.essence, 2 * Menu.CHEAT_RELICS, "relics")
+	game.menu.cheat_buttons.core.pressed.emit()
+	check_eq(game.skill_tree.cores(), 1, "a core")
+	check(game.skill_tree.choose_core("gale"), "spent")
+	check_eq(game.skill_tree.stage(), 0, "still the first floor")
+	for i in 3:
+		game.menu.cheat_buttons.core.pressed.emit()
+	check_eq(game.skill_tree.cores(), 1, "only two powers to fill")
+	SaveGame.save_tree(game.skill_tree, PATH)
+	var loaded := SaveGame.load_tree(PATH)
+	check_eq([loaded.stage(), loaded.core, loaded.cores()], [0, "gale", 1], "kept")
+	_done(game)
+
+
+func test_cheats_change_stage_both_ways() -> void:
+	var game := _game()
+	for stage: int in [1, 2, 2]:
+		game.menu.open()
+		game.menu.cheat_buttons.next.pressed.emit()
+		check_eq(game.skill_tree.stage(), stage, "forward")
+		game.menu.close()
+	check(game.camp.drowned, "at the third camp")
+	game.skill_tree.choose_core("ember")
+	game.skill_tree.choose_core("spirit")
+	game.skill_tree.essence = 100000
+	check(game.skill_tree.buy("spirit_hp"), "bought")
+	game.menu.open()
+	game.menu.cheat_buttons.previous.pressed.emit()
+	check_eq([game.skill_tree.stage(), game.skill_tree.core, game.skill_tree.second_core],
+		[1, "ember", ""], "the second power goes back")
+	check_eq([game.skill_tree.essence, game.skill_tree.level("spirit_hp")], [100000, 0],
+		"with its relics")
+	game.menu.open()
+	game.menu.cheat_buttons.previous.pressed.emit()
+	check_eq([game.skill_tree.stage(), game.skill_tree.core], [0, ""], "to the start")
+	check(not game.camp.forest and not game.camp.drowned, "at the first camp")
+	_done(game)

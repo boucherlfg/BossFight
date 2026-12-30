@@ -47,6 +47,7 @@ func _ready() -> void:
 	menu.give_up_requested.connect(func() -> void: arena.give_up())
 	menu.reset_requested.connect(reset_progression)
 	menu.import_requested.connect(import_progression)
+	menu.cheat_requested.connect(cheat)
 	overlay.add_child(menu)
 	fullscreen_button = FullscreenButton.new()
 	overlay.add_child(fullscreen_button)
@@ -164,6 +165,30 @@ func reset_progression() -> void:
 	skill_tree = SkillTree.new()
 	_returned = false
 	show_camp()
+
+
+## Hands out relics or cores where the player is; a change of stage goes to that
+## stage's camp.
+func cheat(what: String) -> void:
+	match what:
+		"relics":
+			skill_tree.essence += Menu.CHEAT_RELICS
+		"core":
+			skill_tree.bonus_cores = mini(skill_tree.bonus_cores + 1, 2)
+		"next", "previous":
+			var before := skill_tree.stage()
+			skill_tree.change_stage(1 if what == "next" else -1)
+			if skill_tree.stage() != before:
+				_save()
+				menu.close()
+				_returned = false
+				show_camp()
+			return
+	_save()
+	if screen != null:
+		screen.refresh()
+	elif camp != null:
+		camp.has_core = skill_tree.cores() > 0
 
 
 ## Carries on from another save, back at its camp.

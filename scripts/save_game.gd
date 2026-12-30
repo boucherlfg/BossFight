@@ -18,7 +18,8 @@ static func save_tree(tree: SkillTree, path: String) -> void:
 static func _to_json(tree: SkillTree) -> String:
 	return JSON.stringify({"essence": tree.essence, "levels": tree.levels,
 		"guardian_beaten": tree.guardian_beaten, "core": tree.core,
-		"mother_beaten": tree.mother_beaten, "second_core": tree.second_core})
+		"mother_beaten": tree.mother_beaten, "second_core": tree.second_core,
+		"bonus_cores": tree.bonus_cores})
 
 
 ## The whole save as one line of text, to carry to another device.
@@ -63,14 +64,17 @@ static func _from_data(data: Dictionary) -> SkillTree:
 	var core: Variant = data.get("core")
 	var mother: Variant = data.get("mother_beaten")
 	tree.mother_beaten = mother is bool and mother
+	var bonus: Variant = data.get("bonus_cores")
+	if bonus is float:
+		tree.bonus_cores = clampi(int(bonus), 0, 2)
 	var chosen: bool = core is String and SkillTree.CORES.has(core)
 	if chosen:
 		tree.core = core
-		tree.guardian_beaten = true
+		tree.guardian_beaten = tree.guardian_beaten or tree.bonus_cores == 0
 	var second: Variant = data.get("second_core")
 	if chosen and second is String and SkillTree.CORES.has(second) and second != core:
 		tree.second_core = second
-		tree.mother_beaten = true
+		tree.mother_beaten = tree.mother_beaten or tree.bonus_cores == 0
 	var levels: Variant = data.get("levels")
 	if levels is Dictionary:
 		for id: String in SkillTree.SKILLS:

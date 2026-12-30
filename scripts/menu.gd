@@ -1,12 +1,14 @@
 extends Control
 ## The menu button and its panel: resume, give up, key bindings, the list of
-## effects, the player's stats, save export and import, reset progression.
+## effects, the player's stats, save export and import, cheats, reset progression.
 
 signal opened
 signal closed
 signal give_up_requested
 signal reset_requested
 signal import_requested(tree: SkillTree)
+## "relics", "core", "next" or "previous".
+signal cheat_requested(cheat: String)
 
 const KeyBindings := preload("res://scripts/key_bindings.gd")
 const ICON := preload("res://assets/menu.png")
@@ -14,6 +16,9 @@ const Art := preload("res://scripts/art.gd")
 const SkillTree := preload("res://scripts/skill_tree.gd")
 const Arena := preload("res://scripts/arena.gd")
 const SaveGame := preload("res://scripts/save_game.gd")
+const CHEAT_RELICS := 100000
+const CHEATS := {"relics": "+100000 relics", "core": "+1 core",
+	"next": "Next stage", "previous": "Previous stage"}
 const IMPORT_TEXT := "Import"
 const CONFIRM_IMPORT_TEXT := "Replace your progress? Tap again"
 ## Every effect the fights show as an icon, and what it means. First those on the
@@ -75,6 +80,11 @@ var import_button: Button
 ## Holds the exported code, or the one to import.
 var code_field: LineEdit
 var save_note: Label
+var cheats_page: Control
+var cheats_button: Button
+var cheats_back_button: Button
+var cheat_buttons := {}
+var cheat_note: Label
 ## One line per action.
 var binding_labels := {}
 var resume_button: Button
@@ -93,21 +103,23 @@ func _init() -> void:
 	panel.visible = false
 	add_child(panel)
 	main_page = _add_page()
-	resume_button = _add_button(main_page, "Resume", Rect2(330, 72, 300, 50))
+	resume_button = _add_button(main_page, "Resume", Rect2(330, 66, 300, 46))
 	resume_button.pressed.connect(close)
-	give_up_button = _add_button(main_page, "Give up", Rect2(330, 128, 300, 50))
+	give_up_button = _add_button(main_page, "Give up", Rect2(330, 118, 300, 46))
 	give_up_button.pressed.connect(func() -> void:
 		close()
 		give_up_requested.emit())
-	keys_button = _add_button(main_page, "Key bindings", Rect2(330, 184, 300, 50))
+	keys_button = _add_button(main_page, "Key bindings", Rect2(330, 170, 300, 46))
 	keys_button.pressed.connect(show_keys)
-	effects_button = _add_button(main_page, "Effects", Rect2(330, 240, 300, 50))
+	effects_button = _add_button(main_page, "Effects", Rect2(330, 222, 300, 46))
 	effects_button.pressed.connect(show_effects)
-	stats_button = _add_button(main_page, "Stats", Rect2(330, 296, 300, 50))
+	stats_button = _add_button(main_page, "Stats", Rect2(330, 274, 300, 46))
 	stats_button.pressed.connect(show_stats)
-	save_button = _add_button(main_page, "Export / Import", Rect2(330, 352, 300, 50))
+	save_button = _add_button(main_page, "Export / Import", Rect2(330, 326, 300, 46))
 	save_button.pressed.connect(show_save)
-	reset_button = _add_button(main_page, RESET_TEXT, Rect2(330, 430, 300, 56))
+	cheats_button = _add_button(main_page, "Cheats", Rect2(330, 378, 300, 46))
+	cheats_button.pressed.connect(show_cheats)
+	reset_button = _add_button(main_page, RESET_TEXT, Rect2(330, 444, 300, 50))
 	reset_button.pressed.connect(_on_reset_pressed)
 
 	keys_page = _add_page()
@@ -165,6 +177,21 @@ func _init() -> void:
 	save_back_button = _add_button(save_page, "Back", Rect2(360, 455, 240, 54))
 	save_back_button.pressed.connect(show_main)
 
+	cheats_page = _add_page()
+	cheats_page.visible = false
+	var cheats: Array = CHEATS.keys()
+	for i in cheats.size():
+		var button := _add_button(cheats_page, CHEATS[cheats[i]], Rect2(330, 100 + 68 * i, 300, 54))
+		button.pressed.connect(_on_cheat_pressed.bind(cheats[i]))
+		cheat_buttons[cheats[i]] = button
+	cheat_note = Label.new()
+	cheat_note.position = Vector2(0, 390)
+	cheat_note.size = Vector2(960, 28)
+	cheat_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	cheats_page.add_child(cheat_note)
+	cheats_back_button = _add_button(cheats_page, "Back", Rect2(360, 455, 240, 54))
+	cheats_back_button.pressed.connect(show_main)
+
 	# Top right corner of the 960 wide screen.
 	open_button = _add_button(self, "", Rect2(908, 8, 44, 44))
 	open_button.icon = ICON
@@ -206,6 +233,7 @@ func show_main() -> void:
 	effects_page.visible = false
 	stats_page.visible = false
 	save_page.visible = false
+	cheats_page.visible = false
 	main_page.visible = true
 
 
@@ -267,6 +295,24 @@ func _on_import_pressed() -> void:
 	else:
 		close()
 		import_requested.emit(tree)
+
+
+func show_cheats() -> void:
+	reset_button.text = RESET_TEXT
+	main_page.visible = false
+	cheats_page.visible = true
+	_note_cheats()
+
+
+func _on_cheat_pressed(cheat: String) -> void:
+	cheat_requested.emit(cheat)
+	_note_cheats()
+
+
+func _note_cheats() -> void:
+	var tree: SkillTree = current_tree.call()
+	cheat_note.text = "Stage %d of 3    Relics: %d    Cores: %d" % [
+		tree.stage() + 1, tree.essence, tree.cores()]
 
 
 ## The stats page, a list of lines per column, the first of each being its title:
