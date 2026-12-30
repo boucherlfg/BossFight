@@ -112,7 +112,7 @@ func test_damage_numbers_float_over_the_boss() -> void:
 	arena.free()
 
 
-func test_the_golems_charge_throws_the_player_aside() -> void:
+func test_the_golems_charge_carries_the_player_along() -> void:
 	var arena := _arena()
 	arena.boss_position = Vector2(200, 270)
 	arena.player_position = Vector2(450, 290)
@@ -126,8 +126,8 @@ func test_the_golems_charge_throws_the_player_aside() -> void:
 	check(hurt < arena.player_health.max_points, "damaged")
 	for i in 6:
 		arena.step(0.05, Vector2.ZERO, false)
-	check(arena.player_position.y > 390.0, "thrown out of its way")
-	check(absf(arena.player_position.x - 450.0) < 5.0, "sideways")
+	check(arena.player_position.x > 550.0, "carried the way the charge went")
+	check(absf(arena.player_position.y - 290.0) < 5.0, "not sideways")
 	arena.free()
 
 

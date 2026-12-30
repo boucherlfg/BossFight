@@ -51,7 +51,7 @@ const IMPACT_RADIUS := 150.0
 ## How long each animation lasts, in seconds.
 ## Each stack of vulnerability adds this share to the damage the boss takes.
 const VULNERABLE_STACK := 0.05
-## The guardian's charge throws the player aside.
+## The guardian's charge carries the player off the way it was going.
 const CHARGE_KNOCK_SPEED := 750.0
 const CHARGE_KNOCK_TIME := 0.18
 ## Bleeding and the wound a critical opens.
@@ -674,7 +674,7 @@ func _update_boss(delta: float) -> void:
 		var before := player_health.points
 		hurt_player(_strength(BossBrain.DAMAGE[landed]))
 		if landed == BossBrain.Attack.CHARGE and player_health.points < before:
-			knock_back(_out_of_the_way(boss_brain.origin, boss_brain.target) * CHARGE_KNOCK_SPEED,
+			knock_back(boss_brain.origin.direction_to(boss_brain.target) * CHARGE_KNOCK_SPEED,
 				CHARGE_KNOCK_TIME)
 	_after_strike()
 	if boss_brain.repeats_left == 0:
@@ -711,18 +711,6 @@ func _draw_under() -> void:
 ## Whoever fights beside the player.
 func _draw_allies() -> void:
 	pass
-
-
-## Sideways off a charge's path, to the player's side of it; from its very
-## middle, towards the roomier side.
-func _out_of_the_way(from: Vector2, to: Vector2) -> Vector2:
-	var side := from.direction_to(to).orthogonal()
-	if side == Vector2.ZERO:
-		side = Vector2.RIGHT
-	var lean := side.dot(player_position - from)
-	if absf(lean) < 1.0:
-		lean = side.dot(BOUNDS.get_center() - player_position)
-	return -side if lean < 0.0 else side
 
 
 func _read_direction() -> Vector2:
