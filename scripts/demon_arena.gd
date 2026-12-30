@@ -73,9 +73,9 @@ const DART_WINDUP := 0.65
 const DART_SPEED := 420.0
 const DART_DAMAGE := 14
 
-const WARNINGS := {Act.CHAIN: "warn_chain", Act.BLAST: "warn_blast", Act.DIVE: "warn_dive",
+const ACT_WARNINGS := {Act.CHAIN: "warn_chain", Act.BLAST: "warn_blast", Act.DIVE: "warn_dive",
 	Act.CLEAVE: "warn_cleave", Act.ERUPTION: "warn_eruption", Act.GATHER: "warn_gather"}
-const STRIKES := {Act.CHAIN: "demon_chain", Act.BLAST: "demon_blast", Act.DIVE: "demon_dive",
+const ACT_STRIKES := {Act.CHAIN: "demon_chain", Act.BLAST: "demon_blast", Act.DIVE: "demon_dive",
 	Act.CLEAVE: "demon_cleave", Act.ERUPTION: "demon_eruption"}
 
 var act := Act.NONE
@@ -349,7 +349,7 @@ func begin(next: Act) -> void:
 		_:
 			span = WINDUP[act] / _haste()
 	left = span
-	Sound.play(WARNINGS[act])
+	Sound.play(ACT_WARNINGS[act])
 
 
 ## Whether the act in hand would strike a body at this point.
@@ -387,7 +387,7 @@ func _land() -> void:
 	if act == Act.GATHER:
 		_collapse()
 		return
-	Sound.play(STRIKES[act])
+	Sound.play(ACT_STRIKES[act])
 	var done := act
 	if done == Act.DIVE:
 		boss_position = _clamp_to_arena(aim, boss_radius)

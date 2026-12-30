@@ -35,7 +35,7 @@ func _asked_for() -> Array:
 	names.append_array(Arena.WARNINGS.values() + Arena.STRIKES.values())
 	names.append_array(ForestArena.CAST_SOUNDS.values() + ForestArena.STRIKE_SOUNDS.values())
 	names.append_array(SerpentHead.WARNINGS.values() + SerpentHead.STRIKES.values())
-	names.append_array(DemonArena.WARNINGS.values() + DemonArena.STRIKES.values())
+	names.append_array(DemonArena.ACT_WARNINGS.values() + DemonArena.ACT_STRIKES.values())
 	for moves: Array in SlimeArena.MOVES:
 		for kind: String in moves:
 			names.append("warn_" + kind)
@@ -67,7 +67,7 @@ func test_every_sound_asked_for_exists() -> void:
 func test_every_boss_attack_has_a_warning_of_its_own() -> void:
 	var names: Array = Arena.WARNINGS.values() + SerpentHead.WARNINGS.values() \
 		+ ForestArena.CAST_SOUNDS.values() + ["warn_dash", "warn_flop", "warn_spit",
-		"warn_roll", "warn_lunge", "ghost_darkness", "warn_imp"] + DemonArena.WARNINGS.values()
+		"warn_roll", "warn_lunge", "ghost_darkness", "warn_imp"] + DemonArena.ACT_WARNINGS.values()
 	var seen := {}
 	for sound: String in names:
 		var data := Sound.stream(sound).data
