@@ -94,6 +94,24 @@ func test_the_players_effects_sit_right_of_the_cooldowns() -> void:
 	arena.free()
 
 
+func test_damage_numbers_float_over_the_boss() -> void:
+	var arena := _arena()
+	arena.stats.crit_chance = 0.0
+	arena.player_position = arena.boss_position + Vector2(-60, 0)
+	arena.step(0.01, Vector2.ZERO, true)
+	check_eq(arena.numbers.size(), 1, "shown")
+	check_eq(arena.numbers[0].amount, arena.damage_dealt, "what was dealt")
+	check(not arena.numbers[0].crit, "plain")
+	arena.stats.crit_chance = 1.0
+	arena.attack_cooldown = 0.0
+	arena.step(0.01, Vector2.ZERO, true)
+	check(arena.numbers[-1].crit, "critical marked")
+	for i in 20:
+		arena.step(0.05, Vector2.ZERO, false)
+	check(arena.numbers.is_empty(), "they fade")
+	arena.free()
+
+
 func test_effects_on_the_boss_are_listed() -> void:
 	var arena := _arena()
 	check(arena.boss_effects().is_empty(), "nothing yet")

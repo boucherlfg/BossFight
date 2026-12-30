@@ -51,6 +51,8 @@ const IMPACT_RADIUS := 150.0
 ## How long each animation lasts, in seconds.
 ## Each stack of vulnerability adds this share to the damage the boss takes.
 const VULNERABLE_STACK := 0.05
+## How long a damage number floats.
+const NUMBER_TIME := 0.8
 ## How far, in pixels, the view jolts when the player is hurt.
 const SHAKE := 6.0
 
@@ -120,6 +122,10 @@ var dash_time: float
 var safe_time: float
 ## Running animations: {kind, age, from, to}. They never affect the rules.
 var effects: Array[Dictionary] = []
+## Damage numbers over the boss: {amount, age, crit, pos}.
+var numbers: Array[Dictionary] = []
+## The blow being dealt is a critical one.
+var _critical := false
 var anim_time: float
 var facing := 1.0
 var stride: float
@@ -157,6 +163,8 @@ func reset() -> void:
 	_dash_has_hit = false
 	dash_time = 0.0
 	safe_time = 0.0
+	numbers.clear()
+	_critical = false
 	touch.ready_fraction = 1.0
 	touch.dash_fraction = 1.0
 	touch.power_fraction = 1.0
@@ -431,6 +439,7 @@ func _hit_boss(base: float) -> void:
 		damage *= stats.crit_multiplier
 		bonus_relics += stats.crit_relics
 		crits += 1
+		_critical = true
 		var struck := boss_position + boss_position.direction_to(player_position) * boss_radius * 0.6
 		_add_effect("crit", struck, struck)
 	if boosted:
@@ -487,7 +496,12 @@ func _damage_boss(amount: int) -> void:
 	if resistance > 0.0 and amount > 0:
 		amount = maxi(roundi(amount * (1.0 - resistance)), 1)
 	# Counted first: the killing blow is paid for as soon as it lands.
-	damage_dealt += mini(amount, boss_health.points)
+	var dealt := mini(amount, boss_health.points)
+	damage_dealt += dealt
+	if dealt > 0:
+		numbers.append({"amount": dealt, "age": 0.0, "crit": _critical,
+			"pos": boss_position + Vector2(0, -boss_radius - 30.0)})
+	_critical = false
 	boss_health.damage(amount)
 
 
@@ -558,6 +572,9 @@ func _animate(delta: float) -> void:
 		effect.age += delta
 	effects = effects.filter(
 		func(effect: Dictionary) -> bool: return effect.age < EFFECT_TIME[effect.kind])
+	for number in numbers:
+		number.age += delta
+	numbers = numbers.filter(func(n: Dictionary) -> bool: return n.age < NUMBER_TIME)
 
 
 ## Animation progress from 0 to 1, or -1 when none of this kind is running.
@@ -626,6 +643,7 @@ func _draw_aftermath() -> void:
 	else:
 		Art.core(self, core_position + Vector2(0, sin(anim_time * 4.0) * 6.0))
 	_draw_player()
+	_draw_numbers()
 	_draw_bar(Vector2(20, 24), player_health.ratio(), Color(0.45, 0.75, 0.3))
 
 
@@ -698,6 +716,7 @@ func player_effects() -> Array[Dictionary]:
 func _draw_hud() -> void:
 	# Under the bars and text, over everything else.
 	Art.vignette(self, vignette_color())
+	_draw_numbers()
 	_draw_bar(Vector2(20, 24), player_health.ratio(), Color(0.45, 0.75, 0.3))
 	_draw_boss_bar()
 	Art.abilities(self, touch.abilities(), ABILITIES_AT)
@@ -714,6 +733,20 @@ func _draw_hud() -> void:
 	# A death has a screen of its own.
 	if _won:
 		_draw_text("YOU WIN!", 270, 40)
+
+
+## Each rises from where its blow landed; criticals are bigger and golden.
+func _draw_numbers() -> void:
+	for number in numbers:
+		var rise: float = 40.0 * number.age / NUMBER_TIME
+		var at: Vector2 = number.pos + Vector2(-60.0, -rise)
+		at.y = maxf(at.y, 110.0)
+		var size := 28 if number.crit else 20
+		var color := Color(1.0, 0.85, 0.3) if number.crit else Color.WHITE
+		draw_string_outline(ThemeDB.fallback_font, at, str(number.amount),
+			HORIZONTAL_ALIGNMENT_CENTER, 120, size, 6, Color.BLACK)
+		draw_string(ThemeDB.fallback_font, at, str(number.amount),
+			HORIZONTAL_ALIGNMENT_CENTER, 120, size, color)
 
 
 ## Just right of the last cooldown icon.
