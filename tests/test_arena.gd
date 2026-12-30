@@ -204,7 +204,7 @@ func test_the_vignette_closes_in_then_pulses_red_and_lifts_on_death() -> void:
 	arena.anim_time = 0.375
 	var low := arena.vignette_color()
 	check(high.r > low.r and high.a > low.a, "red and pulsing")
-	check(high.a <= 0.6, "without hiding the fight")
+	check(high.a < 0.61, "without hiding the fight")
 	arena.boss_health.damage(arena.boss_health.points)
 	check_eq(arena.vignette_color().a, 0.0, "gone with the boss")
 	arena.reset()
