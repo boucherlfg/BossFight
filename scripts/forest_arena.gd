@@ -15,7 +15,7 @@ const TREE_RADIUS := 48.0
 const GHOST_RADIUS := 30.0
 const GHOST_SPEED := 70.0
 const PAUSE := 1.0
-## Each grab lands before the next lantern shows where she goes.
+## Each grab lands before the next zone shows where she goes.
 const GRABS := 3
 const THORN_RADIUS := 30.0
 const THORN_DAMAGE := 15
@@ -739,5 +739,4 @@ func _draw_hazards() -> void:
 			color = Color(1.0, 0.8, 0.2, 0.3)
 		elif hazard.kind == ForestBrain.Attack.GRAB:
 			color = Color(0.7, 0.4, 1.0, 0.35)
-			Art.lantern(self, hazard.pos)
 		draw_circle(hazard.pos, hazard.radius, color)
