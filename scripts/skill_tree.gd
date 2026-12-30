@@ -31,7 +31,7 @@ const SKILLS := {
 	"attunement": {"name": "Attunement", "text": "powers recharge\n8% faster", "max": 5, "requires": "", "needs_power": true, "depth": 2},
 	"appraiser": {"name": "Appraiser", "text": "+5 {relic} per hit", "max": 5, "requires": "razor"},
 	"crit_relics": {"name": "Lucky Find", "text": "+3 {relic} per critical", "max": 5, "requires": "crit_power"},
-	"combo_relics": {"name": "Combo Bounty", "text": "+1 {relic} per combo from 3", "max": 5, "requires": "combo_power"},
+	"combo_relics": {"name": "Combo Bounty", "text": "+1 {relic} per combo", "max": 5, "requires": "combo_power"},
 	"vitality": {"name": "Jungle Grit", "text": "+40 health", "max": 8, "requires": ""},
 	"armor": {"name": "Leather Jacket", "text": "-10% damage taken", "max": 3, "requires": "vitality"},
 	"revive": {"name": "Lucky Idol", "text": "survive death once", "max": 1, "requires": "grace"},

@@ -581,8 +581,8 @@ func _hit_boss(base: float) -> void:
 		boosted = false
 	combo = mini(combo + 1, stats.combo_max)
 	combo_left = stats.combo_window
-	# One relic at combo 3, two at combo 4 and so on, per level.
-	bonus_relics += stats.combo_relics * maxi(combo - 2, 0)
+	# One relic at combo 1, two at combo 2 and so on, per level.
+	bonus_relics += stats.combo_relics * combo
 	var struck_form := boss_health
 	_damage_boss(roundi(damage))
 	# A double lash, unless the blow just changed what is being fought.
