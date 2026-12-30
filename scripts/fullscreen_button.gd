@@ -1,5 +1,5 @@
 extends Button
-## Toggles full screen, by click, tap or the F key. Browsers only allow it from
+## Toggles full screen, by click, tap or the F8 key. Browsers only allow it from
 ## inside an input event, so never call toggle() from _process().
 
 const KeyBindings := preload("res://scripts/key_bindings.gd")

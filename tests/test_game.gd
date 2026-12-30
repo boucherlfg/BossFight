@@ -96,3 +96,28 @@ func test_space_respawns_after_a_moment() -> void:
 	game.death_screen._unhandled_key_input(space)
 	check(game.death_screen == null and game.camp != null, "back at camp")
 	_done(game)
+
+
+func test_k_opens_and_closes_the_skill_tree_at_camp() -> void:
+	DirAccess.remove_absolute("user://test_shortcut.json")
+	var game := Game.new()
+	game.save_path = "user://test_shortcut.json"
+	tree.root.add_child(game)
+	game.set_process(false)
+	var key := InputEventKey.new()
+	key.physical_keycode = KEY_K
+	key.pressed = true
+	game._unhandled_key_input(key)
+	check(game.screen != null, "opened")
+	game._unhandled_key_input(key)
+	check(game.screen == null and game.camp.visible, "closed")
+	game.menu.open()
+	game._unhandled_key_input(key)
+	check(game.screen == null, "not from under the menu")
+	game.menu.close()
+	game.start_fight()
+	game._unhandled_key_input(key)
+	check(game.screen == null, "not in a fight")
+	game.free()
+	DirAccess.remove_absolute("user://test_shortcut.json")
+

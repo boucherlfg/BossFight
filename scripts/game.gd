@@ -10,6 +10,7 @@ const Camp := preload("res://scripts/camp.gd")
 const SkillTreeScreen := preload("res://scripts/skill_tree_screen.gd")
 const DeathScreen := preload("res://scripts/death_screen.gd")
 const Menu := preload("res://scripts/menu.gd")
+const KeyBindings := preload("res://scripts/key_bindings.gd")
 const FullscreenButton := preload("res://scripts/fullscreen_button.gd")
 
 const RESULT_TIME := 1.5
@@ -88,6 +89,17 @@ func start_fight() -> void:
 	arena.player_died.connect(_end_fight.bind(false))
 	arena.exited.connect(show_camp)
 	add_child(arena)
+
+
+## The skill tree's shortcut: at camp it opens the tree, and closes it again.
+func _unhandled_key_input(event: InputEvent) -> void:
+	if not event.pressed or event.echo or menu.is_open() \
+			or not KeyBindings.matches("skills", event):
+		return
+	if screen != null:
+		close_tree()
+	elif camp != null:
+		show_tree()
 
 
 ## The camp stays as it was behind the tree, frozen and hidden.

@@ -26,7 +26,7 @@ func test_f_key_toggles_once_per_press() -> void:
 	var modes: Array = [DisplayServer.WINDOW_MODE_WINDOWED]
 	var button := _button(modes)
 	var key := InputEventKey.new()
-	key.physical_keycode = KEY_F
+	key.physical_keycode = KEY_F8
 	key.pressed = true
 	button._unhandled_key_input(key)
 	key.echo = true

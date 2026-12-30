@@ -116,7 +116,7 @@ func _init() -> void:
 	for i in actions.size():
 		var line := Label.new()
 		line.text = "%s: %s" % [KeyBindings.ACTIONS[actions[i]], KeyBindings.label(actions[i])]
-		line.position = Vector2(0, 80 + 34 * i)
+		line.position = Vector2(0, 72 + 31 * i)
 		line.size = Vector2(960, 28)
 		line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		keys_page.add_child(line)
