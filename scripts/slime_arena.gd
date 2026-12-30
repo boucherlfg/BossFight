@@ -10,8 +10,8 @@ const RADIUS: Array[float] = [60.0, 36.0, 22.0, 13.0]
 const CRAWL: Array[float] = [45.0, 60.0, 75.0, 90.0]
 ## Rest between one slime's attacks.
 const PAUSE: Array[float] = [1.2, 2.2, 3.0, 3.5]
-const MOVES := [["flop", "spit"], ["flop", "spit", "roll"], ["flop"], ["lunge"]]
-## A slime only starts an attack it can reach with.
+const MOVES := [["flop"], ["flop", "spit", "roll"], ["flop"], ["lunge"]]
+## A slime only starts an attack it can reach with. The king leaps any distance.
 const REACH := {"flop": 340.0, "spit": 2000.0, "roll": 380.0, "lunge": 150.0}
 const WINDUP := {"flop": 1.0, "spit": 0.9, "roll": 0.7, "lunge": 0.5}
 const FLOP_RADIUS: Array[float] = [90.0, 55.0, 40.0, 0.0]
@@ -28,6 +28,9 @@ const LUNGE_DAMAGE := 7
 const OOZE_RADIUS := 26.0
 const OOZE_TIME := 4.0
 const OOZE_EVERY := 0.6
+## The pool of slime the king leaves where it lands.
+const POOL_RADIUS := 70.0
+const POOL_TIME := 6.0
 ## The share of their speed left to someone wading through ooze.
 const OOZE_SLOW := 0.6
 ## Only this many wind up at once, however many there are.
@@ -40,7 +43,7 @@ const KING_AT := Vector2(700, 290)
 ## {id, size, pos, health, cool, move, attack, merging, ooze}. An attack is
 ## {kind, left, to, spots} or empty.
 var slimes: Array[Dictionary] = []
-## Acid and ooze on the floor: {kind, pos, left}.
+## Acid and ooze on the floor: {kind, pos, radius, left}.
 var puddles: Array[Dictionary] = []
 ## The ids of the slimes fusing, where, and how long they have left to get there.
 var merging: Array[int] = []
@@ -178,12 +181,12 @@ func is_furious() -> bool:
 
 
 func _speed_scale() -> float:
-	return OOZE_SLOW if _standing_in("ooze", OOZE_RADIUS) else 1.0
+	return OOZE_SLOW if _standing_in("ooze") else 1.0
 
 
-func _standing_in(kind: String, radius: float) -> bool:
+func _standing_in(kind: String) -> bool:
 	for puddle in puddles:
-		if puddle.kind == kind and puddle.pos.distance_to(player_position) <= radius:
+		if puddle.kind == kind and puddle.pos.distance_to(player_position) <= puddle.radius:
 			return true
 	return false
 
@@ -257,7 +260,8 @@ func _crawl(slime: Dictionary, delta: float) -> void:
 		slime.ooze -= delta
 		if size == 2 and slime.ooze <= 0.0:
 			slime.ooze = OOZE_EVERY
-			puddles.append({"kind": "ooze", "pos": slime.pos, "left": OOZE_TIME})
+			puddles.append({"kind": "ooze", "pos": slime.pos, "radius": OOZE_RADIUS,
+				"left": OOZE_TIME})
 	for other in slimes:
 		if other.id != slime.id:
 			var room: float = (RADIUS[size] + RADIUS[other.size]) * 0.8
@@ -273,7 +277,8 @@ func _try_attack(slime: Dictionary) -> void:
 	for i in moves.size():
 		var kind: String = moves[(slime.move + i) % moves.size()]
 		var prey := player_position if spirits.is_empty() else target()
-		if slime.pos.distance_to(prey) <= REACH[kind]:
+		var reach: float = INF if slime.size == 0 else REACH[kind]
+		if slime.pos.distance_to(prey) <= reach:
 			slime.move += i + 1
 			start_attack(slime, kind)
 			return
@@ -287,9 +292,7 @@ func start_attack(slime: Dictionary, kind: String) -> void:
 		"spots": []}
 	match kind:
 		"spit":
-			var offsets := [Vector2.ZERO, Vector2(110, 60), Vector2(-110, -60)]
-			for i in (3 if size == 0 else 1):
-				attack.spots.append(_clamp_to_arena(aim + offsets[i], 20.0))
+			attack.spots.append(_clamp_to_arena(aim, 20.0))
 		"roll", "lunge":
 			var way: Vector2 = slime.pos.direction_to(aim)
 			if way == Vector2.ZERO:
@@ -326,9 +329,13 @@ func _land(slime: Dictionary) -> void:
 		"flop":
 			slime.pos = attack.to
 			_add_effect("slam", attack.to, attack.to)
+			if size == 0:
+				puddles.append({"kind": "ooze", "pos": attack.to, "radius": POOL_RADIUS,
+					"left": POOL_TIME})
 		"spit":
 			for at: Vector2 in attack.spots:
-				puddles.append({"kind": "acid", "pos": at, "left": ACID_TIME})
+				puddles.append({"kind": "acid", "pos": at, "radius": SPIT_RADIUS,
+					"left": ACID_TIME})
 				_add_effect("boulder", at, at)
 		_:
 			_add_effect("charge", slime.pos, attack.to)
@@ -347,7 +354,7 @@ func _update_puddles(delta: float) -> void:
 		puddle.left -= delta
 	puddles = puddles.filter(func(p: Dictionary) -> bool: return p.left > 0.0)
 	_acid_wait = maxf(_acid_wait - delta, 0.0)
-	if _acid_wait == 0.0 and _standing_in("acid", SPIT_RADIUS):
+	if _acid_wait == 0.0 and _standing_in("acid"):
 		_acid_wait = ACID_EVERY
 		hurt_player(ACID_DAMAGE)
 
@@ -420,9 +427,9 @@ func _draw() -> void:
 	for puddle in puddles:
 		var fade := minf(puddle.left, 1.0)
 		if puddle.kind == "acid":
-			draw_circle(puddle.pos, SPIT_RADIUS, Color(0.7, 0.95, 0.2, 0.35 * fade))
+			draw_circle(puddle.pos, puddle.radius, Color(0.7, 0.95, 0.2, 0.35 * fade))
 		else:
-			draw_circle(puddle.pos, OOZE_RADIUS, Color(0.3, 0.7, 0.45, 0.3 * fade))
+			draw_circle(puddle.pos, puddle.radius, Color(0.3, 0.7, 0.45, 0.3 * fade))
 	_draw_under()
 	for slime in slimes:
 		if not slime.attack.is_empty():

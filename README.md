@@ -12,9 +12,9 @@ your relics, and walk through the entrance to fight. Beat a boss and go through
 the door that opens. There is no way back.
 
 1. **The Slime King's cave.** A dead slime splits into three smaller ones, three
-   times over: 1 king, 3 large, 9 medium, 27 tiny. The king and the large ones
-   flop and spit acid, the large ones also roll, the medium ones hop and leave
-   ooze that slows you, and the tiny ones lunge. Only four attack at once. Now and
+   times over: 1 king, 3 large, 9 medium, 27 tiny. The king leaps on you and
+   leaves a pool of slime that slows you; the large ones flop, spit acid and
+   roll; the medium ones hop and leave trails of the same slime; and the tiny ones lunge. Only four attack at once. Now and
    then three of a kind draw together and fuse back into the size above; kill one
    of them to stop it. Walk over the core it leaves, and spend it in the skill
    tree on one power, for good: Ember, Gale or Spirit (use it with 1 or its

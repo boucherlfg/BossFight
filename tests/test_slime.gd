@@ -104,14 +104,38 @@ func test_a_flop_lands_where_it_was_aimed() -> void:
 	arena.free()
 
 
+func test_the_king_only_leaps_and_leaves_slime_where_it_lands() -> void:
+	var arena := _arena()
+	var king: Dictionary = arena.slimes[0]
+	check_eq(SlimeArena.MOVES[0], ["flop"], "no spit")
+	arena.player_position = Vector2(100, 450)
+	king.cool = 0.0
+	arena.step(0.05, Vector2.ZERO, false)
+	check_eq(king.attack.get("kind"), "flop", "from clear across the cave")
+	var at: Vector2 = king.attack.to
+	arena.player_position = Vector2(850, 100)
+	_wait(arena, 1.1)
+	_hold(arena)
+	check_eq(arena.puddles.size(), 1, "one pool")
+	check_eq([arena.puddles[0].kind, arena.puddles[0].pos], ["ooze", at], "where it landed")
+	arena.slimes[0].pos = Vector2(100, 100)
+	arena.player_position = at + Vector2(SlimeArena.POOL_RADIUS - 10, 0)
+	arena.step(0.05, Vector2.ZERO, false)
+	check(arena.player_effects().any(func(e: Dictionary) -> bool: return e.icon == "slow"),
+		"it slows")
+	arena.free()
+
+
 func test_spit_leaves_acid_that_burns() -> void:
 	var arena := _arena()
+	_kill(arena.slimes[0])
+	_hold(arena)
 	arena.player_position = Vector2(300, 290)
 	arena.start_attack(arena.slimes[0], "spit")
 	arena.player_position = Vector2(100, 450)
 	_wait(arena, 1.0)
 	_hold(arena)
-	check_eq(arena.puddles.size(), 3, "the king spits three globs")
+	check_eq(arena.puddles.size(), 1, "one glob")
 	var health := arena.player_health.points
 	arena.player_position = arena.puddles[0].pos
 	arena.step(0.05, Vector2.ZERO, false)
@@ -134,7 +158,7 @@ func test_medium_slimes_leave_ooze_that_slows() -> void:
 	arena.slimes[0].pos = Vector2(850, 100)
 	arena.slimes[0].ooze = 1000.0
 	arena.puddles.clear()
-	arena.puddles.append({"kind": "ooze", "pos": Vector2(300, 300), "left": 10.0})
+	arena.puddles.append({"kind": "ooze", "pos": Vector2(300, 300), "radius": 26.0, "left": 10.0})
 	arena.player_position = Vector2(300, 300)
 	arena.step(0.05, Vector2.RIGHT, false)
 	var slowed: float = arena.player_position.x - 300.0
