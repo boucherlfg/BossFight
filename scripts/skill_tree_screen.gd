@@ -34,15 +34,16 @@ const LAYOUT := {
 	"combo_power": Vector2i(2, 6), "combo_max": Vector2i(2, 7), "combo_time": Vector2i(2, 8),
 	# Survival.
 	"stand_health": Vector2i(0, 10), "stand_damage": Vector2i(0, 11), "stand_resist": Vector2i(0, 12),
-	"vitality": Vector2i(1, 9), "armor": Vector2i(1, 10), "revive": Vector2i(1, 11),
-	"hourglass": Vector2i(1, 12), "sandglass": Vector2i(1, 13), "appraiser": Vector2i(3, 12),
-	"bandage_hits": Vector2i(2, 10), "bandage_heal": Vector2i(2, 11), "grace": Vector2i(3, 11),
-	"ward_block": Vector2i(2, 12), "ward_chance": Vector2i(2, 13),
+	"vitality": Vector2i(1, 9), "armor": Vector2i(1, 10),
+	"bandage_hits": Vector2i(2, 10), "bandage_heal": Vector2i(2, 11),
+	"grace": Vector2i(1, 11), "revive": Vector2i(1, 12),
+	"hourglass": Vector2i(1, 13), "sandglass": Vector2i(1, 14), "appraiser": Vector2i(3, 13),
+	"ward_block": Vector2i(2, 13), "ward_chance": Vector2i(2, 14),
 	# Movement.
-	"speed": Vector2i(1, 14), "dash": Vector2i(1, 15), "reach": Vector2i(1, 16),
-	"weak_damage": Vector2i(1, 17), "weak_time": Vector2i(1, 18),
-	"perfect_damage": Vector2i(0, 16), "perfect_window": Vector2i(0, 17),
-	"dash_cooldown": Vector2i(2, 16), "dash_charges": Vector2i(2, 17), "dash_damage": Vector2i(2, 18),
+	"speed": Vector2i(1, 15), "dash": Vector2i(1, 16), "reach": Vector2i(1, 17),
+	"weak_damage": Vector2i(1, 18), "weak_time": Vector2i(1, 19),
+	"perfect_damage": Vector2i(0, 17), "perfect_window": Vector2i(0, 18),
+	"dash_cooldown": Vector2i(2, 17), "dash_charges": Vector2i(2, 18), "dash_damage": Vector2i(2, 19),
 }
 const BUTTON_SIZE := Vector2(215, 84)
 const SPACING := Vector2(235, 110)

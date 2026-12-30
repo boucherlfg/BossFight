@@ -14,7 +14,7 @@ const SKILLS := {
 	"combo_relics": {"name": "Combo Bounty", "text": "+1 {relic} per combo from 3", "max": 5, "requires": "combo_power"},
 	"vitality": {"name": "Jungle Grit", "text": "+40 health", "max": 8, "requires": ""},
 	"armor": {"name": "Leather Jacket", "text": "-10% damage taken", "max": 3, "requires": "vitality"},
-	"revive": {"name": "Lucky Idol", "text": "survive death once", "max": 1, "requires": "armor"},
+	"revive": {"name": "Lucky Idol", "text": "survive death once", "max": 1, "requires": "grace"},
 	"speed": {"name": "Trail Boots", "text": "+10% move speed", "max": 3, "requires": ""},
 	"dash": {"name": "Dodge Roll", "text": "dodge through hits", "max": 1, "requires": "speed"},
 	"dash_cooldown": {"name": "Second Breath", "text": "roll cooldown -30%", "max": 3, "requires": "dash"},
@@ -70,7 +70,7 @@ const SKILLS := {
 }
 
 ## Price of a first level, by the number of skills that come before it.
-const DEPTH_PRICES: Array[int] = [50, 200, 700, 2200, 7000]
+const DEPTH_PRICES: Array[int] = [50, 200, 700, 2200, 7000, 22000]
 ## A power's upgrades come after the guardian, so they are priced further down.
 const CORE_DEPTH := 1
 const LEVEL_GROWTH := 2.0

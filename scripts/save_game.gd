@@ -49,4 +49,13 @@ static func load_tree(path: String) -> SkillTree:
 		tree.levels.erase(id)
 	for id in tree.chosen():
 		tree.levels[id] = 1
+	# A save from before the tree was rearranged may own a skill without one now
+	# standing above it: that one comes free.
+	for id: String in SkillTree.SKILLS:
+		if tree.level(id) == 0:
+			continue
+		var parent: String = SkillTree.SKILLS[id].requires
+		while parent != "" and not SkillTree.CORES.has(parent):
+			tree.levels[parent] = maxi(tree.level(parent), 1)
+			parent = SkillTree.SKILLS[parent].requires
 	return tree

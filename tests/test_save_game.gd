@@ -21,6 +21,15 @@ func test_round_trip() -> void:
 	DirAccess.remove_absolute(PATH)
 
 
+func test_an_old_save_keeps_a_skill_that_moved_further_down() -> void:
+	_write('{"essence": 0, "levels": {"vitality": 2, "armor": 1, "revive": 1}}')
+	var loaded := SaveGame.load_tree(PATH)
+	check_eq(loaded.level("revive"), 1, "idol kept")
+	check_eq([loaded.level("grace"), loaded.level("bandage_hits")], [1, 1], "its path comes free")
+	check_eq(loaded.level("vitality"), 2, "nothing lost")
+	DirAccess.remove_absolute(PATH)
+
+
 func test_missing_or_damaged_save_starts_fresh() -> void:
 	check_eq(SaveGame.load_tree("user://nothing.json").essence, 0, "missing")
 	_write("not json")

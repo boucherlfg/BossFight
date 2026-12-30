@@ -5,7 +5,7 @@ const SkillTreeScreen := preload("res://scripts/skill_tree_screen.gd")
 
 
 ## Enough bought for the tree to be taller than the screen.
-const WIDE := {"vitality": 1, "armor": 1, "revive": 1, "stand_health": 1, "bandage_hits": 1,
+const WIDE := {"vitality": 1, "armor": 1, "grace": 1, "revive": 1, "stand_health": 1, "bandage_hits": 1,
 	"ward_block": 1, "speed": 1, "dash": 1, "reach": 1, "perfect_damage": 1, "dash_cooldown": 1}
 
 
