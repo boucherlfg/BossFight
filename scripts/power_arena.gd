@@ -155,6 +155,14 @@ func _shoot_arrow() -> void:
 	_add_shot(boss_position, true)
 
 
+## The whip's reach, round a boss of any size.
+func reach_target() -> Dictionary:
+	var gap := player_position.distance_to(boss_position) - boss_radius - PLAYER_RADIUS
+	if is_over() or is_vanished() or gap > stats.range:
+		return {}
+	return {"pos": boss_position, "radius": boss_radius}
+
+
 ## What a gust does to the floor itself as it blows.
 func _gust_blows() -> void:
 	pass
