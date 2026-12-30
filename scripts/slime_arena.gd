@@ -37,6 +37,15 @@ const OOZE_SLOW := 0.6
 const MAX_ATTACKERS := 4
 const SPLIT_WAIT := 1.0
 const KING_AT := Vector2(700, 290)
+## How each hunts, like the ghosts of a maze: straight at its prey, ahead of where
+## it is going, from the far side of a chaser, or circling it.
+enum Role { CHASER, AMBUSHER, FLANKER, CIRCLER }
+## How far ahead of a moving player an ambusher heads.
+const AHEAD := 150.0
+## The furthest a flanker stands beyond its prey.
+const FLANK := 180.0
+const CIRCLE := 130.0
+const CIRCLE_TURN := 0.9
 
 ## {id, size, pos, health, cool, move, attack, ooze}. An attack is
 ## {kind, left, to, spots} or empty.
@@ -44,6 +53,9 @@ var slimes: Array[Dictionary] = []
 ## Acid and ooze on the floor: {kind, pos, radius, left}.
 var puddles: Array[Dictionary] = []
 var _next_id := 0
+## The way the player is walking, or zero when standing still.
+var heading := Vector2.ZERO
+var _last_at := Vector2.ZERO
 var _acid_wait := 0.0
 
 
@@ -56,6 +68,8 @@ func reset() -> void:
 	slimes.clear()
 	puddles.clear()
 	_acid_wait = 0.0
+	heading = Vector2.ZERO
+	_last_at = player_position
 	_spawn(0, KING_AT, PAUSE[0])
 	_focus(slimes[0])
 
@@ -206,6 +220,8 @@ func _update_boss(delta: float) -> void:
 	_update_fire(delta)
 	_update_spirit(delta)
 	_update_puddles(delta)
+	heading = _last_at.direction_to(player_position)
+	_last_at = player_position
 	if is_over():
 		return
 	if stun_time > 0.0:
@@ -237,18 +253,57 @@ func attackers() -> int:
 	return count
 
 
-## Towards its prey, giving its fellows room.
+## The king simply gives chase; its spawn share out the roles.
+func role(slime: Dictionary) -> Role:
+	return Role.CHASER if slime.size == 0 else (slime.id % Role.size()) as Role
+
+
+## Where a slime is heading.
+func goal(slime: Dictionary) -> Vector2:
+	var prey := target()
+	var size: int = slime.size
+	var to := prey
+	match role(slime):
+		Role.AMBUSHER:
+			to = prey + heading * AHEAD
+		Role.FLANKER:
+			# Across from the chaser, so that the two close on it from both sides.
+			var chaser := _chaser(slime)
+			if not chaser.is_empty():
+				to = prey + (prey - chaser.pos).limit_length(FLANK)
+		Role.CIRCLER:
+			to = prey + Vector2.from_angle(anim_time * CIRCLE_TURN + slime.id) * CIRCLE
+	return _clamp_to_arena(to, RADIUS[size])
+
+
+## The chaser nearest this slime, or {} with none left.
+func _chaser(of: Dictionary) -> Dictionary:
+	var best := {}
+	for slime in slimes:
+		if slime.id != of.id and role(slime) == Role.CHASER and (best.is_empty()
+				or slime.pos.distance_to(of.pos) < best.pos.distance_to(of.pos)):
+			best = slime
+	return best
+
+
+## Towards its goal, giving its fellows room.
 func _crawl(slime: Dictionary, delta: float) -> void:
 	var size: int = slime.size
 	var at: Vector2 = slime.pos
-	if at.distance_to(target()) > RADIUS[size] + PLAYER_RADIUS:
-		at = at.move_toward(target(), CRAWL[size] * delta)
-		# The middle sizes leave ooze behind them.
-		slime.ooze -= delta
-		if size == 2 and slime.ooze <= 0.0:
-			slime.ooze = OOZE_EVERY
-			puddles.append({"kind": "ooze", "pos": slime.pos, "radius": OOZE_RADIUS,
-				"left": OOZE_TIME})
+	var to := goal(slime)
+	if at.distance_to(to) > 2.0:
+		var next := at.move_toward(to, CRAWL[size] * delta)
+		# Never crawling on top of its prey, though it may slide around it.
+		var touch_at: float = RADIUS[size] + PLAYER_RADIUS
+		var gap := next.distance_to(target())
+		if gap >= touch_at or gap >= at.distance_to(target()):
+			at = next
+			# The middle sizes leave ooze behind them.
+			slime.ooze -= delta
+			if size == 2 and slime.ooze <= 0.0:
+				slime.ooze = OOZE_EVERY
+				puddles.append({"kind": "ooze", "pos": slime.pos, "radius": OOZE_RADIUS,
+					"left": OOZE_TIME})
 	for other in slimes:
 		if other.id != slime.id:
 			var room: float = (RADIUS[size] + RADIUS[other.size]) * 0.8

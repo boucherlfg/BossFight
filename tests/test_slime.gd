@@ -183,6 +183,57 @@ func test_only_a_few_attack_at_once() -> void:
 	arena.free()
 
 
+## One large slime of each role, the player in the middle of the cave.
+func _hunters(arena: SlimeArena) -> Dictionary:
+	_kill(arena.slimes[0])
+	for large: Dictionary in _of_size(arena, 1):
+		_kill(large)
+	_hold(arena)
+	arena.player_position = Vector2(480, 290)
+	arena.heading = Vector2.ZERO
+	var found := {}
+	for slime in arena.slimes:
+		if not found.has(arena.role(slime)):
+			found[arena.role(slime)] = slime
+	return found
+
+
+func test_the_slimes_hunt_in_different_ways() -> void:
+	var arena := _arena()
+	var hunters := _hunters(arena)
+	check_eq(hunters.size(), 4, "all four roles")
+	var chaser: Dictionary = hunters[SlimeArena.Role.CHASER]
+	arena.slimes = [chaser, hunters[SlimeArena.Role.AMBUSHER], hunters[SlimeArena.Role.FLANKER],
+		hunters[SlimeArena.Role.CIRCLER]] as Array[Dictionary]
+	chaser.pos = Vector2(330, 290)
+	var player := arena.player_position
+	check_eq(arena.goal(chaser), player, "straight at you")
+	arena.heading = Vector2.DOWN
+	check_eq(arena.goal(hunters[SlimeArena.Role.AMBUSHER]),
+		player + Vector2(0, SlimeArena.AHEAD), "cuts you off")
+	check_eq(arena.goal(hunters[SlimeArena.Role.FLANKER]), Vector2(630, 290),
+		"comes from the other side")
+	var circler: Dictionary = hunters[SlimeArena.Role.CIRCLER]
+	var first := arena.goal(circler)
+	check(is_equal_approx(first.distance_to(player), SlimeArena.CIRCLE), "keeps its distance")
+	arena.anim_time += 1.0
+	check(arena.goal(circler).distance_to(first) > 50.0, "and keeps moving")
+	arena.free()
+
+
+func test_the_king_gives_chase_and_the_heading_follows_the_player() -> void:
+	var arena := _arena()
+	check_eq(arena.role(arena.slimes[0]), SlimeArena.Role.CHASER, "the king")
+	var from: float = arena.slimes[0].pos.distance_to(arena.player_position)
+	arena.step(0.05, Vector2.RIGHT, false)
+	arena.step(0.05, Vector2.RIGHT, false)
+	check(arena.heading.is_equal_approx(Vector2.RIGHT), "walking right")
+	check(arena.slimes[0].pos.distance_to(arena.player_position) < from, "closing in")
+	arena.step(0.05, Vector2.ZERO, false)
+	check_eq(arena.heading, Vector2.ZERO, "standing")
+	arena.free()
+
+
 func test_the_king_and_the_guardian_each_give_a_core() -> void:
 	DirAccess.remove_absolute(PATH)
 	var game := Game.new()

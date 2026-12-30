@@ -14,7 +14,9 @@ the door that opens. There is no way back.
 1. **The Slime King's cave.** A dead slime splits into three smaller ones, three
    times over: 1 king, 3 large, 9 medium, 27 tiny. The king leaps on you and
    leaves a pool of slime that slows you; the large ones flop, spit acid and
-   roll; the medium ones hop and leave trails of the same slime; and the tiny ones lunge. Only four attack at once. Walk over the core it leaves, and spend it in the skill
+   roll; the medium ones hop and leave trails of the same slime; and the tiny ones lunge. Only four attack at once. They hunt
+   like maze ghosts: some chase, some head you off, some come from the far side
+   and some circle. Walk over the core it leaves, and spend it in the skill
    tree on one power, for good: Ember, Gale or Spirit (use it with 1 or its
    button).
 2. **The stone guardian of the jungle temple.** It always attacks in the same
