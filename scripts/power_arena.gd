@@ -122,12 +122,12 @@ func _attack() -> void:
 	var gap := player_position.distance_to(boss_position) - boss_radius - PLAYER_RADIUS
 	if is_vanished() or gap > stats.range:
 		return
-	_land(stats.damage)
+	_strike_boss(stats.damage)
 	_start_cooldown(boss_position)
 
 
 ## A blow reaching the boss, by whip or by arrow.
-func _land(damage: float) -> void:
+func _strike_boss(damage: float) -> void:
 	if idle_time >= 1.5:
 		damage *= 1.0 + 0.5 * stats.focus
 	_hit_boss(damage)
@@ -150,7 +150,7 @@ func _shoot_arrow() -> void:
 	# A sharpshooter's arrows hit harder the further they fly.
 	var damage: float = stats.damage * (1.0 + 0.25 * stats.multi) \
 		* (1.0 + stats.sharp * clampf((gap - 40.0) / 360.0, 0.0, 1.0))
-	_land(damage)
+	_strike_boss(damage)
 	stun_time = stats.stun_time
 	_add_shot(boss_position, true)
 
