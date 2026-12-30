@@ -42,6 +42,9 @@ var spirit_recharge: float
 var decoy_turn := true
 var _decoy_next := true
 var _burn: float
+## Fire strikes in ticks, so that its numbers show what it is worth.
+const BURN_TICK := 0.5
+var _burning_for := 0.0
 ## The boss is standing in the fire a roll left behind.
 var in_fire: bool
 ## Healing still short of a whole point.
@@ -92,6 +95,7 @@ func reset() -> void:
 	decoy_turn = true
 	_decoy_next = true
 	_burn = 0.0
+	_burning_for = 0.0
 	in_fire = false
 	_mend = 0.0
 	_trail = 0.0
@@ -376,9 +380,16 @@ func _update_fire(delta: float) -> void:
 		return f.pos.distance_to(boss_position) <= boss_radius + 20.0)
 	if in_fire:
 		_trail += stats.trail_dps * delta
-	var whole := floori(_burn) + floori(_trail)
-	_burn -= floorf(_burn)
-	_trail -= floorf(_trail)
+	if _burn + _trail <= 0.0:
+		return
+	_burning_for += delta
+	# The last tick comes early rather than never, once the flames are out.
+	if _burning_for < BURN_TICK - 0.001 and (stacks > 0 or in_fire):
+		return
+	_burning_for = 0.0
+	var whole := floori(_burn + 0.001) + floori(_trail + 0.001)
+	_burn = maxf(_burn - floorf(_burn + 0.001), 0.0)
+	_trail = maxf(_trail - floorf(_trail + 0.001), 0.0)
 	if whole > 0 and not is_vanished():
 		_damage_boss(whole)
 

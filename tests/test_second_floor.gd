@@ -829,3 +829,18 @@ func test_the_furious_ghost_dashes_thrice_and_lights_three_lanterns() -> void:
 		_break_lantern(arena)
 	check(not arena.is_dark(), "all broken")
 	arena.free()
+
+
+func test_burn_lands_in_ticks_that_grow_with_the_upgrades() -> void:
+	var ticks: Array = []
+	for level in [0, 3]:
+		var arena := _arena("ember", {"ember_burn": level})
+		arena.stacks = 4
+		arena.stack_time = 10.0
+		for i in 29:
+			arena._update_fire(1.0 / 60.0)
+		check_eq(arena.damage_dealt, 0, "not in driblets")
+		arena._update_fire(1.0 / 60.0)
+		ticks.append(arena.damage_dealt)
+		arena.free()
+	check_eq(ticks, [2, 8], "half a second of four stacks")
