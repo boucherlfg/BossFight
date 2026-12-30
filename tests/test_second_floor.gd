@@ -446,7 +446,7 @@ func test_power_button_fills_as_the_power_recharges() -> void:
 	check(absf(gale.touch.power_fraction - 0.5) < 0.02, "half way through the gust cooldown")
 	gale.free()
 
-	var spirit := _arena("spirit")
+	var spirit := _arena("spirit", {"spirit_uses": 1})
 	spirit.use_power()
 	_wait(spirit, 12.0)
 	check(absf(spirit.touch.power_fraction - 0.5) < 0.02, "half recharged")
