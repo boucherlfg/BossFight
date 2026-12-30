@@ -1,8 +1,9 @@
 extends Control
 ## The old man's skill tree: spend relics, then go back to camp. A skill appears
 ## once the one before it is bought, and every branch grows out from the explorer
-## in the middle. Drag to move around, or use the movement keys; zoom with the
-## wheel, a pinch, the +/- buttons or keys.
+## in the middle. Drag to move around; zoom with the wheel, a pinch, the +/-
+## buttons or keys. The movement keys walk from skill to skill and the attack key
+## buys the one picked.
 
 signal close_requested
 signal purchased
@@ -73,16 +74,22 @@ const VIEW := Rect2(0, 68, 960, 402)
 const MARGIN := 20.0
 const MIN_ZOOM := 0.25
 const MAX_ZOOM := 1.4
+## How far off the straight line a skill may be and still be the next one that way.
+const STEER_SPREAD := 6.0
+## The picked skill is kept this far inside the view.
+const PICK_MARGIN := 24.0
 ## The zoom the tree opens at is never further out than this, to stay readable.
 const OPENING_ZOOM := 0.6
 const ZOOM_STEP := 1.2
 ## A press that moves further than this is a drag, not a purchase.
 const DRAG_THRESHOLD := 10.0
-const KEY_PAN := 80.0
 const GOLD := Color(0.6, 0.5, 0.25)
 
 var skill_tree: SkillTree
 var buttons := {}
+## The skill picked with the keys, "" being the explorer, and the frame round it.
+var picked := ""
+var cursor: Panel
 ## The starting point of every branch. It is not a skill.
 var root_button: Button
 var back_button: Button
@@ -127,6 +134,15 @@ func _ready() -> void:
 	canvas.add_child(root_button)
 	for id: String in SkillTree.SKILLS:
 		_add_skill_button(id)
+	# Added last, so that it lies over the skills.
+	cursor = Panel.new()
+	cursor.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var frame := _box(Color(0, 0, 0, 0), Color(1.0, 0.95, 0.6))
+	frame.set_border_width_all(6)
+	cursor.add_theme_stylebox_override("panel", frame)
+	cursor.size = BUTTON_SIZE + Vector2(12, 12)
+	cursor.visible = false
+	canvas.add_child(cursor)
 
 	back_button = Button.new()
 	back_button.text = "BACK"
@@ -243,6 +259,7 @@ func _input(event: InputEvent) -> void:
 		# Touches arrive as mouse events too. This runs before the buttons see them.
 		_pressing = event.pressed and VIEW.has_point(event.position)
 		if event.pressed:
+			cursor.visible = false
 			_dragged = false
 			_press_at = event.position
 			_last_at = event.position
@@ -289,13 +306,17 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if not event.pressed or is_queued_for_deletion():
 		return
 	if KeyBindings.matches("up", event):
-		pan(Vector2(0, KEY_PAN))
+		steer(Vector2.UP)
 	elif KeyBindings.matches("down", event):
-		pan(Vector2(0, -KEY_PAN))
+		steer(Vector2.DOWN)
 	elif KeyBindings.matches("left", event):
-		pan(Vector2(KEY_PAN, 0))
+		steer(Vector2.LEFT)
 	elif KeyBindings.matches("right", event):
-		pan(Vector2(-KEY_PAN, 0))
+		steer(Vector2.RIGHT)
+	elif KeyBindings.matches("attack", event):
+		get_viewport().set_input_as_handled()
+		if not event.echo:
+			buy_picked()
 	elif event.physical_keycode in [KEY_EQUAL, KEY_KP_ADD]:
 		zoom_at(VIEW.get_center(), ZOOM_STEP)
 	elif event.physical_keycode in [KEY_MINUS, KEY_KP_SUBTRACT]:
@@ -304,6 +325,50 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		# The screen hears keys before the menu does: Escape stops here.
 		get_viewport().set_input_as_handled()
 		close_requested.emit()
+
+
+func _node(id: String) -> Button:
+	return root_button if id == "" else buttons[id]
+
+
+## Picks the nearest skill that way, favouring those most nearly in line.
+func steer(way: Vector2) -> void:
+	var from := _node(picked).position
+	var best := picked
+	var best_score := INF
+	for id: String in [""] + buttons.keys():
+		if id == picked or not _node(id).visible:
+			continue
+		var offset := _node(id).position - from
+		var along := offset.dot(way)
+		var aside := absf(offset.cross(way))
+		if along > 0.0 and aside <= along * STEER_SPREAD and along + 2.0 * aside < best_score:
+			best = id
+			best_score = along + 2.0 * aside
+	picked = best
+	_show_picked()
+
+
+## Frames the picked skill and brings it into view.
+func _show_picked() -> void:
+	cursor.visible = true
+	cursor.position = _node(picked).position - Vector2(6, 6)
+	var area := Rect2(screen_point(_node(picked).position) - VIEW.position, BUTTON_SIZE * zoom())
+	var inside := Rect2(Vector2.ZERO, VIEW.size).grow(-PICK_MARGIN)
+	var shift := Vector2.ZERO
+	for axis in 2:
+		if area.position[axis] < inside.position[axis]:
+			shift[axis] = inside.position[axis] - area.position[axis]
+		elif area.end[axis] > inside.end[axis]:
+			shift[axis] = inside.end[axis] - area.end[axis]
+	canvas.position += shift
+
+
+func buy_picked() -> void:
+	_show_picked()
+	if picked != "":
+		_dragged = false
+		_buy(picked)
 
 
 func refresh() -> void:

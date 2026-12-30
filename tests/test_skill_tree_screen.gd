@@ -129,6 +129,55 @@ func test_buying_moves_nothing() -> void:
 	screen.free()
 
 
+func _key(screen: SkillTreeScreen, code: Key) -> void:
+	var event := InputEventKey.new()
+	event.physical_keycode = code
+	event.keycode = code
+	event.pressed = true
+	screen._unhandled_key_input(event)
+
+
+func test_keys_walk_the_tree_and_space_buys() -> void:
+	var screen := _screen({}, "")
+	check(not screen.cursor.visible, "no frame for a pointer")
+	_key(screen, KEY_S)
+	check_eq(screen.picked, "vitality", "down from the explorer")
+	check(screen.cursor.visible, "framed")
+	_key(screen, KEY_SPACE)
+	check_eq(screen.skill_tree.level("vitality"), 1, "bought")
+	_key(screen, KEY_UP)
+	check_eq(screen.picked, "", "arrows too, back up")
+	_key(screen, KEY_SPACE)
+	check_eq(screen.skill_tree.essence, 1000 - 50, "the explorer is not for sale")
+	_mouse(screen, Vector2(100, 100), true)
+	check(not screen.cursor.visible, "the pointer takes over")
+	screen.free()
+
+
+func test_every_skill_can_be_reached_with_the_keys_and_stays_in_view() -> void:
+	for levels: Dictionary in [{}, WIDE, _everything()]:
+		var screen := _screen(levels)
+		var seen := {"": true}
+		var waiting: Array = [""]
+		var view := Rect2(SkillTreeScreen.VIEW)
+		while not waiting.is_empty():
+			var from: String = waiting.pop_back()
+			for way: Vector2 in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
+				screen.picked = from
+				screen.steer(way)
+				var button: Button = screen.root_button if screen.picked == "" \
+					else screen.buttons[screen.picked]
+				check(view.encloses(Rect2(screen.screen_point(button.position),
+					button.size * screen.zoom())), "in view: " + screen.picked)
+				if not seen.has(screen.picked):
+					seen[screen.picked] = true
+					waiting.append(screen.picked)
+		for id: String in screen.buttons:
+			if screen.buttons[id].visible:
+				check(seen.has(id), id + " reached")
+		screen.free()
+
+
 func _everything() -> Dictionary:
 	var levels := {}
 	for id: String in SkillTree.SKILLS:
