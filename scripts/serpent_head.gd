@@ -65,6 +65,8 @@ var wave_dir := 1.0
 var bite := 0.0
 ## This wave has already hurt the player.
 var soaked := false
+## This attack is a decoy's.
+var at_decoy := false
 
 
 func _init(start_spot: int) -> void:
@@ -86,6 +88,7 @@ func calm() -> void:
 ## Surfaces to make one attack.
 func start(kind: Strike, arena: Node2D) -> void:
 	attack = kind
+	at_decoy = arena.take_turn()
 	_enter("rise", RISE_TIME / arena._haste())
 	place(arena)
 	facing = _toward(arena.FLOOR_AT.x)
@@ -104,6 +107,8 @@ func _toward(x: float) -> float:
 ## Takes aim; the warning shows until the strike.
 func _wind_up(arena: Node2D) -> void:
 	var time := 0.0
+	# Other heads have had their turns since this one surfaced.
+	arena.decoy_turn = at_decoy
 	match attack:
 		Strike.LUNGE:
 			time = LUNGE_WINDUP
@@ -126,7 +131,7 @@ func _wind_up(arena: Node2D) -> void:
 			at = Vector2(wave_x, clampf(arena.player_position.y + arena.rng.randf_range(-90.0, 90.0),
 				middle.y - radii.y * 0.6, middle.y + radii.y * 0.6))
 			# It means to take the decoy that has its attention: no gap there.
-			if not arena.spirit.is_empty() and absf(arena.spirit.pos.y - at.y) <= WAVE_GAP / 2:
+			if arena.aims_at_decoy() and absf(arena.spirit.pos.y - at.y) <= WAVE_GAP / 2:
 				var aside := WAVE_GAP / 2 + 20.0
 				at.y = arena.spirit.pos.y + (aside if arena.spirit.pos.y < middle.y else -aside)
 		Strike.MAELSTROM:

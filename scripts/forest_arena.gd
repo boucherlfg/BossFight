@@ -85,6 +85,9 @@ var spirit: Dictionary:
 var spirit_uses: int
 ## Time left before the next summon charge comes back.
 var spirit_recharge: float
+## The current attack goes for a decoy, if there is one.
+var decoy_turn := true
+var _decoy_next := true
 ## A thorn's shove, and how long it still carries the player.
 var knock := Vector2.ZERO
 var knock_left := 0.0
@@ -146,6 +149,8 @@ func reset() -> void:
 	idle_time = 0.0
 	spirit_uses = stats.spirit_uses
 	spirit_recharge = 0.0
+	decoy_turn = true
+	_decoy_next = true
 	knock_left = 0.0
 	_burn = 0.0
 	in_fire = false
@@ -183,9 +188,21 @@ func _strength(amount: int) -> int:
 	return roundi(amount * FURY_DAMAGE) if is_furious() else amount
 
 
-## What the boss aims at: the spirit draws its attention.
+## What the boss aims at: a decoy on its turn, otherwise the player.
 func target() -> Vector2:
-	return player_position if spirit.is_empty() else spirit.pos
+	return spirit.pos if aims_at_decoy() else player_position
+
+
+func aims_at_decoy() -> bool:
+	return decoy_turn and not spirit.is_empty()
+
+
+## While decoys stand, attacks go to a decoy and to the player by turns. Returns
+## whether the attack beginning now is a decoy's.
+func take_turn() -> bool:
+	decoy_turn = _decoy_next
+	_decoy_next = not decoy_turn
+	return decoy_turn
 
 
 func _process(delta: float) -> void:
@@ -283,6 +300,10 @@ func use_power(slot: int = 0) -> void:
 			if spirit_uses == stats.spirit_uses:
 				spirit_recharge = stats.spirit_cooldown
 			spirit_uses -= 1
+			# A new first decoy draws the next attack.
+			if spirits.is_empty():
+				decoy_turn = true
+				_decoy_next = true
 			spirits.append({"pos": player_position, "hp": stats.spirit_hp, "tick": stats.spirit_interval})
 			_add_effect("summon", player_position, player_position)
 
@@ -413,6 +434,7 @@ func _tear_free() -> void:
 
 ## Starts one attack. Its warning zones show until each strike lands.
 func cast(attack: ForestBrain.Attack) -> void:
+	take_turn()
 	var aim := target()
 	match attack:
 		ForestBrain.Attack.ROOTS:

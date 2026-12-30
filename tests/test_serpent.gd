@@ -240,6 +240,7 @@ func test_the_serpent_goes_after_decoys_with_every_attack() -> void:
 	var head := arena.heads[0]
 	arena.spirits.append({"pos": Vector2(300, 354), "hp": 9, "tick": 100.0})
 	for attempt in 20:
+		arena._decoy_next = true
 		head.start(Strike.WAVE, arena)
 		_wait(arena, SerpentHead.RISE_TIME + 0.05)
 		if absf(head.at.y - arena.spirit.pos.y) <= SerpentHead.WAVE_GAP / 2:

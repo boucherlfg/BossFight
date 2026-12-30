@@ -401,6 +401,22 @@ func test_a_bare_decoy_falls_to_one_hit() -> void:
 	arena.free()
 
 
+func test_attacks_alternate_between_decoy_and_player() -> void:
+	var arena := _arena("spirit")
+	arena.player_position = Vector2(200, 200)
+	arena.use_power()
+	arena.player_position = Vector2(800, 450)
+	var aims: Array = []
+	for i in 4:
+		arena.hazards.clear()
+		arena.cast(Attack.GRAB)
+		aims.append(arena.hazards[0].pos)
+	var decoy := Vector2(200, 200)
+	var player := Vector2(800, 450)
+	check_eq(aims, [decoy, player, decoy, player], "by turns")
+	arena.free()
+
+
 func test_every_charge_can_stand_at_once() -> void:
 	var arena := _arena("spirit", {"spirit_uses": 1})
 	arena.player_position = Vector2(200, 200)
