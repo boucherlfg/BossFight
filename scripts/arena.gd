@@ -67,7 +67,7 @@ const NUMBER_TIME := 0.8
 ## How far, in pixels, the view jolts when the player is hurt.
 const SHAKE := 6.0
 
-const EFFECT_TIME := {"whip": 0.2, "strike": 0.2, "slam": 0.45, "charge": 0.22, "boulder": 0.45, "hurt": 0.3, "crit": 0.45,
+const EFFECT_TIME := {"whip": 0.2, "strike": 0.2, "slam": 0.45, "charge": 0.22, "boulder": 0.45, "sweep": 0.4, "hurt": 0.3, "crit": 0.45,
 	"burst": 0.5, "gust": 0.55, "summon": 0.6, "bolt": 0.3}
 
 const ATTACK_COLORS := {
@@ -1017,6 +1017,8 @@ func _draw_ground_effects() -> void:
 		match effect.kind:
 			"slam":
 				Art.slam_burst(self, effect.from, progress)
+			"sweep":
+				Art.sweep(self, effect.from, effect.to, progress)
 			"boulder":
 				Art.debris(self, effect.from, progress)
 			"charge":

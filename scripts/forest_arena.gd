@@ -312,6 +312,8 @@ func _update_hazards(delta: float) -> void:
 				_add_effect("charge", hazard.pos, hazard.to)
 				if hazard.more > 0:
 					_add_dash(hazard.more - 1)
+			ForestBrain.Attack.SWEEP:
+				_add_effect("sweep", hazard.pos, hazard.pos + hazard.dir * hazard.radius)
 			_:
 				_add_effect("slam", hazard.pos, hazard.pos)
 	if not landed.is_empty() and hazards.is_empty():

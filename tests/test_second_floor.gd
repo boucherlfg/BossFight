@@ -786,3 +786,17 @@ func test_gust_puts_a_bow_in_hand_until_its_shots_are_spent() -> void:
 	arena.step(0.01, Vector2.ZERO, true)
 	check(not arena.effects[-1].bow, "a lash")
 	arena.free()
+
+
+func test_the_sweep_lands_as_the_half_circle_it_warned_of() -> void:
+	var arena := _arena("ember")
+	arena.player_position = arena.boss_position + Vector2(-120, 0)
+	arena.cast(Attack.SWEEP)
+	var way: Vector2 = arena.hazards[0].dir
+	_wait(arena, 1.0)
+	var swings := arena.effects.filter(func(e: Dictionary) -> bool: return e.kind == "sweep")
+	check_eq(swings.size(), 1, "a swing")
+	check(swings[0].from.direction_to(swings[0].to).is_equal_approx(way), "the same side")
+	check(not arena.effects.any(func(e: Dictionary) -> bool: return e.kind == "slam"),
+		"no round burst")
+	arena.free()

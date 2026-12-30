@@ -903,6 +903,36 @@ def icon_tailwind():
     return ability_icon(draw)
 
 
+def sweep():
+    """A bough swinging through the half circle to the right of its trunk: five
+    frames, the last of them fading."""
+    frames = []
+    size = (65, 129)
+    box = [-64, 0, 64, 128]
+    for i in range(5):
+        image = Image.new("RGBA", size)
+        d = ImageDraw.Draw(image)
+        reach = min(i + 1, 4) * 45
+        fade = 0.45 if i == 4 else 1.0
+        d.pieslice(box, -90, -90 + reach, fill=(150, 112, 70, int(90 * fade)))
+        # Scratches along the path it took, and the rim it reached.
+        for inset, color in ((0, (214, 190, 140)), (14, (150, 112, 70)), (30, (120, 90, 58))):
+            d.arc([box[0] + inset, box[1] + inset, box[2] - inset, box[3] - inset],
+                  -90, -90 + reach, fill=color + (int(255 * fade),), width=2)
+        if i < 4:
+            end = math.radians(-90 + reach)
+            tip = (64 * math.cos(end), 64 + 64 * math.sin(end))
+            d.line([(0, 64), tip], fill=(92, 62, 36, 255), width=4)
+            rng = random.Random(i)
+            for _ in range(14):
+                along = rng.uniform(0.4, 1.0)
+                x, y = tip[0] * along, 64 + (tip[1] - 64) * along
+                x, y = x + rng.randint(-5, 5), y + rng.randint(-5, 5)
+                d.rectangle([x, y, x + 2, y + 1], fill=rng.choice(((74, 128, 52, 255), (32, 82, 36, 255))))
+        frames.append(image)
+    return strip(frames)
+
+
 def goo():
     """Three frames of slime sucking at someone's boots."""
     frames = []
@@ -1374,7 +1404,7 @@ def serpent_body(color):
 
 
 SPRITES = {
-    "goo": goo, "bow": bow, "arrow": arrow, "icon_slow": icon_slow, "cave": cave, "cave_camp": cave_camp, "slime": slime,
+    "sweep": sweep, "goo": goo, "bow": bow, "arrow": arrow, "icon_slow": icon_slow, "cave": cave, "cave_camp": cave_camp, "slime": slime,
     "drowned_arena": drowned_arena, "drowned_camp": drowned_camp,
     "serpent_head_teal": lambda: serpent_head("teal"),
     "serpent_head_crimson": lambda: serpent_head("crimson"),

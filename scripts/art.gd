@@ -25,6 +25,7 @@ const LANTERN := preload("res://assets/lantern.png")
 const THORNS := preload("res://assets/thorns.png")
 const CORE := preload("res://assets/core.png")
 const DOOR := preload("res://assets/door.png")
+const SWEEP := preload("res://assets/sweep.png")
 const GOO := preload("res://assets/goo.png")
 const BOW := preload("res://assets/bow.png")
 const ARROW := preload("res://assets/arrow.png")
@@ -419,6 +420,16 @@ static func guardian(canvas: CanvasItem, at: Vector2, radius: float, raise: floa
 
 static func slam_burst(canvas: CanvasItem, at: Vector2, progress: float) -> void:
 	_sprite(canvas, SLAM, 6, _frame_at(progress, 6), at)
+
+
+## The tree's swing, over the same half circle as its warning.
+static func sweep(canvas: CanvasItem, at: Vector2, toward: Vector2, progress: float) -> void:
+	var width := SWEEP.get_width() / 5.0
+	var height := float(SWEEP.get_height())
+	canvas.draw_set_transform(at, at.angle_to_point(toward), Vector2(SCALE, SCALE))
+	canvas.draw_texture_rect_region(SWEEP, Rect2(0, -height / 2.0, width, height),
+		Rect2(_frame_at(progress, 5) * width, 0, width, height))
+	canvas.draw_set_transform(Vector2.ZERO)
 
 
 static func dust(canvas: CanvasItem, at: Vector2, progress: float) -> void:
