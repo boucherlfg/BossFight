@@ -20,7 +20,7 @@ const LAYOUT := {
 	"ember_burn": Vector2i(0, 1), "ember_quick": Vector2i(1, 1), "ember_trail": Vector2i(2, 1), "ember_burst": Vector2i(3, 1),
 	"ember_deep": Vector2i(0, 2), "ember_wildfire": Vector2i(1, 2),
 	"ember_cauterize": Vector2i(2, 2), "ember_kindling": Vector2i(3, 2),
-	"gale_stun": Vector2i(0, 1), "gale_multi": Vector2i(2, 1), "gale_focus": Vector2i(3, 1),
+	"gale_stun": Vector2i(0, 1), "gale_quiver": Vector2i(1, 1), "gale_multi": Vector2i(2, 1), "gale_focus": Vector2i(3, 1),
 	"gale_exposed": Vector2i(0, 2), "gale_squall": Vector2i(1, 2),
 	"gale_eye": Vector2i(2, 2), "gale_sharp": Vector2i(3, 2),
 	"spirit_uses": Vector2i(0, 1), "spirit_quick": Vector2i(1, 1), "spirit_hp": Vector2i(2, 1), "spirit_damage": Vector2i(3, 1),

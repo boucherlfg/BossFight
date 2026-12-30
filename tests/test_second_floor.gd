@@ -154,12 +154,27 @@ func test_gale_reaches_far_only_after_a_gust_which_stuns() -> void:
 	check_eq(arena.hazards[0].left, left, "frozen")
 	_wait(arena, 0.5)
 	check(arena.hazards[0].left < left, "resumes")
-	_wait(arena, ForestArena.WIND_TIME)
+	# The shots wait for the player, however long.
+	_wait(arena, 10.0)
+	arena.hazards.clear()
+	check_eq(arena.wind_shots, 3, "one of four spent")
+	for i in 3:
+		arena.attack_cooldown = 0.0
+		arena.step(0.01, Vector2.ZERO, true)
+	check_eq(arena.wind_shots, 0, "all spent")
 	var dealt := arena.damage_dealt
 	arena.attack_cooldown = 0.0
 	arena.hazards.clear()
 	arena.step(0.01, Vector2.ZERO, true)
 	check_eq(arena.damage_dealt, dealt, "short again")
+	arena.free()
+
+
+func test_the_quiver_adds_wind_shots() -> void:
+	var arena := _arena("gale", {"gale_quiver": 2})
+	arena.use_power()
+	check_eq(arena.wind_shots, 6, "four and two more")
+	check_eq(arena.player_effects()[-1].count, 6, "counted on screen")
 	arena.free()
 
 
@@ -284,8 +299,8 @@ func test_each_power_opens_three_upgrades_then_four_more() -> void:
 			if skill.get("core") != core:
 				continue
 			(first if skill.requires == core else second).append(id)
-		# Gale's quicker cooldown is in the second row.
-		check_eq([first.size(), second.size()], [3 if core == "gale" else 4, 4], core)
+		# Gale's quicker cooldown is in the second row, its quiver in the first.
+		check_eq([first.size(), second.size()], [4, 4], core)
 		for id: String in second:
 			check(not skills.can_buy(id), id + " waits")
 		for id: String in first:

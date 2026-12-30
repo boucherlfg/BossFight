@@ -38,7 +38,6 @@ const LANTERN_CORNERS: Array[Vector2] = [
 const STACK_TIME := 5.0
 const GALE_LANTERN_REACH := 250.0
 ## How long a gust leaves the whip charged with wind, and so long ranged.
-const WIND_TIME := 3.0
 const SPIRIT_TIME := 6.0
 const GIFT_RADIUS := 120.0
 const POWER_NAMES := {"ember": "BURST", "gale": "GUST", "spirit": "SPIRIT"}
@@ -66,7 +65,8 @@ var power_cooldown: float:
 var stacks: int
 var stack_time: float
 var stun_time: float
-var wind_time: float
+## Wind-charged shots left from the last gust.
+var wind_shots: int
 var idle_time: float
 ## Fire left behind by rolls: {pos, left}.
 var fires: Array[Dictionary] = []
@@ -127,7 +127,7 @@ func reset() -> void:
 	stacks = 0
 	stack_time = 0.0
 	stun_time = 0.0
-	wind_time = 0.0
+	wind_shots = 0
 	idle_time = 0.0
 	spirit_uses = stats.spirit_uses
 	_burn = 0.0
@@ -190,7 +190,6 @@ func step(delta: float, direction: Vector2, attacking: bool, dashing: bool = fal
 	if not is_over():
 		for name: String in cooldowns:
 			cooldowns[name] = maxf(cooldowns[name] - delta, 0.0)
-		wind_time = maxf(wind_time - delta, 0.0)
 		idle_time += delta
 	super(delta, direction, attacking, dashing)
 	_show_powers()
@@ -241,7 +240,7 @@ func use_power(slot: int = 0) -> void:
 		"gale":
 			cooldowns[name] = stats.gust_cooldown
 			stun_time = stats.stun_time
-			wind_time = WIND_TIME
+			wind_shots = stats.wind_shots
 			thorns.clear()
 			if ghost_phase:
 				var away := player_position.direction_to(boss_position)
@@ -270,11 +269,12 @@ func _attack() -> void:
 	if attack_cooldown > 0.0:
 		return
 	# Only Gale's gust charges the whip with wind.
-	var windy := wind_time > 0.0
+	var windy := wind_shots > 0
 	if is_dark():
 		var reach: float = GALE_LANTERN_REACH if windy else stats.range + PLAYER_RADIUS + 20.0
 		if player_position.distance_to(lantern.pos) <= reach:
 			_start_cooldown(lantern.pos)
+			wind_shots = maxi(wind_shots - 1, 0)
 			lantern.hits -= 1
 			if lantern.hits <= 0:
 				_next_lantern()
@@ -289,6 +289,8 @@ func _attack() -> void:
 		damage *= 1.0 + 0.25 * stats.multi
 	if idle_time >= 1.5:
 		damage *= 1.0 + 0.5 * stats.focus
+	# Spent by the swing itself, however long it was saved.
+	wind_shots = maxi(wind_shots - 1, 0)
 	_hit_boss(damage)
 	if has_power(stats, "ember"):
 		stacks = mini(stacks + 1, stats.max_stacks)
@@ -618,8 +620,9 @@ func boss_effects() -> Array[Dictionary]:
 
 func player_effects() -> Array[Dictionary]:
 	var list := super()
-	if wind_time > 0.0:
-		list.append({"icon": "wind", "fraction": wind_time / WIND_TIME, "count": 0})
+	if wind_shots > 0:
+		list.append({"icon": "wind", "fraction": float(wind_shots) / stats.wind_shots,
+			"count": wind_shots})
 	if possessed_time > 0.0:
 		list.append({"icon": "possessed", "fraction": possessed_time / POSSESSED_TIME, "count": 0})
 	return list
