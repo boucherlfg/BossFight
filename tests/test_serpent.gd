@@ -195,6 +195,41 @@ func test_a_fallen_tail_stays_and_blocks_the_way() -> void:
 	arena.free()
 
 
+func test_the_rim_is_no_way_through_a_fallen_tail() -> void:
+	var arena := _arena()
+	var head := arena.heads[0]
+	head.attack = Strike.TAIL
+	head.state = "linger"
+	var tried := 0
+	var crossed := 0
+	for slant in range(0, 180, 10):
+		var along := Vector2.from_angle(deg_to_rad(slant))
+		var normal := along.orthogonal()
+		for x in range(120, 860, 40):
+			for y in range(230, 480, 40):
+				head.at = Vector2(x, y)
+				head.to = head.at + along * 100.0
+				var start := arena._clamp_to_arena(
+					head.at + normal * SerpentHead.TAIL_SOLID, arena.PLAYER_RADIUS)
+				if (start - head.at).dot(normal) < 1.0:
+					continue
+				for heading in range(0, 360, 30):
+					arena.player_position = start
+					var walk := Vector2.from_angle(deg_to_rad(heading)) * 4.0
+					tried += 1
+					for i in 60:
+						var before := arena.player_position
+						arena.player_position = arena._clamp_to_arena(before + walk,
+							arena.PLAYER_RADIUS)
+						arena._block_by_tails(before)
+						if (arena.player_position - head.at).dot(normal) < -0.01:
+							crossed += 1
+							break
+	check(tried > 1000, "walked into walls all over the floor")
+	check_eq(crossed, 0, "and never got through one")
+	arena.free()
+
+
 func test_a_wave_spares_only_those_in_its_gap() -> void:
 	var arena := _arena()
 	var head := arena.heads[0]

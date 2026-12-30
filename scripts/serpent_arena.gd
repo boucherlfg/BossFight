@@ -93,12 +93,34 @@ func _block_by_tails(before: Vector2) -> void:
 	for head in heads:
 		if not head.is_solid():
 			continue
-		var normal: Vector2 = (head.to - head.at).normalized().orthogonal()
+		var along: Vector2 = (head.to - head.at).normalized()
+		var normal := along.orthogonal()
 		var side := 1.0 if (before - head.at).dot(normal) >= 0.0 else -1.0
 		var off := (player_position - head.at).dot(normal) * side
 		if off < SerpentHead.TAIL_SOLID:
-			player_position = _clamp_to_arena(
-				player_position + normal * side * (SerpentHead.TAIL_SOLID - off), PLAYER_RADIUS)
+			player_position = _beside_wall(head.at, along, normal * side)
+
+
+## The dry spot nearest the player that is clear of a wall through `at`, on the
+## side `out` points to. Pushing straight out and then keeping to the floor would
+## slide the player in along the rim, and so through the wall.
+func _beside_wall(at: Vector2, along: Vector2, out: Vector2) -> Vector2:
+	var radii := FLOOR_RADII * dry - Vector2(PLAYER_RADIUS, PLAYER_RADIUS * 0.4)
+	# Where the line the player is kept to crosses the floor, worked out on a
+	# floor squeezed into a unit circle.
+	var start := at + out * SerpentHead.TAIL_SOLID
+	var from := (start - FLOOR_AT) / radii
+	var way := along / radii
+	var a := way.length_squared()
+	var half_b := from.dot(way)
+	var disc := half_b * half_b - a * (from.length_squared() - 1.0)
+	if disc < 0.0:
+		# No room for a full berth between wall and water: as far out as it goes.
+		return FLOOR_AT + out * radii * radii / (out * radii).length()
+	var reach := sqrt(disc) / a
+	var middle := -half_b / a
+	var t := clampf((player_position - start).dot(along), middle - reach, middle + reach)
+	return start + along * t
 
 
 ## The closest head that can be hit, or -1.
