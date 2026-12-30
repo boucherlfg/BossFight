@@ -122,7 +122,8 @@ var dash_time: float
 var safe_time: float
 ## Running animations: {kind, age, from, to}. They never affect the rules.
 var effects: Array[Dictionary] = []
-## Damage numbers over the boss: {amount, age, crit, pos}.
+## Damage numbers over the boss: {amount, age, crit, pos}. Healing seen on the
+## player is listed here too, marked "heal".
 var numbers: Array[Dictionary] = []
 ## The blow being dealt is a critical one.
 var _critical := false
@@ -743,9 +744,13 @@ func _draw_numbers() -> void:
 		at.y = maxf(at.y, 110.0)
 		var size := 28 if number.crit else 20
 		var color := Color(1.0, 0.85, 0.3) if number.crit else Color.WHITE
-		draw_string_outline(ThemeDB.fallback_font, at, str(number.amount),
+		var text := str(number.amount)
+		if number.get("heal", false):
+			color = Color(0.45, 1.0, 0.45)
+			text = "+" + text
+		draw_string_outline(ThemeDB.fallback_font, at, text,
 			HORIZONTAL_ALIGNMENT_CENTER, 120, size, 6, Color.BLACK)
-		draw_string(ThemeDB.fallback_font, at, str(number.amount),
+		draw_string(ThemeDB.fallback_font, at, text,
 			HORIZONTAL_ALIGNMENT_CENTER, 120, size, color)
 
 

@@ -624,7 +624,12 @@ func _aim_spirit(_from: Vector2) -> void:
 func _spirit_strike(amount: int) -> void:
 	var before := damage_dealt
 	_damage_boss(amount)
+	var health := player_health.points
 	_heal_player((damage_dealt - before) * stats.siphon)
+	# Said over the player's head, so that the siphon is seen to work.
+	if player_health.points > health:
+		numbers.append({"amount": player_health.points - health, "age": 0.0, "crit": false,
+			"heal": true, "pos": player_position + Vector2(0, -44)})
 
 
 ## Takes a hit off a spirit: the newest unless another is named.
@@ -663,7 +668,7 @@ func _draw() -> void:
 		_draw_mother()
 	_draw_player()
 	for ghost in spirits:
-		Art.explorer(self, ghost.pos, facing, 0.0, Color(0.5, 0.9, 1.0, 0.6))
+		Art.decoy(self, ghost, facing)
 
 	if is_dark():
 		# Everything is black but the lantern's glow and a dim explorer.

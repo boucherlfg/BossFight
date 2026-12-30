@@ -269,7 +269,7 @@ func _draw_practice() -> void:
 	var tint := Color(1, 1, 1, 0.45 if practice.dash_time > 0.0 else 1.0)
 	Art.explorer(self, player_position, facing, stride, tint)
 	for ghost in practice.spirits:
-		Art.explorer(self, ghost.pos, facing, 0.0, Color(0.5, 0.9, 1.0, 0.6))
+		Art.decoy(self, ghost, facing)
 	for effect in practice.effects:
 		var progress: float = effect.age / Practice.EFFECT_TIME[effect.kind]
 		if effect.kind == "whip":

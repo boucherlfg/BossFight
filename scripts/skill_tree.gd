@@ -52,7 +52,7 @@ const SKILLS := {
 	"gale_quiver": {"name": "Full Quiver", "text": "+1 wind shot per gust", "max": 5, "requires": "gale", "core": "gale"},
 	"gale_focus": {"name": "Focused Shot", "text": "rest 1.5s: +50% hit", "max": 3, "requires": "gale", "core": "gale"},
 	"spirit_uses": {"name": "More Spirits", "text": "+1 summon charge", "max": 3, "requires": "spirit", "core": "spirit"},
-	"spirit_hp": {"name": "Sturdy Spirit", "text": "+1 hit before it dies", "max": 3, "requires": "spirit", "core": "spirit"},
+	"spirit_hp": {"name": "Sturdy Spirit", "text": "decoys survive\n1 more hit", "max": 3, "requires": "spirit", "core": "spirit"},
 	"spirit_damage": {"name": "Fierce Spirit", "text": "+3 spirit damage", "max": 3, "requires": "spirit", "core": "spirit"},
 	"ember_deep": {"name": "Deeper Burn", "text": "+1 max burn stack", "max": 5, "requires": "ember_burn", "core": "ember"},
 	"ember_wildfire": {"name": "Wildfire", "text": "+33% burn at full stacks", "max": 3, "requires": "ember_burn", "core": "ember"},
@@ -64,8 +64,8 @@ const SKILLS := {
 	"gale_sharp": {"name": "Sharpshooter", "text": "less loss at long range", "max": 3, "requires": "gale_focus", "core": "gale"},
 	"spirit_pace": {"name": "Haunting Pace", "text": "spirit attacks 25% faster", "max": 3, "requires": "spirit_uses", "core": "spirit"},
 	"spirit_kinship": {"name": "Kinship", "text": "+10% damage with spirit", "max": 3, "requires": "spirit_uses", "core": "spirit"},
-	"spirit_siphon": {"name": "Soul Siphon", "text": "heal 20% of its damage", "max": 3, "requires": "spirit_hp", "core": "spirit"},
-	"spirit_gift": {"name": "Parting Gift", "text": "+40 blast as it dies", "max": 3, "requires": "spirit_damage", "core": "spirit"},
+	"spirit_siphon": {"name": "Soul Siphon", "text": "decoys heal you for\n20% of their damage", "max": 3, "requires": "spirit_hp", "core": "spirit"},
+	"spirit_gift": {"name": "Parting Gift", "text": "a dying decoy\nblasts for +40", "max": 3, "requires": "spirit_damage", "core": "spirit"},
 	"reach": {"name": "Long Whip", "text": "+25 attack range", "max": 2, "requires": "dash"},
 }
 

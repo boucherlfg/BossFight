@@ -382,6 +382,18 @@ func test_haunting_pace_and_soul_siphon() -> void:
 	arena.free()
 
 
+func test_a_decoys_healing_is_shown_on_the_player() -> void:
+	var arena := _arena("spirit", {"spirit_siphon": 3, "spirit_damage": 3})
+	arena.player_health.points = 10
+	arena.use_power()
+	_wait(arena, 1.2)
+	var heals := arena.numbers.filter(func(n: Dictionary) -> bool: return n.get("heal", false))
+	check_eq(heals.size(), 1, "shown once")
+	check_eq(heals[0].amount, arena.player_health.points - 10, "what was healed")
+	check(SkillTree.SKILLS.spirit_siphon.text.contains("heal you"), "says who heals")
+	arena.free()
+
+
 func test_kinship_only_while_a_spirit_is_out() -> void:
 	var arena := _arena("spirit", {"spirit_kinship": 3, "blade": 1})
 	_strike(arena)

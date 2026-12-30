@@ -294,7 +294,7 @@ func _draw() -> void:
 func _draw_fighters() -> void:
 	_draw_player()
 	for ghost in spirits:
-		Art.explorer(self, ghost.pos, facing, 0.0, Color(0.5, 0.9, 1.0, 0.6))
+		Art.decoy(self, ghost, facing)
 
 
 ## The water over whatever the tide has taken, and its foam line.

@@ -143,6 +143,16 @@ static func serpent_head(canvas: CanvasItem, color: int, frame: int, at: Vector2
 	_sprite(canvas, SERPENT_HEADS[color], 3, frame, at + Vector2(0, -36), tint, mirrored, angle)
 
 
+## A spirit's decoy, with a pip for every hit it can still take.
+static func decoy(canvas: CanvasItem, ghost: Dictionary, facing: float) -> void:
+	explorer(canvas, ghost.pos, facing, 0.0, Color(0.5, 0.9, 1.0, 0.6))
+	var hits: int = ghost.hp
+	for i in hits:
+		var pip: Vector2 = ghost.pos + Vector2((i - (hits - 1) / 2.0) * 10.0, -42.0)
+		canvas.draw_circle(pip, 4.0, Color.BLACK)
+		canvas.draw_circle(pip, 3.0, Color(0.6, 0.95, 1.0))
+
+
 static func hollow_tree(canvas: CanvasItem, at: Vector2, tint: Color) -> void:
 	_shadow(canvas, at + Vector2(0, 66), 60)
 	_sprite(canvas, HOLLOW_TREE, 1, 0, at + Vector2(0, -12), tint)
