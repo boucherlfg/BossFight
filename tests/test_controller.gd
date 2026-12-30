@@ -90,8 +90,8 @@ func test_the_menu_is_worked_without_a_mouse() -> void:
 	var menu := game.menu
 	menu._unhandled_input(_button(JOY_BUTTON_START))
 	check(menu.is_open(), "opened")
-	menu._unhandled_input(_button(JOY_BUTTON_DPAD_DOWN))
-	check_eq(menu.picked_button(), menu.resume_button, "first shows the cursor")
+	check(menu.cursor.visible, "with its cursor showing")
+	check_eq(menu.picked_button(), menu.resume_button, "on resume")
 	menu._unhandled_input(_button(JOY_BUTTON_DPAD_DOWN))
 	check_eq(menu.picked_button(), menu.keys_button, "skips the hidden give up")
 	menu._unhandled_input(_button(JOY_BUTTON_A))
@@ -131,3 +131,29 @@ func test_a_respawns_after_a_moment() -> void:
 	game.death_screen._unhandled_input(_button(JOY_BUTTON_A))
 	check(game.camp != null, "back at camp")
 	_done(game)
+
+
+## Sent the way a real controller's presses arrive, not handed to the menu.
+func test_real_presses_reach_the_menu_in_a_fight() -> void:
+	var game := _game()
+	game.start_fight()
+	var menu := game.menu
+	_tap(JOY_BUTTON_START)
+	check(menu.is_open() and menu.cursor.visible, "opened")
+	_tap(JOY_BUTTON_DPAD_DOWN)
+	check_eq(menu.picked_button(), menu.give_up_button, "moved")
+	_feed(_motion(JOY_AXIS_LEFT_Y, 1.0))
+	_feed(_motion(JOY_AXIS_LEFT_Y, 0.0))
+	check_eq(menu.picked_button(), menu.keys_button, "by the stick too")
+	_tap(JOY_BUTTON_A)
+	check(menu.keys_page.visible, "pressed")
+	_tap(JOY_BUTTON_B)
+	check(menu.main_page.visible, "back")
+	_tap(JOY_BUTTON_B)
+	check(not menu.is_open(), "and out")
+	_done(game)
+
+
+func _tap(index: int) -> void:
+	_feed(_button(index))
+	_feed(_button(index, false))

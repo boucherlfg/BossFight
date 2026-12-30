@@ -474,6 +474,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	var pressed: bool = event is InputEventJoypadButton and event.pressed
 	if pressed and KeyBindings.matches("menu", event):
 		toggle()
+		# Opened by a controller: show at once what A would press.
+		if is_open():
+			_picked_page = null
+			_show_cursor()
 		_handled()
 	elif not is_open():
 		return
