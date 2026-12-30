@@ -203,11 +203,29 @@ func test_the_king_and_the_guardian_each_give_a_core() -> void:
 	check(game.camp.has_core and not game.camp.cave and not game.camp.forest, "the temple")
 	game.start_fight()
 	check(game.arena is GolemArena, "the guardian is second")
-	game.arena.boss_health.damage(GolemArena.BOSS_HEALTH)
+	game.arena.boss_health.damage(GolemArena.HEALTH)
 	check(game.skill_tree.guardian_beaten, "beaten")
 	check_eq(game.skill_tree.cores(), 2, "a second core")
 	game.free()
 	DirAccess.remove_absolute(PATH)
+
+
+func test_the_guardian_is_tougher_and_hits_harder() -> void:
+	var arena := GolemArena.new()
+	tree.root.add_child(arena)
+	referee(arena)
+	arena.set_process(false)
+	check_eq(arena.boss_health.points, 9000, "three times the health")
+	check_eq(arena._strength(60), 84, "and harder blows")
+	# The opening charge, taken standing still.
+	arena.player_position = arena.boss_position + Vector2(-60, 0)
+	var health := arena.player_health.points
+	for i in 200:
+		arena.step(0.05, Vector2.ZERO, false)
+		if arena.player_health.points < health:
+			break
+	check_eq(health - arena.player_health.points, 63, "felt")
+	arena.free()
 
 
 func test_the_guardian_can_be_fought_with_a_power() -> void:

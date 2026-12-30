@@ -257,7 +257,7 @@ func test_beating_the_guardian_leads_to_the_forest() -> void:
 	game.skill_tree.choose_core("ember")
 	game.start_fight()
 	var fight := game.arena
-	fight.boss_health.damage(Game.Arena.BOSS_HEALTH)
+	fight.boss_health.damage(fight.boss_health.points)
 	check(SaveGame.load_tree(PATH).guardian_beaten, "saved at once")
 	game._process(Game.RESULT_TIME + 0.1)
 	check(game.arena == fight and game.camp == null, "still in the temple")

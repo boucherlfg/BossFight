@@ -672,7 +672,7 @@ func _update_boss(delta: float) -> void:
 		boss_brain.hits(player_position, PLAYER_RADIUS))
 	if boss_brain.hits(player_position, PLAYER_RADIUS):
 		var before := player_health.points
-		hurt_player(BossBrain.DAMAGE[landed])
+		hurt_player(_strength(BossBrain.DAMAGE[landed]))
 		if landed == BossBrain.Attack.CHARGE and player_health.points < before:
 			knock_back(_out_of_the_way(boss_brain.origin, boss_brain.target) * CHARGE_KNOCK_SPEED,
 				CHARGE_KNOCK_TIME)
@@ -681,6 +681,11 @@ func _update_boss(delta: float) -> void:
 		_open_weak_point()
 	if landed == BossBrain.Attack.CHARGE:
 		boss_position = _clamp_to_arena(boss_brain.target, BOSS_RADIUS)
+
+
+## What one of the boss's blows really deals.
+func _strength(amount: int) -> int:
+	return amount
 
 
 ## What the boss aims at.
