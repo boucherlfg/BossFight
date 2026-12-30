@@ -189,6 +189,15 @@ func test_the_rage_drains_health_faster_and_faster() -> void:
 	arena.free()
 
 
+func test_the_victor_is_solid_again() -> void:
+	var arena := _arena()
+	arena.safe_time = 1.0
+	arena.dash_time = 0.1
+	arena.boss_health.damage(arena.boss_health.points)
+	check(arena.safe_time == 0.0 and arena.dash_time == 0.0, "not left see-through")
+	arena.free()
+
+
 func test_being_hurt_shakes_the_view_briefly() -> void:
 	var arena := _arena()
 	arena.step(0.05, Vector2.ZERO, false)

@@ -201,6 +201,9 @@ func end_fight(won: bool) -> void:
 		return
 	_over = true
 	_won = won
+	# These stop counting down now, and would leave the player see-through.
+	safe_time = 0.0
+	dash_time = 0.0
 	if won:
 		_clear_boss_things()
 		if drops_core:
