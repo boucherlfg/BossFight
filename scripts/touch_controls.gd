@@ -13,6 +13,7 @@ const DASH_CENTER := Vector2(890, 270)
 const DASH_RADIUS := 48.0
 const POWER_CENTER := Vector2(730, 330)
 const POWER2_CENTER := Vector2(770, 222)
+const POWER3_CENTER := Vector2(880, 150)
 
 var dash_unlocked := false
 var dash_ready := true
@@ -33,6 +34,12 @@ var power2_ready := false
 var power2_fraction := 1.0
 var power2_count := 0
 var _power2_pressed := false
+## And the third's.
+var power3_label := ""
+var power3_ready := false
+var power3_fraction := 1.0
+var power3_count := 0
+var _power3_pressed := false
 var action_label := "ATTACK"
 var action_shown := true
 ## How recharged the attack is, from 0 (just used) to 1 (ready).
@@ -93,6 +100,9 @@ func abilities() -> Array[Dictionary]:
 	if power2_label != "":
 		list.append({"icon": icons[power2_label], "fraction": power2_fraction,
 			"ready": power2_ready, "count": power2_count})
+	if power3_label != "":
+		list.append({"icon": icons[power3_label], "fraction": power3_fraction,
+			"ready": power3_ready, "count": power3_count})
 	return list
 
 
@@ -114,6 +124,13 @@ func take_power() -> bool:
 func take_power2() -> bool:
 	var pressed := _power2_pressed
 	_power2_pressed = false
+	return pressed
+
+
+## True once per tap on the third power button.
+func take_power3() -> bool:
+	var pressed := _power3_pressed
+	_power3_pressed = false
 	return pressed
 
 
@@ -139,6 +156,8 @@ func _press(finger: int, at: Vector2) -> void:
 		_power_pressed = true
 	elif power2_label != "" and at.distance_to(POWER2_CENTER) <= DASH_RADIUS:
 		_power2_pressed = true
+	elif power3_label != "" and at.distance_to(POWER3_CENTER) <= DASH_RADIUS:
+		_power3_pressed = true
 	elif action_shown and at.distance_to(ATTACK_CENTER) <= ATTACK_RADIUS:
 		attack_finger = finger
 		_action_tapped = true
@@ -178,6 +197,8 @@ func _draw() -> void:
 		_draw_power(POWER_CENTER, power_label, power_fraction, power_ready)
 	if power2_label != "":
 		_draw_power(POWER2_CENTER, power2_label, power2_fraction, power2_ready)
+	if power3_label != "":
+		_draw_power(POWER3_CENTER, power3_label, power3_fraction, power3_ready)
 	var window := DisplayServer.window_get_size()
 	if window.x < window.y:
 		_draw_label("Turn your phone sideways", Vector2(480, 140), 48)

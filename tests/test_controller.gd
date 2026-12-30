@@ -45,7 +45,7 @@ func _feed(event: InputEvent) -> void:
 
 
 func test_the_buttons_drive_their_actions() -> void:
-	var wanted := {"attack": JOY_BUTTON_A, "power": JOY_BUTTON_X, "power2": JOY_BUTTON_B,
+	var wanted := {"attack": JOY_BUTTON_A, "power": JOY_BUTTON_X, "power2": JOY_BUTTON_B, "power3": JOY_BUTTON_Y,
 		"up": JOY_BUTTON_DPAD_UP, "left": JOY_BUTTON_DPAD_LEFT, "menu": JOY_BUTTON_START,
 		"skills": JOY_BUTTON_BACK}
 	for action: String in wanted:

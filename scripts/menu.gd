@@ -137,7 +137,7 @@ func _init() -> void:
 		line.text = "%s: %s" % [KeyBindings.ACTIONS[actions[i]], KeyBindings.label(actions[i])]
 		if KeyBindings.PAD_LABELS.has(actions[i]):
 			line.text += "    (controller: %s)" % KeyBindings.PAD_LABELS[actions[i]]
-		line.position = Vector2(0, 72 + 31 * i)
+		line.position = Vector2(0, 72 + 29 * i)
 		line.size = Vector2(960, 28)
 		line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		keys_page.add_child(line)
@@ -154,10 +154,9 @@ func _init() -> void:
 
 	stats_page = _add_page()
 	stats_page.visible = false
-	for i in 4:
+	# Attack, survival and a column for each power.
+	for i in 2 + SkillTree.CORES.size():
 		var column := Label.new()
-		column.position = Vector2(20 + 236 * i, 66)
-		column.size = Vector2(224, 400)
 		column.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		column.add_theme_font_size_override("font_size", 13)
 		column.add_theme_constant_override("line_spacing", 0)
@@ -276,7 +275,11 @@ func show_stats() -> void:
 	main_page.visible = false
 	stats_page.visible = true
 	var columns := stat_columns(current_tree.call())
+	# The columns share the width among them.
+	var width := 944.0 / maxi(columns.size(), 4)
 	for i in stat_labels.size():
+		stat_labels[i].position = Vector2(20 + width * i, 66)
+		stat_labels[i].size = Vector2(width - 12, 400)
 		stat_labels[i].text = "\n".join(PackedStringArray(columns[i])) if i < columns.size() else ""
 
 

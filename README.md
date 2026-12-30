@@ -21,7 +21,8 @@ the door that opens. There is no way back.
    order: yellow charge, red slam, purple boulders. Below half health it speeds up
    and switches to a second pattern. It drops a second core, and with it you
    choose a second power (2 or its button).
-3. **The Hollow Mother's haunted forest.**
+3. **The Hollow Mother's haunted forest.** She drops a third core, for the last
+   of the three powers (3 or its button).
 4. **The drowned moon temple.** A sea serpent with three heads of 60,000 health
    each. The heads take turns: a lunge, a tail slam that stays as a wall, a tidal
    wave that carries you off unless you slip through its gap, and a maelstrom
@@ -40,7 +41,7 @@ the door that opens. There is no way back.
   then "Add to Home Screen")
 
 A controller works too: left stick or D-pad to move, A to attack, talk and
-confirm, right trigger to dash, X and B for the powers (B also goes back in
+confirm, right trigger to dash, X, B and Y for the powers (B also goes back in
 menus), Start for the menu, Back for the skill tree at camp and the bumpers to
 zoom it.
 

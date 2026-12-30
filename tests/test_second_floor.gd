@@ -323,11 +323,11 @@ func test_core_must_be_walked_over_before_the_door_opens() -> void:
 	arena.free()
 
 
-func test_the_mother_leaves_only_the_way_on() -> void:
+func test_the_mother_drops_a_core_too() -> void:
 	var arena := _arena("ember")
 	arena.boss_health.damage(ForestArena.TREE_HEALTH)
 	arena.boss_health.damage(ForestArena.GHOST_HEALTH)
-	check(arena.drops_core and arena.core_taken, "the door is open at once")
+	check(arena.drops_core and not arena.core_taken, "a core to pick up")
 	arena.free()
 
 

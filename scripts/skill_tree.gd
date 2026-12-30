@@ -103,13 +103,14 @@ var essence := 0
 var slime_beaten := false
 ## The stone guardian drops the second core.
 var guardian_beaten := false
-## The Hollow Mother only opens the way on.
+## The Hollow Mother drops the third core.
 var mother_beaten := false
 ## Cores handed out by the cheat, on top of the guardians'.
 var bonus_cores := 0
 ## The unlocked powers, empty until a core is spent. The choices are permanent.
 var core := ""
 var second_core := ""
+var third_core := ""
 var levels := {}
 
 
@@ -139,7 +140,7 @@ func cost(id: String) -> int:
 ## The powers chosen, in the order they were taken.
 func chosen() -> Array[String]:
 	var list: Array[String] = []
-	for name: String in [core, second_core]:
+	for name: String in [core, second_core, third_core]:
 		if name != "":
 			list.append(name)
 	return list
@@ -148,15 +149,15 @@ func chosen() -> Array[String]:
 ## Cores in hand: each guardian drops one, and a power uses one up.
 func cores() -> int:
 	var held := _earned_cores() + bonus_cores - chosen().size()
-	# There are only two powers to fill.
-	return clampi(held, 0, 2 - chosen().size())
+	# There are only so many powers to fill.
+	return clampi(held, 0, CORES.size() - chosen().size())
 
 
-## One from the king and one from the guardian. Beating a boss further on implies
-## having beaten those before it.
+## One each from the king, the guardian and the Mother. Beating a boss further on
+## implies having beaten those before it.
 func _earned_cores() -> int:
 	var past_guardian := guardian_beaten or mother_beaten
-	return int(slime_beaten or past_guardian) + int(past_guardian)
+	return int(slime_beaten or past_guardian) + int(past_guardian) + int(mother_beaten)
 
 
 ## Which floor is being fought: 0 to 3.
@@ -180,14 +181,16 @@ func change_stage(by: int) -> void:
 
 
 func _give_up_last_power() -> void:
-	var lost := second_core if second_core != "" else core
+	var lost: String = chosen()[-1]
 	for id: String in SKILLS:
 		if SKILLS[id].get("core", "") == lost:
 			for bought in level(id):
 				essence += roundi(DEPTH_PRICES[depth(id)] * pow(LEVEL_GROWTH, bought))
 			levels.erase(id)
 	levels.erase(lost)
-	if second_core != "":
+	if third_core != "":
+		third_core = ""
+	elif second_core != "":
 		second_core = ""
 	else:
 		core = ""
@@ -221,6 +224,8 @@ func choose_core(choice: String) -> bool:
 			slime_beaten = true
 	elif second_core == "" and (guardian_beaten or mother_beaten or bonus_cores > 0):
 		second_core = choice
+	elif third_core == "" and (mother_beaten or bonus_cores > 0):
+		third_core = choice
 	else:
 		return false
 	levels[choice] = 1

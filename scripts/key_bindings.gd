@@ -3,27 +3,27 @@ extends RefCounted
 
 const ACTIONS := {
 	"up": "Move up", "down": "Move down", "left": "Move left", "right": "Move right",
-	"attack": "Attack / Talk", "roll": "Dash", "power": "First power", "power2": "Second power", "give_up": "Give up",
+	"attack": "Attack / Talk", "roll": "Dash", "power": "First power", "power2": "Second power", "power3": "Third power", "give_up": "Give up",
 	"menu": "Menu", "skills": "Skill tree (at camp)", "fullscreen": "Full screen",
 }
 const KEYS := {
 	"up": [KEY_W, KEY_UP], "down": [KEY_S, KEY_DOWN],
 	"left": [KEY_A, KEY_LEFT], "right": [KEY_D, KEY_RIGHT],
-	"attack": [KEY_SPACE], "roll": [KEY_SHIFT], "power": [KEY_1, KEY_KP_1], "power2": [KEY_2, KEY_KP_2], "give_up": [KEY_R],
+	"attack": [KEY_SPACE], "roll": [KEY_SHIFT], "power": [KEY_1, KEY_KP_1], "power2": [KEY_2, KEY_KP_2], "power3": [KEY_3, KEY_KP_3], "give_up": [KEY_R],
 	"menu": [KEY_ESCAPE], "skills": [KEY_K], "fullscreen": [KEY_F8],
 }
 ## Controller buttons. The left stick moves too.
 const PAD := {
 	"up": JOY_BUTTON_DPAD_UP, "down": JOY_BUTTON_DPAD_DOWN, "left": JOY_BUTTON_DPAD_LEFT,
 	"right": JOY_BUTTON_DPAD_RIGHT, "attack": JOY_BUTTON_A, "power": JOY_BUTTON_X,
-	"power2": JOY_BUTTON_B, "menu": JOY_BUTTON_START, "skills": JOY_BUTTON_BACK,
+	"power2": JOY_BUTTON_B, "power3": JOY_BUTTON_Y, "menu": JOY_BUTTON_START, "skills": JOY_BUTTON_BACK,
 }
 ## Actions on a trigger, which reads as an axis.
 const PAD_AXES := {"roll": JOY_AXIS_TRIGGER_RIGHT}
 const PAD_LABELS := {
 	"up": "left stick / D-pad", "down": "left stick / D-pad", "left": "left stick / D-pad",
 	"right": "left stick / D-pad", "attack": "A / Cross", "roll": "Right trigger",
-	"power": "X / Square", "power2": "B / Circle", "menu": "Start", "skills": "Back / Share",
+	"power": "X / Square", "power2": "B / Circle", "power3": "Y / Triangle", "menu": "Start", "skills": "Back / Share",
 }
 ## How far a trigger is pulled before it counts.
 const PULLED := 0.5

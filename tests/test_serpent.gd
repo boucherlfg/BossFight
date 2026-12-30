@@ -1,5 +1,6 @@
 extends "res://tests/test_case.gd"
 
+const Menu := preload("res://scripts/menu.gd")
 const SerpentArena := preload("res://scripts/serpent_arena.gd")
 const SerpentHead := preload("res://scripts/serpent_head.gd")
 const SkillTree := preload("res://scripts/skill_tree.gd")
@@ -416,3 +417,27 @@ func test_the_number_pad_uses_the_powers_too() -> void:
 	var keys := load("res://scripts/key_bindings.gd")
 	check(keys.KEYS.power.has(KEY_1) and keys.KEYS.power.has(KEY_KP_1), "first")
 	check(keys.KEYS.power2.has(KEY_2) and keys.KEYS.power2.has(KEY_KP_2), "second")
+
+
+func test_the_mother_pays_for_a_third_power() -> void:
+	var skills := _two_powers()
+	check_eq(skills.cores(), 1, "her core")
+	check(skills.choose_core("spirit"), "the last power")
+	check_eq([skills.cores(), skills.chosen()], [0, ["ember", "gale", "spirit"]], "all three")
+	SaveGame.save_tree(skills, PATH)
+	check_eq(SaveGame.load_tree(PATH).third_core, "spirit", "saved")
+	var arena := SerpentArena.new()
+	arena.stats = skills.stats()
+	tree.root.add_child(arena)
+	referee(arena)
+	arena.set_process(false)
+	check_eq(arena.touch.power3_label, "SPIRIT", "a third button")
+	check_eq(arena.touch.abilities().size(), 4, "whip and three powers")
+	arena.use_power(2)
+	check_eq(arena.spirits.size(), 1, "cast")
+	arena.free()
+	var columns := Menu.stat_columns(skills)
+	check_eq(columns.size(), 5, "a stats column each")
+	skills.change_stage(-1)
+	check_eq([skills.third_core, skills.second_core], ["", "gale"], "a step back takes it")
+	DirAccess.remove_absolute(PATH)

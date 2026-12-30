@@ -49,6 +49,7 @@ var _mend: float
 var _trail: float
 var _power_was_pressed: bool
 var _power2_was_pressed: bool
+var _power3_was_pressed: bool
 
 
 func _ready() -> void:
@@ -61,6 +62,7 @@ func swallow_held() -> void:
 	super()
 	_power_was_pressed = true
 	_power2_was_pressed = true
+	_power3_was_pressed = true
 
 
 static func has_power(of: Dictionary, name: String) -> bool:
@@ -72,6 +74,7 @@ static func label_powers(controls: Node2D, of: Dictionary) -> void:
 	var cores: Array = of.cores
 	controls.power_label = POWER_NAMES[cores[0]] if cores.size() > 0 else ""
 	controls.power2_label = POWER_NAMES[cores[1]] if cores.size() > 1 else ""
+	controls.power3_label = POWER_NAMES[cores[2]] if cores.size() > 2 else ""
 
 
 func reset() -> void:
@@ -94,6 +97,7 @@ func reset() -> void:
 	_trail = 0.0
 	_power_was_pressed = false
 	_power2_was_pressed = false
+	_power3_was_pressed = false
 
 
 func step(delta: float, direction: Vector2, attacking: bool, dashing: bool = false) -> void:
@@ -207,6 +211,10 @@ func _process(delta: float) -> void:
 	if touch.take_power2() or (second and not _power2_was_pressed):
 		use_power(1)
 	_power2_was_pressed = second
+	var third := KeyBindings.is_pressed("power3")
+	if touch.take_power3() or (third and not _power3_was_pressed):
+		use_power(2)
+	_power3_was_pressed = third
 	super(delta)
 
 
@@ -231,6 +239,10 @@ func _show_powers() -> void:
 		touch.power2_ready = _power_ready(cores[1])
 		touch.power2_fraction = power_fraction(cores[1])
 		touch.power2_count = spirit_uses if cores[1] == "spirit" else 0
+	if cores.size() > 2:
+		touch.power3_ready = _power_ready(cores[2])
+		touch.power3_fraction = power_fraction(cores[2])
+		touch.power3_count = spirit_uses if cores[2] == "spirit" else 0
 
 
 ## How recharged a power is. With no spirit left the button stays empty.
@@ -249,7 +261,8 @@ func power_fraction(name: String) -> float:
 	return 1.0
 
 
-## Uses the power in the given slot: 0 for the first core's, 1 for the second's.
+## Uses the power in the given slot: 0 for the first core's, 1 for the second's, 2
+## for the third's.
 func use_power(slot: int = 0) -> void:
 	var cores: Array = stats.cores
 	if is_over() or slot >= cores.size() or not _power_ready(cores[slot]):

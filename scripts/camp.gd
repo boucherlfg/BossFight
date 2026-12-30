@@ -65,6 +65,7 @@ var _counted := 0
 var _crits_counted := 0
 var _power_was_pressed := true
 var _power2_was_pressed := true
+var _power3_was_pressed := true
 
 var touch: TouchControls
 var player_position := SPAWN
@@ -105,6 +106,7 @@ func resume() -> void:
 	_was_interacting = true
 	_power_was_pressed = true
 	_power2_was_pressed = true
+	_power3_was_pressed = true
 	touch.reset()
 
 
@@ -173,6 +175,10 @@ func _process(delta: float) -> void:
 	if touch.take_power2() or (power2 and not _power2_was_pressed):
 		use_power(1)
 	_power2_was_pressed = power2
+	var power3 := KeyBindings.is_pressed("power3")
+	if touch.take_power3() or (power3 and not _power3_was_pressed):
+		use_power(2)
+	_power3_was_pressed = power3
 	step(delta, direction, interacting, attacking,
 		touch.take_dash() or KeyBindings.is_pressed("roll"))
 
@@ -233,6 +239,9 @@ func _practise(delta: float, direction: Vector2, attacking: bool, rolling: bool)
 	touch.power2_ready = practice.touch.power2_ready
 	touch.power2_fraction = practice.touch.power2_fraction
 	touch.power2_count = practice.touch.power2_count
+	touch.power3_ready = practice.touch.power3_ready
+	touch.power3_fraction = practice.touch.power3_fraction
+	touch.power3_count = practice.touch.power3_count
 	touch.queue_redraw()
 
 

@@ -101,8 +101,6 @@ var resistance := 0.0
 var floor_number := 1
 ## Every guardian but the last leaves a core behind.
 var drops_core := true
-## Whether there is a core to pick up before the door opens.
-var leaves_core := true
 var core_position: Vector2
 var core_age: float
 var core_taken: bool
@@ -253,8 +251,6 @@ func end_fight(won: bool) -> void:
 	if won:
 		_clear_boss_things()
 		if drops_core:
-			# With no core to take, the door is open at once.
-			core_taken = not leaves_core
 			core_position = boss_position
 			_add_effect("boulder", boss_position, boss_position)
 	queue_redraw()

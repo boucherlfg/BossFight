@@ -235,10 +235,10 @@ func test_cheats_give_relics_and_cores_without_moving_on() -> void:
 	check_eq(game.skill_tree.stage(), 0, "still the first floor")
 	for i in 3:
 		game.menu.cheat_buttons.core.pressed.emit()
-	check_eq(game.skill_tree.cores(), 1, "only two powers to fill")
+	check_eq(game.skill_tree.cores(), 2, "only three powers to fill")
 	SaveGame.save_tree(game.skill_tree, PATH)
 	var loaded := SaveGame.load_tree(PATH)
-	check_eq([loaded.stage(), loaded.core, loaded.cores()], [0, "gale", 1], "kept")
+	check_eq([loaded.stage(), loaded.core, loaded.cores()], [0, "gale", 2], "kept")
 	_done(game)
 
 

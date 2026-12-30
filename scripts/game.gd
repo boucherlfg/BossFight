@@ -189,7 +189,7 @@ func cheat(what: String) -> void:
 		"relics":
 			skill_tree.essence += Menu.CHEAT_RELICS
 		"core":
-			skill_tree.bonus_cores = mini(skill_tree.bonus_cores + 1, 2)
+			skill_tree.bonus_cores = mini(skill_tree.bonus_cores + 1, SkillTree.CORES.size())
 		"next", "previous":
 			var before := skill_tree.stage()
 			skill_tree.change_stage(1 if what == "next" else -1)
