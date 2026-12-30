@@ -122,3 +122,17 @@ func test_the_dash_is_never_called_a_roll() -> void:
 	for id: String in SkillTree.SKILLS:
 		var shown: String = SkillTree.SKILLS[id].name + " " + skills.description(id)
 		check(not shown.to_lower().contains("roll"), id)
+
+
+func test_damage_upgrades_all_grow_from_the_whip() -> void:
+	for id: String in ["razor", "heavy", "momentum", "knots", "gilded", "grudge", "weak_damage"]:
+		var at := id
+		while SkillTree.SKILLS[at].requires != "":
+			at = SkillTree.SKILLS[at].requires
+		check_eq(at, "blade", id)
+
+
+func test_a_skill_bought_before_it_moved_stays_in_sight() -> void:
+	var skills := SkillTree.new()
+	skills.levels = {"momentum": 2}
+	check(skills.is_unlocked("momentum"), "still shown")

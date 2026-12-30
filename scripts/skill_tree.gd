@@ -10,9 +10,9 @@ const SKILLS := {
 	"razor": {"name": "Razor Whip", "text": "+12 damage", "max": 3, "requires": "greed"},
 	"frenzy": {"name": "Frenzy", "text": "cooldown -15%", "max": 3, "requires": "razor"},
 	"heavy": {"name": "Heavy Handle", "text": "+8 damage", "max": 5, "requires": "frenzy"},
-	"momentum": {"name": "Running Lash", "text": "+8 damage", "max": 3, "requires": "speed"},
-	"knots": {"name": "Knotted Leather", "text": "+8 damage", "max": 3, "requires": "armor"},
-	"gilded": {"name": "Cornered Fury", "text": "+8 damage", "max": 5, "requires": "stand_resist"},
+	"momentum": {"name": "Running Lash", "text": "+8 damage", "max": 3, "requires": "blade"},
+	"knots": {"name": "Knotted Leather", "text": "+8 damage", "max": 3, "requires": "haste"},
+	"gilded": {"name": "Cornered Fury", "text": "+8 damage", "max": 5, "requires": "razor"},
 	"double_chance": {"name": "Double Lash", "text": "+10% chance to\nstrike twice", "max": 5, "requires": "blade"},
 	"double_strikes": {"name": "Flurry", "text": "a double lash strikes\n1 more time", "max": 3, "requires": "double_chance"},
 	"bleed_damage": {"name": "Bleeding Edge", "text": "criticals bleed\n+4 damage a second", "max": 5, "requires": "crit_chance"},
@@ -24,12 +24,12 @@ const SKILLS := {
 	"stone_recharge": {"name": "Stone Skin", "text": "", "max": 5, "requires": "armor"},
 	"stone_stacks": {"name": "Layered Stone", "text": "+1 stone shield", "max": 3, "requires": "stone_recharge"},
 	"blood_price": {"name": "Blood Price", "text": "criticals heal\n2 more health", "max": 5, "requires": "bandage_heal"},
-	"grudge": {"name": "Grudge", "text": "+15% damage for 4 s\nafter being hit", "max": 3, "requires": "stand_health"},
+	"grudge": {"name": "Grudge", "text": "+15% damage for 4 s\nafter being hit", "max": 3, "requires": "finisher_damage"},
 	"sure_footing": {"name": "Sure Footing", "text": "shoves, waves and pulls\nmove you 25% less", "max": 3, "requires": "speed"},
 	"tailwind": {"name": "Tailwind", "text": "+20% speed for 1.5 s\nafter a dash", "max": 3, "requires": "dash"},
 	# Of use only once there is a power, and priced as if further down.
 	"attunement": {"name": "Attunement", "text": "powers recharge\n8% faster", "max": 5, "requires": "", "needs_power": true, "depth": 2},
-	"appraiser": {"name": "Appraiser", "text": "+5 {relic} per hit", "max": 5, "requires": "revive"},
+	"appraiser": {"name": "Appraiser", "text": "+5 {relic} per hit", "max": 5, "requires": "razor"},
 	"crit_relics": {"name": "Lucky Find", "text": "+3 {relic} per critical", "max": 5, "requires": "crit_power"},
 	"combo_relics": {"name": "Combo Bounty", "text": "+1 {relic} per combo from 3", "max": 5, "requires": "combo_power"},
 	"vitality": {"name": "Jungle Grit", "text": "+40 health", "max": 8, "requires": ""},
@@ -86,7 +86,7 @@ const SKILLS := {
 	"spirit_kinship": {"name": "Kinship", "text": "+10% damage with spirit", "max": 3, "requires": "spirit_uses", "core": "spirit"},
 	"spirit_siphon": {"name": "Soul Siphon", "text": "decoys heal you for\n20% of their damage", "max": 3, "requires": "spirit_hp", "core": "spirit"},
 	"spirit_gift": {"name": "Parting Gift", "text": "a dying decoy\nblasts for +40", "max": 3, "requires": "spirit_damage", "core": "spirit"},
-	"reach": {"name": "Long Whip", "text": "+25 attack range", "max": 2, "requires": "dash"},
+	"reach": {"name": "Long Whip", "text": "+25 attack range", "max": 2, "requires": "haste"},
 }
 
 ## Price of a first level, by the number of skills that come before it.
@@ -198,7 +198,8 @@ func _give_up_last_power() -> void:
 
 func is_unlocked(id: String) -> bool:
 	var parent: String = SKILLS[id].requires
-	return parent == "" or level(parent) > 0
+	# What is already owned stays in sight, even if it has since been moved.
+	return parent == "" or level(parent) > 0 or level(id) > 0
 
 
 func is_maxed(id: String) -> bool:
