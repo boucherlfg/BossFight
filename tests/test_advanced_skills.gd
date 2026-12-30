@@ -60,7 +60,8 @@ func test_every_new_node_hangs_on_the_tree_and_can_be_bought() -> void:
 			if skills.buy(id):
 				bought = true
 	for id: String in SkillTree.SKILLS:
-		if skills.is_available(id):
+		# The other powers show too, but one core buys only one.
+		if skills.is_available(id) and not (SkillTree.CORES.has(id) and id != "ember"):
 			check(skills.is_maxed(id), id)
 
 
