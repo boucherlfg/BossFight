@@ -37,7 +37,6 @@ const PLAYER_EFFECTS := {
 	"safe": "Untouchable: for a moment, nothing can hurt you.",
 	"combo": "Combo: hits in a row.",
 	"stand": "Last Stand: at low health, you deal more and take less.",
-	"wind": "Wind: after a gust, a few shots reach anywhere.",
 	"possessed": "Possessed: your controls are reversed.",
 	"shield": "Stone Skin: each shield blocks one hit.",
 	"grudge": "Grudge: more damage after being hit.",
@@ -414,9 +413,9 @@ static func _power_lines(core: String, stats: Dictionary) -> Array:
 				[stats.cauterize, "Burst heals %d a stack" % stats.cauterize],
 				[stats.kindling, "Burst leaves %d stacks" % stats.kindling]]
 		"gale":
-			lines = ["GALE", "Gust cooldown: %d s" % stats.gust_cooldown,
-				"Wind shots: %d" % stats.wind_shots, "Stun: %.1f s" % stats.stun_time]
-			extras = [[stats.multi, "Wind shots: +%d%% damage" % (25 * stats.multi)],
+			lines = ["GALE", "Gust charges: %d" % stats.gale_uses,
+				"Recharge: %d s" % stats.gust_cooldown, "Stun: %.1f s" % stats.stun_time]
+			extras = [[stats.multi, "Arrows: +%d%% damage" % (25 * stats.multi)],
 				[stats.sharp, "Long shots: up to +%d%% damage" % roundi(stats.sharp * 100)],
 				[stats.focus, "Focus: +%d%% damage" % (50 * stats.focus)],
 				[stats.exposed_stacks, "Stunned: +%d%% taken" % roundi(

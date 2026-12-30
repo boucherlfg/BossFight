@@ -155,7 +155,7 @@ func reach_target() -> Dictionary:
 	if is_over() or slime.is_empty():
 		return {}
 	var gap: float = player_position.distance_to(slime.pos) - RADIUS[slime.size] - PLAYER_RADIUS
-	if gap > stats.range and wind_shots == 0:
+	if gap > stats.range:
 		return {}
 	return {"pos": slime.pos, "radius": RADIUS[slime.size]}
 

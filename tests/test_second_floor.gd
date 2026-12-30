@@ -181,44 +181,49 @@ func test_ember_burns_and_bursts() -> void:
 	arena.free()
 
 
-func test_gale_reaches_far_only_after_a_gust_and_its_shots_stun() -> void:
+func test_each_press_of_gale_looses_a_stunning_arrow() -> void:
 	var arena := _arena("gale")
 	arena.player_position = Vector2(60, 290)
 	arena.step(0.01, Vector2.ZERO, true)
 	check_eq(arena.damage_dealt, 0, "a plain whip is short")
 	arena.cast(Attack.SWEEP)
 	arena.use_power()
-	check_eq(arena.stun_time, 0.0, "the gust alone does not stun")
-	arena.step(0.001, Vector2.ZERO, true)
-	check(arena.stun_time > 0.0, "the shot does")
+	check(arena.stun_time > 0.0, "the arrow stuns")
 	check_eq(arena.damage_dealt, 6, "as strong from afar")
-	check_eq(arena.player_effects()[-1].icon, "wind", "shown on the player")
+	check_eq(arena.gale_uses, 4, "one of five charges spent")
+	check_eq(arena.attack_cooldown, 0.0, "the whip is not held up")
 	var left: float = arena.hazards[0].left
 	_wait(arena, 0.5)
 	check_eq(arena.hazards[0].left, left, "frozen")
 	_wait(arena, 0.5)
 	check(arena.hazards[0].left < left, "resumes")
-	# The shots wait for the player, however long.
-	_wait(arena, 10.0)
 	arena.hazards.clear()
-	check_eq(arena.wind_shots, 3, "one of four spent")
-	for i in 3:
-		arena.attack_cooldown = 0.0
-		arena.step(0.01, Vector2.ZERO, true)
-	check_eq(arena.wind_shots, 0, "all spent")
-	var dealt := arena.damage_dealt
-	arena.attack_cooldown = 0.0
-	arena.hazards.clear()
-	arena.step(0.01, Vector2.ZERO, true)
-	check_eq(arena.damage_dealt, dealt, "short again")
+	for i in 4:
+		arena.use_power()
+	check_eq([arena.gale_uses, arena.damage_dealt], [0, 30], "one after another")
+	arena.use_power()
+	check_eq(arena.damage_dealt, 30, "none left")
 	arena.free()
 
 
-func test_the_quiver_adds_wind_shots() -> void:
-	var arena := _arena("gale", {"gale_quiver": 2})
+func test_gale_charges_come_back_one_at_a_time() -> void:
+	var arena := _arena("gale")
 	arena.use_power()
-	check_eq(arena.wind_shots, 6, "four and two more")
-	check_eq(arena.player_effects()[-1].count, 6, "counted on screen")
+	arena.use_power()
+	_wait(arena, 19.0)
+	check_eq(arena.gale_uses, 3, "not yet")
+	_wait(arena, 1.2)
+	check_eq(arena.gale_uses, 4, "one back")
+	_wait(arena, 20.0)
+	check_eq(arena.gale_uses, 5, "then the other")
+	arena.free()
+
+
+func test_the_quiver_adds_gust_charges() -> void:
+	var arena := _arena("gale", {"gale_quiver": 2})
+	check_eq(arena.gale_uses, 7, "five and two more")
+	arena.step(0.01, Vector2.ZERO, false)
+	check_eq(arena.touch.power_count, 7, "counted on the button")
 	arena.free()
 
 
@@ -415,7 +420,6 @@ func test_exposed_and_eye_of_the_storm_work_during_a_stun() -> void:
 	check_eq(arena.player_health.points, 10, "no healing")
 	arena.use_power()
 	check_eq(arena.power_cooldown, 11.0, "quick squall")
-	arena.step(0.001, Vector2.ZERO, true)
 	check(arena.power_cooldown > arena.stun_time, "never stunned for good")
 	var dealt := arena.damage_dealt
 	arena._damage_boss(100)
@@ -428,7 +432,6 @@ func test_sharpshooter_makes_long_shots_stronger() -> void:
 	var far := _arena("gale", {"gale_sharp": 3})
 	far.player_position = Vector2(40, 290)
 	far.use_power()
-	far.step(0.001, Vector2.ZERO, true)
 	check(far.damage_dealt > 6, "more than up close")
 	far.free()
 
@@ -697,7 +700,6 @@ func test_burn_and_stun_show_on_the_boss() -> void:
 	ember.free()
 	var gale := _arena("gale")
 	gale.use_power()
-	gale.step(0.001, Vector2.ZERO, true)
 	check_eq(gale.boss_effects()[-1].icon, "stun", "stunned")
 	gale.free()
 
@@ -712,7 +714,6 @@ func test_every_effect_has_an_icon() -> void:
 	ember.free()
 	var gale := _arena("gale", {"gale_exposed": 1})
 	gale.use_power()
-	gale.step(0.001, Vector2.ZERO, true)
 	var open_to_harm: Array = gale.boss_effects().filter(
 		func(e: Dictionary) -> bool: return e.icon == "weak")
 	check_eq(open_to_harm.size(), 1, "open to harm")
@@ -763,7 +764,6 @@ func test_stacks_of_vulnerability_add_up() -> void:
 	var arena := _arena("gale", {"gale_exposed": 1, "weak_damage": 2, "reach": 1})
 	arena._open_weak_point()
 	arena.use_power()
-	arena.step(0.001, Vector2.ZERO, true)
 	check_eq(arena.vulnerable_stacks(), 14, "ten and four")
 	var dealt := arena.damage_dealt
 	arena._damage_boss(100)
@@ -777,25 +777,17 @@ func test_the_forest_rages_as_soon_as_the_temple() -> void:
 	arena.free()
 
 
-func test_gust_puts_a_bow_in_hand_until_its_shots_are_spent() -> void:
+func test_the_bow_is_in_hand_while_an_arrow_flies() -> void:
 	var arena := _arena("gale")
 	check(not arena.holds_bow(), "the whip to begin with")
 	arena.use_power()
-	check(arena.holds_bow(), "a bow")
-	var shots := arena.wind_shots
-	arena.player_position = arena.boss_position + Vector2(-300, 0)
-	for i in shots:
-		check(arena.holds_bow(), "still")
-		arena.attack_cooldown = 0.0
-		arena.step(0.01, Vector2.ZERO, true)
-		check(arena.effects[-1].bow, "an arrow")
+	check(arena.holds_bow() and arena.effects[-1].bow, "an arrow from a bow")
+	_wait(arena, 1.0)
 	check(not arena.holds_bow(), "the whip again")
 	_beside_boss(arena)
-	arena.attack_cooldown = 0.0
 	arena.step(0.01, Vector2.ZERO, true)
-	check(not arena.effects[-1].bow, "a lash")
+	check(not arena.effects[-1].bow, "which the attack still swings")
 	arena.free()
-
 
 func test_the_sweep_lands_as_the_half_circle_it_warned_of() -> void:
 	var arena := _arena("ember")

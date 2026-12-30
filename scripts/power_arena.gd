@@ -16,8 +16,8 @@ var power_cooldown: float:
 	set(value):
 		cooldowns[stats.core] = value
 var stun_time: float
-## Wind-charged shots left from the last gust.
-var wind_shots: int
+## Gale's arrows in hand. A spent one comes back each time the gust recharges.
+var gale_uses: int
 var idle_time: float
 ## Fire left behind by rolls: {pos, left}.
 var fires: Array[Dictionary] = []
@@ -80,7 +80,7 @@ func reset() -> void:
 	spirit = {}
 	cooldowns = {}
 	stun_time = 0.0
-	wind_shots = 0
+	gale_uses = stats.gale_uses
 	idle_time = 0.0
 	spirit_uses = stats.spirit_uses
 	spirit_recharge = 0.0
@@ -101,6 +101,7 @@ func step(delta: float, direction: Vector2, attacking: bool, dashing: bool = fal
 			cooldowns[name] = maxf(cooldowns[name] - delta, 0.0)
 		idle_time += delta
 		_recharge_spirits(delta)
+		_recharge_gale()
 	super(delta, direction, attacking, dashing)
 	_show_powers()
 
@@ -110,51 +111,53 @@ func is_dodge_window() -> bool:
 	return stun_time <= 0.0 and super()
 
 
-## The gust puts a bow in the player's hands for as long as its shots last.
+## The bow is in hand while an arrow is on its way.
 func holds_bow() -> bool:
-	return wind_shots > 0
-
-
-## What a gust does to the floor itself as it blows.
-func _gust_blows() -> void:
-	pass
-
-
-## A gust's shots reach anywhere.
-func reach_target() -> Dictionary:
-	var gap := player_position.distance_to(boss_position) - boss_radius - PLAYER_RADIUS
-	if is_over() or is_vanished() or (gap > stats.range and wind_shots == 0):
-		return {}
-	return {"pos": boss_position, "radius": boss_radius}
+	return effects.any(func(e: Dictionary) -> bool: return e.kind == "whip" and e.get("bow", false))
 
 
 func _attack() -> void:
 	if attack_cooldown > 0.0:
 		return
-	# Only Gale's gust charges the whip with wind.
-	var windy := wind_shots > 0
 	var gap := player_position.distance_to(boss_position) - boss_radius - PLAYER_RADIUS
-	if is_vanished() or (gap > stats.range and not windy):
+	if is_vanished() or gap > stats.range:
 		return
-	var damage: float = stats.damage
-	if windy:
-		# Shots reach anywhere, and a sharpshooter's hit harder the further they fly.
-		damage *= 1.0 + stats.sharp * clampf((gap - 40.0) / 360.0, 0.0, 1.0)
-		damage *= 1.0 + 0.25 * stats.multi
+	_land(stats.damage)
+	_start_cooldown(boss_position)
+
+
+## A blow reaching the boss, by whip or by arrow.
+func _land(damage: float) -> void:
 	if idle_time >= 1.5:
 		damage *= 1.0 + 0.5 * stats.focus
-	# Spent by the swing itself, however long it was saved.
-	wind_shots = maxi(wind_shots - 1, 0)
 	_hit_boss(damage)
-	# Each arrow stuns what it hits.
-	if windy:
-		stun_time = stats.stun_time
 	if has_power(stats, "ember"):
 		# Ember's own hits stop at its limit, whatever else is burning.
 		var added := 1 if ember_stacks < stats.max_stacks else 0
 		ember_stacks += added
 		add_stacks(added, STACK_TIME)
-	_start_cooldown(boss_position, windy)
+
+
+## Whether an arrow has something to fly to.
+func _can_shoot() -> bool:
+	return not is_vanished()
+
+
+## Gale's arrow: it reaches anywhere, stuns what it hits, and leaves the whip's
+## own cooldown alone.
+func _shoot_arrow() -> void:
+	var gap := player_position.distance_to(boss_position) - boss_radius - PLAYER_RADIUS
+	# A sharpshooter's arrows hit harder the further they fly.
+	var damage: float = stats.damage * (1.0 + 0.25 * stats.multi) \
+		* (1.0 + stats.sharp * clampf((gap - 40.0) / 360.0, 0.0, 1.0))
+	_land(damage)
+	stun_time = stats.stun_time
+	_add_shot(boss_position, true)
+
+
+## What a gust does to the floor itself as it blows.
+func _gust_blows() -> void:
+	pass
 
 
 ## The guardian, with powers about: its pattern waits out a stun, and it goes for
@@ -175,14 +178,6 @@ func _after_strike() -> void:
 		if boss_brain.hits(ghost.pos, PLAYER_RADIUS):
 			_hit_spirit(ghost)
 	take_turn()
-
-
-func player_effects() -> Array[Dictionary]:
-	var list := super()
-	if wind_shots > 0:
-		list.append({"icon": "wind", "fraction": float(wind_shots) / stats.wind_shots,
-			"count": wind_shots})
-	return list
 
 
 func _draw_under() -> void:
@@ -238,21 +233,42 @@ func _recharge_spirits(delta: float) -> void:
 		spirit_recharge = stats.spirit_cooldown
 
 
+## Spent arrows come back one at a time, each after the gust's cooldown, which is
+## kept with the other powers'.
+func _recharge_gale() -> void:
+	if not has_power(stats, "gale") or gale_uses >= stats.gale_uses \
+			or cooldowns.get("gale", 0.0) > 0.0:
+		return
+	gale_uses += 1
+	if gale_uses < stats.gale_uses:
+		cooldowns["gale"] = stats.gust_cooldown
+
+
+## How many uses of a power are in hand, for those that have charges.
+func charges(name: String) -> int:
+	match name:
+		"gale":
+			return gale_uses
+		"spirit":
+			return spirit_uses
+	return 0
+
+
 ## Tells the power buttons how recharged they are.
 func _show_powers() -> void:
 	var cores: Array = stats.cores
 	if cores.size() > 0:
 		touch.power_ready = _power_ready(cores[0])
 		touch.power_fraction = power_fraction(cores[0])
-		touch.power_count = spirit_uses if cores[0] == "spirit" else 0
+		touch.power_count = charges(cores[0])
 	if cores.size() > 1:
 		touch.power2_ready = _power_ready(cores[1])
 		touch.power2_fraction = power_fraction(cores[1])
-		touch.power2_count = spirit_uses if cores[1] == "spirit" else 0
+		touch.power2_count = charges(cores[1])
 	if cores.size() > 2:
 		touch.power3_ready = _power_ready(cores[2])
 		touch.power3_fraction = power_fraction(cores[2])
-		touch.power3_count = spirit_uses if cores[2] == "spirit" else 0
+		touch.power3_count = charges(cores[2])
 
 
 ## How recharged a power is. With no spirit left the button stays empty.
@@ -262,6 +278,7 @@ func power_fraction(name: String) -> float:
 		"ember":
 			return 1.0 - clampf(left / stats.burst_cooldown, 0.0, 1.0)
 		"gale":
+			# Like the spirits', the fill follows the next charge.
 			return 1.0 - clampf(left / stats.gust_cooldown, 0.0, 1.0)
 		"spirit":
 			# The fill follows the next charge, even while others are in hand.
@@ -290,10 +307,12 @@ func use_power(slot: int = 0) -> void:
 			cooldowns[name] = stats.burst_cooldown
 			_add_effect("burst", boss_position, boss_position)
 		"gale":
-			cooldowns[name] = stats.gust_cooldown
-			wind_shots = stats.wind_shots
+			if gale_uses == stats.gale_uses:
+				cooldowns[name] = stats.gust_cooldown
+			gale_uses -= 1
 			_gust_blows()
 			_add_effect("gust", player_position, player_position)
+			_shoot_arrow()
 		"spirit":
 			if spirit_uses == stats.spirit_uses:
 				spirit_recharge = stats.spirit_cooldown
@@ -312,7 +331,7 @@ func _power_ready(name: String) -> bool:
 		"ember":
 			return ember_stacks > 0 and recharged and not is_vanished()
 		"gale":
-			return recharged
+			return gale_uses > 0 and _can_shoot()
 		"spirit":
 			return spirit_uses > 0
 	return false
@@ -354,13 +373,17 @@ func _heal_player(amount: float) -> void:
 	player_health.points = mini(player_health.points + whole, player_health.max_points)
 
 
-func _start_cooldown(at: Vector2, windy := false) -> void:
-	idle_time = 0.0
+func _start_cooldown(at: Vector2) -> void:
 	attack_cooldown = stats.cooldown
+	_add_shot(at, false)
+
+
+## The blow as it is seen: the whip's lash, or an arrow from the bow.
+func _add_shot(at: Vector2, arrow: bool) -> void:
+	idle_time = 0.0
 	facing = 1.0 if at.x >= player_position.x else -1.0
 	_add_effect("whip", player_position, at + at.direction_to(player_position) * 16.0)
-	# A shot from the bow counts as the whip's blow, but looks like an arrow.
-	effects[-1].bow = windy
+	effects[-1].bow = arrow
 
 
 ## The fire a dash leaves behind, apart from the stacks on the boss.

@@ -156,7 +156,7 @@ func reach_target() -> Dictionary:
 		return {}
 	var at: Vector2 = heads[index].pos
 	var gap := player_position.distance_to(at) - SerpentHead.RADIUS - PLAYER_RADIUS
-	if gap > stats.range and wind_shots == 0:
+	if gap > stats.range:
 		return {}
 	return {"pos": at, "radius": SerpentHead.RADIUS}
 

@@ -156,8 +156,7 @@ func nearest_lantern() -> Dictionary:
 func reach_target() -> Dictionary:
 	if is_over() or not is_dark():
 		return super()
-	var reach: float = GALE_LANTERN_REACH if wind_shots > 0 \
-		else stats.range + PLAYER_RADIUS + 20.0
+	var reach: float = stats.range + PLAYER_RADIUS + 20.0
 	var lit := nearest_lantern()
 	if player_position.distance_to(lit.pos) <= reach:
 		return {"pos": lit.pos, "radius": 20.0}
@@ -165,18 +164,36 @@ func reach_target() -> Dictionary:
 
 
 func _attack() -> void:
-	if attack_cooldown <= 0.0 and is_dark():
-		var windy := wind_shots > 0
-		var reach: float = GALE_LANTERN_REACH if windy else stats.range + PLAYER_RADIUS + 20.0
+	if attack_cooldown <= 0.0 and _lantern_within(stats.range + PLAYER_RADIUS + 20.0):
 		var lit := nearest_lantern()
-		if player_position.distance_to(lit.pos) <= reach:
-			_start_cooldown(lit.pos, windy)
-			wind_shots = maxi(wind_shots - 1, 0)
-			lit.hits -= 1
-			if lit.hits <= 0:
-				lanterns.erase(lit)
-			return
+		_start_cooldown(lit.pos)
+		_strike_lantern(lit)
+		return
 	super()
+
+
+## In the dark an arrow flies to a lantern, if one is within its reach.
+func _can_shoot() -> bool:
+	return _lantern_within(GALE_LANTERN_REACH) or super()
+
+
+func _shoot_arrow() -> void:
+	if not _lantern_within(GALE_LANTERN_REACH):
+		super()
+		return
+	var lit := nearest_lantern()
+	_add_shot(lit.pos, true)
+	_strike_lantern(lit)
+
+
+func _lantern_within(reach: float) -> bool:
+	return is_dark() and player_position.distance_to(nearest_lantern().pos) <= reach
+
+
+func _strike_lantern(lit: Dictionary) -> void:
+	lit.hits -= 1
+	if lit.hits <= 0:
+		lanterns.erase(lit)
 
 
 func _update_boss(delta: float) -> void:

@@ -32,8 +32,8 @@ func test_reach_follows_the_lantern_and_the_wind() -> void:
 	var arena := _arena(ForestArena.new(), skills) as ForestArena
 	arena.player_position = arena.boss_position + Vector2(-300, 0)
 	check(arena.reach_target().is_empty(), "too far")
-	arena.wind_shots = 2
-	check(not arena.reach_target().is_empty(), "a shot gets there")
+	arena.use_power()
+	check(arena.damage_dealt > 0 and arena.reach_target().is_empty(), "only an arrow gets there")
 	arena.cast(ForestArena.ForestBrain.Attack.LANTERN)
 	arena.player_position = arena.lantern.pos
 	check_eq(arena.reach_target().pos, arena.lantern.pos, "the lantern in the dark")
