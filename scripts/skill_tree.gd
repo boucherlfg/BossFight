@@ -262,7 +262,7 @@ func reward(damage_dealt: int, bonus: int = 0) -> int:
 ## Last Stand spell out their effects with the numbers as they stand.
 func description(id: String) -> String:
 	if id == "perfect_damage":
-		return "Last instant dodge:\n%d blast, dash refunded" % (60 * maxi(level(id), 1))
+		return "Late dodge: %d blast,\ndash refunded" % (60 * maxi(level(id), 1))
 	if id == "bandage_hits":
 		var owned_hits := level(id)
 		var text := "Heal %d health\nevery %d whip hits" % [

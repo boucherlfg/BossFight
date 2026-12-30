@@ -101,7 +101,7 @@ func test_last_stand_says_what_it_does() -> void:
 func test_perfect_roll_says_what_it_does() -> void:
 	var skills := SkillTree.new()
 	check_eq(skills.description("perfect_damage"),
-		"Last instant dodge:\n60 blast, dash refunded", "before buying")
+		"Late dodge: 60 blast,\ndash refunded", "before buying")
 	skills.levels = {"perfect_damage": 3}
 	check(skills.description("perfect_damage").contains("180 blast"), "upgraded")
 
