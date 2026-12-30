@@ -253,7 +253,7 @@ func stats() -> Dictionary:
 		"focus": level("gale_focus"),
 		"wind_shots": 4 + level("gale_quiver"),
 		"spirit_uses": 1 + level("spirit_uses"),
-		"spirit_hp": 2 + level("spirit_hp"),
+		"spirit_hp": 1 + level("spirit_hp"),
 		"spirit_damage": 2 + 3 * level("spirit_damage"),
 		"max_stacks": 5 + level("ember_deep"),
 		"wildfire": level("ember_wildfire") / 3.0,

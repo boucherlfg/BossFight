@@ -179,7 +179,7 @@ func test_the_quiver_adds_wind_shots() -> void:
 
 
 func test_spirit_draws_attacks_hurts_and_dies() -> void:
-	var arena := _arena("spirit")
+	var arena := _arena("spirit", {"spirit_hp": 1})
 	arena.player_position = Vector2(200, 200)
 	arena.use_power()
 	arena.player_position = Vector2(800, 450)
@@ -389,6 +389,15 @@ func test_kinship_only_while_a_spirit_is_out() -> void:
 	arena.use_power()
 	_strike(arena)
 	check_eq(arena.damage_dealt, 16 + 21, "with the spirit")
+	arena.free()
+
+
+func test_a_bare_decoy_falls_to_one_hit() -> void:
+	var arena := _arena("spirit")
+	arena.use_power()
+	check_eq(arena.spirit.hp, 1, "one hit")
+	arena._hit_spirit()
+	check(arena.spirit.is_empty(), "gone")
 	arena.free()
 
 
