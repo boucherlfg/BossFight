@@ -211,6 +211,14 @@ func test_the_view_glides_to_a_pick_out_of_sight() -> void:
 	screen.free()
 
 
+func test_steering_follows_the_link_over_a_nearer_skill() -> void:
+	var screen := _screen({"speed": 1}, "")
+	screen.picked = "dash"
+	screen.steer(Vector2.LEFT)
+	check_eq(screen.picked, "speed", "back along the link, not to its sibling")
+	screen.free()
+
+
 func _everything() -> Dictionary:
 	var levels := {}
 	for id: String in SkillTree.SKILLS:

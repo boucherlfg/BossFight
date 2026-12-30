@@ -312,22 +312,45 @@ func _unhandled_input(event: InputEvent) -> void:
 		close_requested.emit()
 
 
-## Picks the nearest skill that way, favouring those most nearly in line.
+## Follows a link that way if the pick has one, to the skill before it or one
+## after it; otherwise picks the nearest skill that way, favouring those in line.
 func steer(way: Vector2) -> void:
 	var from := _node(picked).position
-	var best := picked
-	var best_score := INF
-	for id: String in [""] + buttons.keys():
-		if id == picked or not _node(id).visible:
-			continue
-		var offset := _node(id).position - from
-		var along := offset.dot(way)
-		var aside := absf(offset.cross(way))
-		if along > 0.0 and aside <= along * STEER_SPREAD and along + 2.0 * aside < best_score:
-			best = id
-			best_score = along + 2.0 * aside
+	var best := _linked_toward(way)
+	if best == picked:
+		var best_score := INF
+		for id: String in [""] + buttons.keys():
+			if id == picked or not _node(id).visible:
+				continue
+			var offset := _node(id).position - from
+			var along := offset.dot(way)
+			var aside := absf(offset.cross(way))
+			if along > 0.0 and aside <= along * STEER_SPREAD and along + 2.0 * aside < best_score:
+				best = id
+				best_score = along + 2.0 * aside
 	picked = best
 	_show_picked()
+
+
+## The linked skill lying most nearly that way, within 45 degrees of it; the pick
+## itself if there is none.
+func _linked_toward(way: Vector2) -> String:
+	var linked: Array = []
+	if picked != "":
+		linked.append(SkillTree.SKILLS[picked].requires)
+	for id: String in buttons:
+		if SkillTree.SKILLS[id].requires == picked:
+			linked.append(id)
+	var best := picked
+	var best_aim := cos(PI / 4)
+	for id: String in linked:
+		if not _node(id).visible:
+			continue
+		var aim := _node(picked).position.direction_to(_node(id).position).dot(way)
+		if aim >= best_aim:
+			best = id
+			best_aim = aim
+	return best
 
 
 ## Frames the picked skill and brings it into view, both gliding there.
