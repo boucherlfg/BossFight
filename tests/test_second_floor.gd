@@ -210,9 +210,9 @@ func test_spirit_draws_attacks_hurts_and_dies() -> void:
 	check_eq(arena.target(), Vector2(200, 200), "boss aims at the spirit")
 	_wait(arena, 1.1)
 	check(arena.damage_dealt > 0, "it dealt damage")
-	# One grab, and the decoy's turn comes round again for the third.
-	for i in 3:
-		arena.hazards.clear()
+	# Two grabs, both on the decoy's turn.
+	for i in 2:
+		arena._decoy_next = true
 		arena.cast(Attack.GRAB)
 		_wait(arena, 1.0)
 	check(arena.spirit.is_empty(), "two hits end it")
