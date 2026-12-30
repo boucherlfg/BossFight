@@ -364,6 +364,7 @@ func test_beating_the_mother_leads_to_the_serpent() -> void:
 	game.save_path = PATH
 	tree.root.add_child(game)
 	game.set_process(false)
+	game.skill_tree.guardian_beaten = true
 	game.skill_tree.choose_core("ember")
 	game.start_fight()
 	var fight := game.arena

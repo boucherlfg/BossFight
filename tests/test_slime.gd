@@ -110,6 +110,7 @@ func test_spit_leaves_acid_that_burns() -> void:
 	arena.start_attack(arena.slimes[0], "spit")
 	arena.player_position = Vector2(100, 450)
 	_wait(arena, 1.0)
+	_hold(arena)
 	check_eq(arena.puddles.size(), 3, "the king spits three globs")
 	var health := arena.player_health.points
 	arena.player_position = arena.puddles[0].pos
